@@ -1,0 +1,734 @@
+"""Page and menu definitions loaded from addon manifest declarations."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+import yaml
+
+from alycante.exceptions import AlycanteError
+from alycante.http.tsx_pages import load_page_definitions_from_manifest
+from alycante.modules.registry import _read_manifest, get_addon_root
+
+if TYPE_CHECKING:
+    from alycante.orm.environments import Environment
+
+PAGE_TYPES = frozenset({"list", "detail", "form", "custom"})
+MODEL_PAGE_TYPES = frozenset({"list", "detail", "form"})
+ACTION_TYPES = frozenset({"refresh", "navigate", "api", "custom"})
+
+
+def _pluralize(name: str) -> str:
+    if len(name) > 1 and name[-1] == "y" and name[-2] not in "aeiou":
+        return f"{name[:-1]}ies"
+    if name.endswith(("ss", "x", "z", "ch", "sh")):
+        return f"{name}es"
+    if name.endswith("s"):
+        return name
+    return f"{name}s"
+
+
+def api_prefix_from_model(model_name: str) -> str:
+    module, _, model = model_name.partition(".")
+    if not module or not model:
+        raise AlycanteError(
+            f"Invalid model name {model_name!r}; expected format 'module.model'."
+        )
+    return f"{module}/{_pluralize(model)}"
+
+
+def api_route_for_page(page_type: str, api_prefix: str) -> str | None:
+    if page_type == "list":
+        return f"/api/{api_prefix}/"
+    if page_type in {"detail", "form"}:
+        return f"/api/{api_prefix}/<id>/"
+    return None
+
+
+@dataclass
+class PageDefinition:
+    page_id: str
+    addon: str
+    type: str
+    path: str
+    name: str | None = None
+    model: str | None = None
+    component: str | None = None
+    fields: list[str] = field(default_factory=list)
+    field_specs: list[dict[str, Any]] = field(default_factory=list)
+    search: dict[str, str] = field(default_factory=dict)
+    actions: list[dict[str, Any]] = field(default_factory=list)
+    api_prefix: str | None = None
+    api_route: str | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "page_id": self.page_id,
+            "type": self.type,
+            "path": self.path,
+            "addon": self.addon,
+        }
+        if self.name is not None:
+            payload["name"] = self.name
+        if self.model is not None:
+            payload["model"] = self.model
+        if self.component is not None:
+            payload["component"] = self.component
+        if self.fields:
+            payload["fields"] = list(self.fields)
+        if self.field_specs:
+            payload["field_specs"] = list(self.field_specs)
+        if self.search:
+            payload["search"] = dict(self.search)
+        if self.actions:
+            payload["actions"] = list(self.actions)
+        if self.api_prefix is not None:
+            payload["api_prefix"] = self.api_prefix
+        if self.api_route is not None:
+            payload["api_route"] = self.api_route
+        return payload
+
+
+@dataclass
+class ViewMenuDefinition:
+    entry_id: str
+    addon: str
+    name: str
+    parent_id: str | None = None
+    page: str | None = None
+    sequence: int = 10
+
+
+class PageRegistry:
+    def __init__(self) -> None:
+        self._pages: list[PageDefinition] = []
+        self._by_id: dict[str, PageDefinition] = {}
+
+    def register(self, page: PageDefinition) -> None:
+        if page.page_id in self._by_id:
+            raise AlycanteError(f"Page {page.page_id!r} is already registered.")
+        self._pages.append(page)
+        self._by_id[page.page_id] = page
+
+    def get(self, page_id: str) -> PageDefinition:
+        try:
+            return self._by_id[page_id]
+        except KeyError as exc:
+            raise AlycanteError(f"Page {page_id!r} is not registered.") from exc
+
+    def items(self) -> list[PageDefinition]:
+        return list(self._pages)
+
+    def clear(self) -> None:
+        self._pages.clear()
+        self._by_id.clear()
+
+    def as_dicts(self) -> list[dict[str, Any]]:
+        return [page.as_dict() for page in self.items()]
+
+
+class ViewMenuRegistry:
+    def __init__(self) -> None:
+        self._entries: list[ViewMenuDefinition] = []
+        self._by_id: dict[str, ViewMenuDefinition] = {}
+
+    def register(self, entry: ViewMenuDefinition) -> None:
+        if entry.entry_id in self._by_id:
+            raise AlycanteError(f"View menu entry {entry.entry_id!r} is already registered.")
+        self._entries.append(entry)
+        self._by_id[entry.entry_id] = entry
+
+    def get(self, entry_id: str) -> ViewMenuDefinition:
+        try:
+            return self._by_id[entry_id]
+        except KeyError as exc:
+            raise AlycanteError(
+                f"View menu entry {entry_id!r} is not registered."
+            ) from exc
+
+    def items(self) -> list[ViewMenuDefinition]:
+        return sorted(self._entries, key=lambda item: (item.sequence, item.entry_id))
+
+    def clear(self) -> None:
+        self._entries.clear()
+        self._by_id.clear()
+
+
+page_registry = PageRegistry()
+view_menu_registry = ViewMenuRegistry()
+
+
+def _require_mapping(
+    raw: dict[str, Any],
+    key: str,
+    *,
+    context: str,
+) -> dict[str, Any]:
+    value = raw.get(key)
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise AlycanteError(f"{context} must define {key!r} as a mapping.")
+    return value
+
+
+def _require_str(raw: dict[str, Any], key: str, *, context: str) -> str:
+    value = raw.get(key)
+    if not isinstance(value, str) or not value.strip():
+        raise AlycanteError(f"{context} must define a non-empty string {key!r}.")
+    return value.strip()
+
+
+def _parse_json_text(value: str | None) -> Any:
+    if not value or not isinstance(value, str):
+        return None
+    try:
+        return json.loads(value)
+    except json.JSONDecodeError:
+        return None
+
+
+def _field_specs_from_config(fields_config: str | None) -> list[dict[str, Any]]:
+    parsed = _parse_json_text(fields_config)
+    if not isinstance(parsed, list):
+        return []
+
+    specs: list[dict[str, Any]] = []
+    for item in parsed:
+        if isinstance(item, str) and item.strip():
+            specs.append({"name": item.strip()})
+        elif isinstance(item, dict) and isinstance(item.get("name"), str) and item["name"].strip():
+            specs.append(dict(item))
+    return specs
+
+
+def _fields_from_specs(field_specs: list[dict[str, Any]]) -> list[str]:
+    names: list[str] = []
+    for spec in field_specs:
+        name = spec.get("name")
+        if isinstance(name, str) and name.strip():
+            names.append(name.strip())
+    return names
+
+
+def _parse_search_mapping(
+    search_raw: dict[str, Any],
+    *,
+    context: str,
+) -> dict[str, str]:
+    search: dict[str, str] = {}
+    for param, operator in search_raw.items():
+        if not isinstance(param, str) or not param.strip():
+            raise AlycanteError(
+                f"{context} search keys must be non-empty strings."
+            )
+        if not isinstance(operator, str) or not operator.strip():
+            raise AlycanteError(
+                f"{context} search[{param!r}] must be a non-empty string."
+            )
+        search[param.strip()] = operator.strip()
+    return search
+
+
+def _parse_fields_and_specs(
+    raw: dict[str, Any],
+    *,
+    context: str,
+) -> tuple[list[str], list[dict[str, Any]]]:
+    fields_raw = raw.get("fields", [])
+    if fields_raw is None:
+        fields_raw = []
+    if not isinstance(fields_raw, list):
+        raise AlycanteError(
+            f"{context} must define 'fields' as a list of strings or field specs."
+        )
+
+    fields: list[str] = []
+    field_specs: list[dict[str, Any]] = []
+    for item in fields_raw:
+        if isinstance(item, str) and item.strip():
+            name = item.strip()
+            fields.append(name)
+            field_specs.append({"name": name})
+        elif isinstance(item, dict):
+            name = item.get("name")
+            if not isinstance(name, str) or not name.strip():
+                raise AlycanteError(
+                    f"{context} field specs must include a non-empty string 'name'."
+                )
+            name = name.strip()
+            fields.append(name)
+            field_specs.append(dict(item))
+        else:
+            raise AlycanteError(
+                f"{context} must define 'fields' as a list of strings or field specs."
+            )
+    return fields, field_specs
+
+
+def _parse_actions(
+    raw: dict[str, Any],
+    *,
+    context: str,
+) -> list[dict[str, Any]]:
+    actions_raw = raw.get("actions", [])
+    if actions_raw is None:
+        return []
+    if not isinstance(actions_raw, list):
+        raise AlycanteError(f"{context} must define 'actions' as a list.")
+
+    actions: list[dict[str, Any]] = []
+    for item in actions_raw:
+        if not isinstance(item, dict):
+            raise AlycanteError(f"{context} action entries must be mappings.")
+        action_id = item.get("id")
+        label = item.get("label")
+        action_type = item.get("type")
+        if not isinstance(action_id, str) or not action_id.strip():
+            raise AlycanteError(f"{context} actions require a non-empty string 'id'.")
+        if not isinstance(label, str) or not label.strip():
+            raise AlycanteError(f"{context} actions require a non-empty string 'label'.")
+        if not isinstance(action_type, str) or not action_type.strip():
+            raise AlycanteError(f"{context} actions require a non-empty string 'type'.")
+        if action_type.strip() not in ACTION_TYPES:
+            raise AlycanteError(
+                f"{context} action {action_id!r} has invalid type {action_type!r}; "
+                f"expected one of {sorted(ACTION_TYPES)}."
+            )
+        actions.append(dict(item))
+    return actions
+
+
+def _build_page_definition(
+    addon: str,
+    raw: dict[str, Any],
+    *,
+    component: str | None = None,
+    context: str,
+) -> PageDefinition:
+    page_id = _require_str(raw, "id", context=context)
+    page_type = _require_str(raw, "type", context=context)
+    path = _require_str(raw, "path", context=context)
+
+    if page_type not in PAGE_TYPES:
+        raise AlycanteError(
+            f"{context} {page_id!r} has invalid type {page_type!r}; "
+            f"expected one of {sorted(PAGE_TYPES)}."
+        )
+
+    name = raw.get("name")
+    if name is not None and (not isinstance(name, str) or not name.strip()):
+        raise AlycanteError(f"{context} {page_id!r} must define string 'name' when set.")
+
+    model = raw.get("model")
+    if model is not None and (not isinstance(model, str) or not model.strip()):
+        raise AlycanteError(f"{context} {page_id!r} must define string 'model' when set.")
+    if page_type in MODEL_PAGE_TYPES and not model:
+        raise AlycanteError(
+            f"{context} {page_id!r} with type {page_type!r} requires 'model'."
+        )
+
+    page_context = f"{context} {page_id!r}"
+    fields, field_specs = _parse_fields_and_specs(raw, context=page_context)
+
+    search_raw = _require_mapping(raw, "search", context=page_context)
+    search = _parse_search_mapping(search_raw, context=page_context)
+    actions = _parse_actions(raw, context=page_context)
+
+    api_prefix = raw.get("api_prefix")
+    if api_prefix is not None and (
+        not isinstance(api_prefix, str) or not api_prefix.strip()
+    ):
+        raise AlycanteError(
+            f"{context} {page_id!r} must define string 'api_prefix' when set."
+        )
+
+    api_route = raw.get("api_route")
+    if api_route is not None and (
+        not isinstance(api_route, str) or not api_route.strip()
+    ):
+        raise AlycanteError(
+            f"{context} {page_id!r} must define string 'api_route' when set."
+        )
+
+    resolved_api_prefix = api_prefix.strip() if isinstance(api_prefix, str) else None
+    if resolved_api_prefix is None and model:
+        resolved_api_prefix = api_prefix_from_model(model.strip())
+
+    resolved_api_route = api_route.strip() if isinstance(api_route, str) else None
+    if resolved_api_route is None and resolved_api_prefix:
+        resolved_api_route = api_route_for_page(page_type, resolved_api_prefix)
+
+    return PageDefinition(
+        page_id=page_id,
+        addon=addon,
+        type=page_type,
+        path=path,
+        name=name.strip() if isinstance(name, str) else None,
+        model=model.strip() if isinstance(model, str) else None,
+        component=component,
+        fields=fields,
+        field_specs=field_specs,
+        search=search,
+        actions=actions,
+        api_prefix=resolved_api_prefix,
+        api_route=resolved_api_route,
+    )
+
+
+def _parse_menu(addon: str, raw: dict[str, Any]) -> ViewMenuDefinition:
+    if not isinstance(raw, dict):
+        raise AlycanteError(f"Addon {addon!r} menu entry must be a mapping.")
+
+    context = f"Addon {addon!r} menu"
+    entry_id = _require_str(raw, "id", context=context)
+    name = _require_str(raw, "name", context=context)
+
+    parent_id = raw.get("parent_id")
+    if parent_id is not None and (not isinstance(parent_id, str) or not parent_id.strip()):
+        raise AlycanteError(f"{context} {entry_id!r} must define string 'parent_id' when set.")
+
+    page = raw.get("page")
+    if page is not None and (not isinstance(page, str) or not page.strip()):
+        raise AlycanteError(f"{context} {entry_id!r} must define string 'page' when set.")
+
+    sequence = raw.get("sequence", 10)
+    if not isinstance(sequence, int):
+        raise AlycanteError(f"{context} {entry_id!r} must define integer 'sequence'.")
+
+    return ViewMenuDefinition(
+        entry_id=entry_id,
+        addon=addon,
+        name=name,
+        parent_id=parent_id.strip() if isinstance(parent_id, str) else None,
+        page=page.strip() if isinstance(page, str) else None,
+        sequence=sequence,
+    )
+
+
+def _parse_menus_list(addon_name: str, menus_raw: list[Any]) -> list[ViewMenuDefinition]:
+    if not isinstance(menus_raw, list):
+        raise AlycanteError(f"Addon {addon_name!r} menus must be a list.")
+    return [_parse_menu(addon_name, item) for item in menus_raw]
+
+
+def _load_menus_from_yaml_file(
+    addon_name: str,
+    menus_path: Path,
+) -> list[ViewMenuDefinition]:
+    if not menus_path.is_file():
+        raise AlycanteError(
+            f"Addon {addon_name!r} manifest menus file not found: {menus_path}."
+        )
+
+    try:
+        raw = yaml.safe_load(menus_path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as exc:
+        raise AlycanteError(f"Invalid YAML in {menus_path}: {exc}") from exc
+
+    if raw is None:
+        return []
+    if isinstance(raw, list):
+        return _parse_menus_list(addon_name, raw)
+    if not isinstance(raw, dict):
+        raise AlycanteError(
+            f"{menus_path} must contain a YAML mapping or list at the root."
+        )
+
+    menus_raw = raw.get("menus", [])
+    if menus_raw is None:
+        menus_raw = []
+    return _parse_menus_list(addon_name, menus_raw)
+
+
+def load_menus_from_manifest(
+    addon_name: str,
+    menus_ref: str | list[Any] | dict[str, Any] | None,
+) -> list[ViewMenuDefinition]:
+    """Load menu entries from a manifest ``menus`` path, inline list, or mapping."""
+    if menus_ref is None:
+        return []
+
+    if isinstance(menus_ref, str):
+        if not menus_ref.strip():
+            raise AlycanteError(
+                f"Addon {addon_name!r} manifest 'menus' path must be a non-empty string."
+            )
+        menus_path = get_addon_root(addon_name) / menus_ref.strip()
+        return _load_menus_from_yaml_file(addon_name, menus_path)
+
+    if isinstance(menus_ref, list):
+        return _parse_menus_list(addon_name, menus_ref)
+
+    if isinstance(menus_ref, dict):
+        menus_raw = menus_ref.get("menus", [])
+        if menus_raw is None:
+            menus_raw = []
+        return _parse_menus_list(addon_name, menus_raw)
+
+    raise AlycanteError(
+        f"Addon {addon_name!r} manifest 'menus' must be a path string, list, or mapping."
+    )
+
+
+def _load_pages_from_manifest(
+    addon_name: str,
+    page_paths: list[str],
+) -> list[PageDefinition]:
+    pages: list[PageDefinition] = []
+    for component, raw in load_page_definitions_from_manifest(addon_name, page_paths):
+        context = f"Addon {addon_name!r} view {component!r}"
+        pages.append(
+            _build_page_definition(
+                addon_name,
+                raw,
+                component=component,
+                context=context,
+            )
+        )
+    return pages
+
+
+def _validate_references(
+    pages: dict[str, PageDefinition],
+    menus: dict[str, ViewMenuDefinition],
+) -> None:
+    for menu in menus.values():
+        if menu.parent_id is not None and menu.parent_id not in menus:
+            raise AlycanteError(
+                f"Menu {menu.entry_id!r} references unknown parent {menu.parent_id!r}."
+            )
+        if menu.page is not None and menu.page not in pages:
+            raise AlycanteError(
+                f"Menu {menu.entry_id!r} references unknown page {menu.page!r}."
+            )
+
+
+def _search_from_db_config(search_config: str | None) -> dict[str, str] | None:
+    parsed = _parse_json_text(search_config)
+    if not isinstance(parsed, dict):
+        return None
+    search: dict[str, str] = {}
+    for param, operator in parsed.items():
+        if isinstance(param, str) and param.strip() and isinstance(operator, str) and operator.strip():
+            search[param.strip()] = operator.strip()
+    return search or None
+
+
+def _actions_from_db_config(actions_config: str | None) -> list[dict[str, Any]] | None:
+    parsed = _parse_json_text(actions_config)
+    if not isinstance(parsed, list):
+        return None
+    actions = [dict(item) for item in parsed if isinstance(item, dict)]
+    return actions or None
+
+
+def _overlay_page_from_db(page: PageDefinition, row: dict[str, Any]) -> None:
+    name = row.get("name")
+    if isinstance(name, str) and name.strip():
+        page.name = name.strip()
+
+    path = row.get("path")
+    if isinstance(path, str) and path.strip():
+        page.path = path.strip()
+
+    field_specs = _field_specs_from_config(row.get("fields_config"))
+    if field_specs:
+        page.field_specs = field_specs
+        page.fields = _fields_from_specs(field_specs)
+
+    search = _search_from_db_config(row.get("search_config"))
+    if search is not None:
+        page.search = search
+
+    actions = _actions_from_db_config(row.get("actions_config"))
+    if actions is not None:
+        page.actions = actions
+
+    api_prefix = row.get("api_prefix")
+    if isinstance(api_prefix, str) and api_prefix.strip():
+        page.api_prefix = api_prefix.strip()
+
+    api_route = row.get("api_route")
+    if isinstance(api_route, str) and api_route.strip():
+        page.api_route = api_route.strip()
+
+
+def _page_definition_from_db_row(
+    row: dict[str, Any],
+    *,
+    model_names: dict[int, str],
+) -> PageDefinition:
+    page_id = row["page_id"]
+    page_type = row.get("page_type") or "custom"
+    model_id = row.get("model_id")
+    model_name = model_names.get(model_id) if model_id else None
+
+    field_specs = _field_specs_from_config(row.get("fields_config"))
+    search = _search_from_db_config(row.get("search_config")) or {}
+    actions = _actions_from_db_config(row.get("actions_config")) or []
+
+    api_prefix = row.get("api_prefix")
+    if isinstance(api_prefix, str):
+        api_prefix = api_prefix.strip() or None
+    else:
+        api_prefix = None
+
+    api_route = row.get("api_route")
+    if isinstance(api_route, str):
+        api_route = api_route.strip() or None
+    else:
+        api_route = None
+
+    if api_prefix is None and model_name:
+        api_prefix = api_prefix_from_model(model_name)
+    if api_route is None and api_prefix:
+        api_route = api_route_for_page(page_type, api_prefix)
+
+    component = row.get("component")
+    if isinstance(component, str):
+        component = component.strip() or None
+    else:
+        component = None
+
+    addon_raw = row.get("addon")
+    addon = addon_raw.strip() if isinstance(addon_raw, str) and addon_raw.strip() else ""
+
+    path_raw = row.get("path")
+    path = path_raw.strip() if isinstance(path_raw, str) and path_raw.strip() else "/"
+
+    name = row.get("name")
+    if isinstance(name, str):
+        name = name.strip() or None
+    else:
+        name = None
+
+    return PageDefinition(
+        page_id=page_id,
+        addon=addon,
+        type=page_type,
+        path=path,
+        name=name,
+        model=model_name,
+        component=component,
+        fields=_fields_from_specs(field_specs),
+        field_specs=field_specs,
+        search=search,
+        actions=actions,
+        api_prefix=api_prefix,
+        api_route=api_route,
+    )
+
+
+def merge_db_pages(env: Environment) -> None:
+    """Overlay ``core.page`` configuration onto the in-memory page registry."""
+    CorePage = env["core.page"]
+    CoreModel = env["core.model"]
+
+    model_names: dict[int, str] = {}
+    for model_record in CoreModel.search([]):
+        rows = model_record.read(["name"])
+        if rows and isinstance(rows[0].get("name"), str):
+            model_names[model_record.id] = rows[0]["name"]
+
+    registry_page_ids = {page.page_id for page in page_registry.items()}
+
+    db_columns = [
+        "page_id",
+        "name",
+        "page_type",
+        "path",
+        "addon",
+        "component",
+        "model_id",
+        "fields_config",
+        "search_config",
+        "actions_config",
+        "api_prefix",
+        "api_route",
+    ]
+
+    for page_record in CorePage.search([]):
+        rows = page_record.read(db_columns)
+        if not rows:
+            continue
+        row = rows[0]
+        page_id = row.get("page_id")
+        if not isinstance(page_id, str) or not page_id.strip():
+            continue
+        page_id = page_id.strip()
+
+        if page_id in registry_page_ids:
+            _overlay_page_from_db(page_registry.get(page_id), row)
+            continue
+
+        page = _page_definition_from_db_row(row, model_names=model_names)
+        page_registry.register(page)
+        registry_page_ids.add(page_id)
+
+
+def load_view_registries(
+    addon_names: list[str],
+    *,
+    env: Environment | None = None,
+) -> None:
+    """Load page and menu declarations declared in each addon manifest."""
+    page_registry.clear()
+    view_menu_registry.clear()
+
+    pages_by_id: dict[str, PageDefinition] = {}
+    menus_by_id: dict[str, ViewMenuDefinition] = {}
+
+    for addon_name in addon_names:
+        manifest = _read_manifest(addon_name)
+
+        pages_ref = manifest.get("pages", [])
+        if pages_ref is None:
+            pages_ref = []
+        if not isinstance(pages_ref, list):
+            raise AlycanteError(f"Addon {addon_name!r} manifest 'pages' must be a list.")
+
+        for page in _load_pages_from_manifest(addon_name, pages_ref):
+            if page.page_id in pages_by_id:
+                raise AlycanteError(
+                    f"Duplicate page id {page.page_id!r} "
+                    f"(addon {page.addon!r} conflicts with {pages_by_id[page.page_id].addon!r})."
+                )
+            pages_by_id[page.page_id] = page
+            page_registry.register(page)
+
+        for menu in load_menus_from_manifest(addon_name, manifest.get("menus")):
+            if menu.entry_id in menus_by_id:
+                raise AlycanteError(
+                    f"Duplicate menu id {menu.entry_id!r} "
+                    f"(addon {menu.addon!r} conflicts with {menus_by_id[menu.entry_id].addon!r})."
+                )
+            menus_by_id[menu.entry_id] = menu
+            view_menu_registry.register(menu)
+
+    _validate_references(pages_by_id, menus_by_id)
+
+    if env is not None:
+        merge_db_pages(env)
+
+    from alycante.http.styles import load_style_registries
+
+    load_style_registries(addon_names)
+
+
+__all__ = [
+    "PageDefinition",
+    "PageRegistry",
+    "ViewMenuDefinition",
+    "ViewMenuRegistry",
+    "api_prefix_from_model",
+    "api_route_for_page",
+    "load_menus_from_manifest",
+    "load_view_registries",
+    "merge_db_pages",
+    "page_registry",
+    "view_menu_registry",
+]

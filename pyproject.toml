@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "alycante"
+version = "0.1.0"
+description = "Modular SaaS framework with a custom ORM"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "psycopg2-binary>=2.9",
+    "python-dotenv>=1.0",
+    "PyYAML>=6.0",
+    "Django>=5.0,<6",
+    "djangorestframework>=3.15",
+    "django-cors-headers>=4.3",
+]
+
+[project.scripts]
+alycante-modules = "alycante.cli.modules:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["alycante*"]
