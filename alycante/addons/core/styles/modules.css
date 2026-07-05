@@ -1,0 +1,96 @@
+.module-state-badge {
+  border-radius: 999px;
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+  padding: 0.15rem 0.55rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.module-state-badge--installed {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.module-state-badge--uninstalled {
+  background: #f1f5f9;
+  color: var(--color-text-muted);
+}
+
+.model-page__actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.module-action-btn {
+  font-size: 0.85rem;
+  padding: 0.3rem 0.65rem;
+}
+
+.module-action-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.module-action-btn:disabled:hover {
+  background: inherit;
+}
+
+.module-action-btn--install {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+}
+
+.module-action-btn--install:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+
+.module-action-btn--install:disabled:hover {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.module-action-btn--uninstall {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: var(--color-error);
+}
+
+.module-action-btn--uninstall:hover:not(:disabled) {
+  background: #fee2e2;
+}
+
+.module-action-btn--uninstall:disabled:hover {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+.module-action-btn--upgrade {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
+.module-action-btn--upgrade:hover:not(:disabled) {
+  background: #dbeafe;
+}
+
+.module-action-btn--upgrade:disabled:hover {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.module-action-hint {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  margin: 0;
+  max-width: 28rem;
+}

@@ -1,0 +1,23 @@
+"""Model metadata HTTP endpoints."""
+
+from alycante.http.routing import route
+from alycante.http.views import ModelFieldsView, ModelNameGetView
+
+
+@route(
+    "models/<path:model_name>/fields/",
+    name="core.models.fields",
+    module="core",
+)
+class CoreModelFieldsView(ModelFieldsView):
+    pass
+
+
+@route(
+    "models/<path:model_name>/name_get/",
+    name="core.models.name_get",
+    module="core",
+    methods=("POST",),
+)
+class CoreModelNameGetView(ModelNameGetView):
+    pass
