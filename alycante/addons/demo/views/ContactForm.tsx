@@ -1,0 +1,15 @@
+import { ModelFormPage } from '@/core/ModelFormPage'
+import type { AddonPageProps } from '@/core/types'
+
+export const pageDefinition = {
+  id: 'demo.contact.form',
+  name: 'Edit Contact',
+  type: 'form',
+  model: 'demo.contact',
+  path: '/demo/contacts/:id/edit',
+  fields: ['name', 'email'],
+} as const
+
+export default function ContactForm({ page }: AddonPageProps) {
+  return <ModelFormPage page={page} />
+}

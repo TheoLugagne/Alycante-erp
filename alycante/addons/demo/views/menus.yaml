@@ -1,0 +1,10 @@
+menus:
+  - id: demo.menu
+    name: Demo
+    sequence: 5
+
+  - id: demo.contacts
+    name: Contacts
+    parent_id: demo.menu
+    page: demo.contact.list
+    sequence: 10
