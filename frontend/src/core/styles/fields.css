@@ -1,0 +1,91 @@
+.field-empty {
+  color: var(--color-text-subtle, #94a3b8);
+}
+
+.field-char,
+.field-text,
+.field-integer,
+.field-float,
+.field-selection,
+.field-date,
+.field-datetime {
+  word-break: break-word;
+}
+
+.field-boolean--true {
+  color: #166534;
+  font-weight: 600;
+}
+
+.field-boolean--false {
+  color: var(--color-text-muted);
+}
+
+.field-badge {
+  background: #f1f5f9;
+  border-radius: 999px;
+  color: var(--color-text-muted);
+  display: inline-block;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  padding: 0.1rem 0.55rem;
+  white-space: nowrap;
+}
+
+.field-relational-link {
+  color: var(--color-primary, #2563eb);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.field-relational-link:hover {
+  text-decoration: underline;
+}
+
+.field-x2many {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.field-x2many-tags {
+  background: #eff6ff;
+  border-radius: var(--radius-sm, 4px);
+  color: #1d4ed8;
+  display: inline-block;
+  font-size: 0.85rem;
+  padding: 0.1rem 0.45rem;
+}
+
+.field-input {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm, 4px);
+  font: inherit;
+  max-width: 100%;
+  padding: 0.35rem 0.5rem;
+  width: 100%;
+}
+
+.field-input--text {
+  min-height: 4rem;
+  resize: vertical;
+}
+
+.field-input--boolean {
+  height: 1rem;
+  width: 1rem;
+}
+
+.field-x2many--edit {
+  color: var(--color-text-subtle, #94a3b8);
+  font-style: italic;
+}
+
+.model-detail dd .field-input {
+  margin: 0;
+}
+
+.model-table td .field-badge,
+.model-table td .field-relational-link,
+.model-table td .field-x2many {
+  vertical-align: baseline;
+}

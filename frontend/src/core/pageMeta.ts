@@ -1,0 +1,61 @@
+import type { PageDefinition, PageDefinitionInput, PageType } from './types'
+
+function pluralize(name: string): string {
+  if (name.length > 1 && name.endsWith('y') && !'aeiou'.includes(name.at(-2) ?? '')) {
+    return `${name.slice(0, -1)}ies`
+  }
+  if (/(ss|x|z|ch|sh)$/.test(name)) {
+    return `${name}es`
+  }
+  if (name.endsWith('s')) {
+    return name
+  }
+  return `${name}s`
+}
+
+function apiPrefixFromModel(modelName: string): string {
+  const [module, model] = modelName.split('.', 2)
+  if (!module || !model) {
+    throw new Error(`Invalid model name "${modelName}"; expected format 'module.model'.`)
+  }
+  return `${module}/${pluralize(model)}`
+}
+
+function apiRouteForPage(pageType: PageType, apiPrefix: string): string | undefined {
+  if (pageType === 'list') {
+    return `/api/${apiPrefix}/`
+  }
+  if (pageType === 'detail' || pageType === 'form') {
+    return `/api/${apiPrefix}/<id>/`
+  }
+  return undefined
+}
+
+export function enrichPageDefinition(
+  input: PageDefinitionInput,
+  addon: string,
+  component: string,
+): PageDefinition {
+  const apiPrefix =
+    input.api_prefix ?? (input.model ? apiPrefixFromModel(input.model) : undefined)
+  const apiRoute =
+    input.api_route ?? (apiPrefix ? apiRouteForPage(input.type, apiPrefix) : undefined)
+
+  const fieldSpecs = input.fields?.map((name) => ({ name }))
+
+  return {
+    page_id: input.id,
+    addon,
+    type: input.type,
+    path: input.path,
+    name: input.name,
+    model: input.model,
+    component,
+    fields: input.fields,
+    field_specs: fieldSpecs,
+    search: input.search,
+    actions: input.actions,
+    api_prefix: apiPrefix,
+    api_route: apiRoute,
+  }
+}

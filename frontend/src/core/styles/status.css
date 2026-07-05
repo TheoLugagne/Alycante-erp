@@ -1,0 +1,13 @@
+.app-loading {
+  margin: 2rem;
+  color: var(--color-text-muted);
+}
+
+.app-loading--error,
+.page-status--error {
+  color: var(--color-error);
+}
+
+.page-status {
+  color: var(--color-text-muted);
+}

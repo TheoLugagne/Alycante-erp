@@ -1,0 +1,61 @@
+.action-bar {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.action-bar__btn {
+  font-size: 0.85rem;
+  padding: 0.35rem 0.75rem;
+}
+
+.action-bar__btn--link {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.action-bar__btn--primary {
+  background: var(--color-primary, #2563eb);
+  border-color: var(--color-primary, #2563eb);
+  color: #fff;
+}
+
+.action-bar__btn--primary:hover {
+  filter: brightness(1.05);
+}
+
+.action-bar__btn--secondary {
+  background: transparent;
+}
+
+.action-bar--form {
+  margin-bottom: 0;
+}
+
+.model-form {
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+}
+
+.model-form__row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.model-form__label {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.model-form__control {
+  min-width: 0;
+}

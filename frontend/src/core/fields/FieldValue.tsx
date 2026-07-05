@@ -1,0 +1,24 @@
+import { resolveFieldComponent } from './registry'
+import type { FieldDisplayMode } from './modes'
+import type { FieldMeta } from './types'
+
+export interface FieldValueProps {
+  field: FieldMeta
+  value: unknown
+  mode: FieldDisplayMode
+  widget?: string
+  onChange?: (value: unknown) => void
+}
+
+export function FieldValue({ field, value, mode, widget, onChange }: FieldValueProps) {
+  const Component = resolveFieldComponent(field, widget)
+  return (
+    <Component
+      field={field}
+      value={value}
+      mode={mode}
+      widget={widget}
+      onChange={onChange}
+    />
+  )
+}

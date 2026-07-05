@@ -1,0 +1,131 @@
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.app-shell__header {
+  background: var(--color-nav);
+  color: var(--color-nav-text);
+  box-shadow: var(--shadow-sm);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.app-shell__main {
+  flex: 1;
+  padding: 2rem 2.5rem;
+  overflow-y: auto;
+}
+
+.app-shell__main--home {
+  padding: 0;
+}
+
+.menu-shell {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  max-width: 100%;
+  padding: 0 1.5rem;
+  min-height: 3.25rem;
+}
+
+.menu-shell__brand {
+  flex-shrink: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fff;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.menu-shell__brand:hover {
+  color: #fff;
+  opacity: 0.85;
+  text-decoration: none;
+}
+
+.menu-shell__items {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.menu-branch {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.menu-branch__item {
+  position: relative;
+}
+
+.menu-branch__item:hover > .menu-dropdown {
+  display: block;
+}
+
+.menu-link,
+.menu-folder {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+.menu-link {
+  color: var(--color-nav-text);
+}
+
+.menu-link:hover {
+  background: rgba(148, 163, 184, 0.15);
+  text-decoration: none;
+}
+
+.menu-link--active {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.menu-folder {
+  color: var(--color-nav-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: default;
+}
+
+.menu-dropdown {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 160px;
+  list-style: none;
+  margin: 0;
+  padding: 0.35rem;
+  background: var(--color-nav);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.menu-dropdown .menu-branch {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+
+.menu-dropdown .menu-branch__item + .menu-branch__item {
+  margin-top: 0.15rem;
+}
+
+.menu-dropdown .menu-dropdown {
+  top: 0;
+  left: 100%;
+}

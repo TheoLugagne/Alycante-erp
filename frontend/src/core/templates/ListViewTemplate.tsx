@@ -1,0 +1,109 @@
+import { Link } from 'react-router-dom'
+import { FieldCell, fieldLabel, useModelFields } from '../fields'
+import { useModuleName } from '../ModuleContext'
+import { ActionBar } from './ActionBar'
+import { ViewPageLayout } from './ViewPageLayout'
+import type { ListViewTemplateProps } from './types'
+
+function detailUrlForRow(detailPath: string, recordId: unknown): string | null {
+  if (recordId == null) {
+    return null
+  }
+  return detailPath.replace(':id', String(recordId))
+}
+
+export function ListViewTemplate({
+  page,
+  rows,
+  columns,
+  loading = false,
+  refreshing = false,
+  error = null,
+  onRefresh,
+  detailPath,
+  children,
+  actionBar,
+}: ListViewTemplateProps) {
+  const moduleName = useModuleName()
+  const modelName = page.name ?? page.page_id
+  const resolvedDetailPath = detailPath ?? `${page.path}/:id`
+  const { fieldsByName } = useModelFields(page.model)
+  const fieldSpecs = page.field_specs
+
+  if (loading) {
+    return <p className="page-status">Loading…</p>
+  }
+
+  if (error && rows.length === 0) {
+    return <p className="page-status page-status--error">{error}</p>
+  }
+
+  const resolvedActionBar =
+    actionBar ??
+    (onRefresh ? (
+      <ActionBar
+        actions={page.actions}
+        placement="toolbar"
+        onRefresh={onRefresh}
+        refreshing={refreshing}
+      />
+    ) : null)
+
+  return (
+    <ViewPageLayout
+      moduleTitle={moduleName}
+      title={modelName}
+      actionBar={resolvedActionBar}
+      status={
+        error ? <p className="page-status page-status--error">{error}</p> : undefined
+      }
+    >
+      {rows.length === 0 ? (
+        <p className="page-status">No records found.</p>
+      ) : (
+        <table className="model-table">
+          <thead>
+            <tr>
+              <th>id</th>
+              {columns.map((field) => (
+                <th key={field}>{fieldLabel(field, fieldsByName)}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const recordId = row.id
+              const detailUrl = detailUrlForRow(resolvedDetailPath, recordId)
+
+              return (
+                <tr key={String(recordId ?? JSON.stringify(row))}>
+                  <td>
+                    {detailUrl ? (
+                      <Link to={detailUrl} state={{ record: row }}>
+                        {recordId}
+                      </Link>
+                    ) : (
+                      recordId
+                    )}
+                  </td>
+                  {columns.map((field) => (
+                    <td key={field}>
+                      <FieldCell
+                        fieldName={field}
+                        value={row[field]}
+                        mode="list"
+                        fieldsByName={fieldsByName}
+                        fieldSpecs={fieldSpecs}
+                      />
+                    </td>
+                  ))}
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      )}
+      {children}
+    </ViewPageLayout>
+  )
+}
