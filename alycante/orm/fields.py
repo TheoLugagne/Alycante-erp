@@ -1,0 +1,203 @@
+"""Common field base class and validation rules for the Alycante ORM."""
+
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from typing import Any, Callable, Sequence
+
+from alycante.exceptions import ValidationError
+
+DefaultFactory = Callable[[Any], Any]
+
+
+class Rule(ABC):
+    """Base class for field validation rules."""
+
+    @abstractmethod
+    def validate(
+        self,
+        value: Any,
+        *,
+        field: Field | None = None,
+        record: Any = None,
+    ) -> None:
+        """Raise ``ValidationError`` when *value* is invalid."""
+
+
+class RequiredRule(Rule):
+    """Reject ``None`` and empty strings on text fields."""
+
+    def validate(
+        self,
+        value: Any,
+        *,
+        field: Field | None = None,
+        record: Any = None,
+    ) -> None:
+        if value is None:
+            field_name = field.name if field and field.name else "field"
+            raise ValidationError(f"{field_name} is required.")
+        if isinstance(value, str) and not value.strip():
+            field_name = field.name if field and field.name else "field"
+            raise ValidationError(f"{field_name} is required.")
+
+
+class MaxLengthRule(Rule):
+    """Reject strings longer than *max_length*."""
+
+    def __init__(self, max_length: int) -> None:
+        if max_length <= 0:
+            raise ValueError("max_length must be positive.")
+        self.max_length = max_length
+
+    def validate(
+        self,
+        value: Any,
+        *,
+        field: Field | None = None,
+        record: Any = None,
+    ) -> None:
+        if value is None:
+            return
+        if len(str(value)) > self.max_length:
+            field_name = field.name if field and field.name else "field"
+            raise ValidationError(
+                f"{field_name} must be at most {self.max_length} characters."
+            )
+
+
+class InListRule(Rule):
+    """Reject values that are not in *allowed_values*."""
+
+    def __init__(self, allowed_values: Sequence[Any]) -> None:
+        self.allowed_values = tuple(allowed_values)
+
+    def validate(
+        self,
+        value: Any,
+        *,
+        field: Field | None = None,
+        record: Any = None,
+    ) -> None:
+        if value is None:
+            return
+        if value not in self.allowed_values:
+            field_name = field.name if field and field.name else "field"
+            raise ValidationError(f"{field_name} has an invalid value: {value!r}.")
+
+
+class UniqueRule(Rule):
+    """Ensure no other record has the same value (requires ORM *record* context)."""
+
+    def validate(
+        self,
+        value: Any,
+        *,
+        field: Field | None = None,
+        record: Any = None,
+    ) -> None:
+        if value is None or field is None or field.name is None:
+            return
+        if record is None:
+            return
+
+        env = getattr(record, "env", None)
+        model = getattr(record, "_model", None)
+        if env is None or model is None:
+            return
+
+        domain = [(field.name, "=", value)]
+        record_id = getattr(record, "id", None)
+        if record_id:
+            domain.append(("id", "!=", record_id))
+
+        existing = env[model._name].search(domain, limit=1)
+        if existing:
+            raise ValidationError(
+                f"{field.name} must be unique; {value!r} already exists."
+            )
+
+
+class Field:
+    """Base ORM field."""
+
+    _type: str = "field"
+    _python_type: type | tuple[type, ...] = object
+
+    def __init__(
+        self,
+        string: str | None = None,
+        required: bool = False,
+        readonly: bool = False,
+        default: Any | DefaultFactory | None = None,
+        index: bool = False,
+        store: bool = True,
+        rules: Sequence[Rule] | None = None,
+    ) -> None:
+        self.name: str | None = None
+        self.string = string
+        self.required = required
+        self.readonly = readonly
+        self.default = default
+        self.index = index
+        self.store = store
+        self.rules: list[Rule] = list(rules or [])
+        if required:
+            self.rules.insert(0, RequiredRule())
+
+    def __set_name__(self, owner: type, name: str) -> None:
+        self.name = name
+        if self.string is None:
+            self.string = name.replace("_", " ").title()
+
+    @property
+    def column_type(self) -> str:
+        raise NotImplementedError(f"{type(self).__name__} must define column_type.")
+
+    def get_default(self, record: Any = None) -> Any:
+        if callable(self.default):
+            return self.default(record)
+        return self.default
+
+    def validate(self, value: Any, record: Any = None) -> None:
+        for rule in self.rules:
+            rule.validate(value, field=self, record=record)
+
+    def convert(self, value: Any) -> Any:
+        """Normalize an incoming Python value before validation."""
+        if value is None:
+            return None
+        return value
+
+    def convert_to_column(self, value: Any) -> Any:
+        """Serialize a Python value for PostgreSQL."""
+        return self.convert(value)
+
+    def convert_to_record(self, row_value: Any) -> Any:
+        """Deserialize a PostgreSQL value for Python record access."""
+        return row_value
+
+    def copy(self, **overrides: Any) -> Field:
+        """Return a shallow copy with optional attribute overrides."""
+        params = {
+            "string": self.string,
+            "required": self.required,
+            "readonly": self.readonly,
+            "default": self.default,
+            "index": self.index,
+            "store": self.store,
+            "rules": list(self.rules),
+        }
+        params.update(overrides)
+        return type(self)(**params)
+
+
+__all__ = [
+    "DefaultFactory",
+    "Field",
+    "InListRule",
+    "MaxLengthRule",
+    "RequiredRule",
+    "Rule",
+    "UniqueRule",
+]
