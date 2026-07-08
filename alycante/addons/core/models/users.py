@@ -1,7 +1,7 @@
 from alycante.models import Model
 from alycante.fields import fields
 
-class User(Model):
+class CoreUsers(Model):
     _name = "core.users"
     _description = "Users"
 

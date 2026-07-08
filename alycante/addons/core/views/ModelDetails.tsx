@@ -7,7 +7,7 @@ export const pageDefinition = {
     description: 'Model Details',
     model: 'core.model',
     path: '/core/models/:id',
-    fields: ['name', 'description', 'inherits', 'fields'],
+    fields: ['name', 'description', 'module_id'],
     type: 'detail',
 } as const
 

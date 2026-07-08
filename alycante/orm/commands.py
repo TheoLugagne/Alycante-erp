@@ -261,7 +261,12 @@ def read(
     if fields is None:
         field_names = _stored_field_names(recordset)
     else:
-        field_names = [name for name in fields if name != "id"]
+        from alycante.http.metadata import resolve_model_read_fields
+
+        field_names = resolve_model_read_fields(
+            model,
+            [name for name in fields if name != "id"],
+        )
 
     columns = ["id", *field_names]
     column_sql = ", ".join(f'"{column}"' for column in columns)
@@ -279,7 +284,9 @@ def read(
     for row in rows:
         item: dict[str, Any] = {"id": int(row["id"])}
         for name in field_names:
-            field = model._fields[name]
+            field = model._fields.get(name)
+            if field is None:
+                continue
             value = field.convert_to_record(row[name])
             item[name] = value
             recordset._cache_set(item["id"], name, value)

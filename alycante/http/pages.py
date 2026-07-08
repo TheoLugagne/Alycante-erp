@@ -526,6 +526,31 @@ def _actions_from_db_config(actions_config: str | None) -> list[dict[str, Any]] 
     return actions or None
 
 
+def _filter_page_fields_for_model(
+    env: Environment,
+    model_name: str | None,
+    fields: list[str],
+) -> list[str]:
+    if not model_name or not fields:
+        return fields
+    from alycante.http.metadata import resolve_model_read_fields
+
+    model_cls = env.registry[model_name]
+    return resolve_model_read_fields(model_cls, fields)
+
+
+def _apply_filtered_page_fields(
+    env: Environment,
+    page: PageDefinition,
+) -> None:
+    if not page.model:
+        return
+    source_fields = page.fields or _fields_from_specs(page.field_specs)
+    filtered = _filter_page_fields_for_model(env, page.model, source_fields)
+    page.fields = filtered
+    page.field_specs = [{"name": name} for name in filtered]
+
+
 def _overlay_page_from_db(page: PageDefinition, row: dict[str, Any]) -> None:
     name = row.get("name")
     if isinstance(name, str) and name.strip():
@@ -662,10 +687,13 @@ def merge_db_pages(env: Environment) -> None:
         page_id = page_id.strip()
 
         if page_id in registry_page_ids:
-            _overlay_page_from_db(page_registry.get(page_id), row)
+            page = page_registry.get(page_id)
+            _overlay_page_from_db(page, row)
+            _apply_filtered_page_fields(env, page)
             continue
 
         page = _page_definition_from_db_row(row, model_names=model_names)
+        _apply_filtered_page_fields(env, page)
         page_registry.register(page)
         registry_page_ids.add(page_id)
 

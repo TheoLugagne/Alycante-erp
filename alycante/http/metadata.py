@@ -9,6 +9,45 @@ from alycante.orm.fields_relational import _RelationalField
 from alycante.orm.fields_selection import Selection
 from alycante.orm.models import Model
 
+_NON_COLUMN_FIELD_TYPES = frozenset({"one2many", "many2many"})
+
+
+def _is_stored_column(field: Any) -> bool:
+    return bool(field.store and field._type not in _NON_COLUMN_FIELD_TYPES)
+
+
+def _resolve_single_field_name(model_cls: type[Model], name: str) -> str | None:
+    field = model_cls._fields.get(name)
+    if field is not None and _is_stored_column(field):
+        return name
+
+    candidate = f"{name}_id"
+    field = model_cls._fields.get(candidate)
+    if (
+        field is not None
+        and _is_stored_column(field)
+        and field._type in {"many2one", "one2one"}
+    ):
+        return candidate
+    return None
+
+
+def resolve_model_read_fields(
+    model_cls: type[Model],
+    field_names: list[str],
+) -> list[str]:
+    """Map page field names to stored ORM columns, ignoring stale/unknown names."""
+    resolved: list[str] = []
+    seen: set[str] = set()
+    for name in field_names:
+        if name == "id":
+            continue
+        actual = _resolve_single_field_name(model_cls, name)
+        if actual is not None and actual not in seen:
+            resolved.append(actual)
+            seen.add(actual)
+    return resolved
+
 
 def _related_model_name(field: Any) -> str | None:
     if not isinstance(field, _RelationalField):
@@ -54,4 +93,4 @@ def get_model_class(registry: Any, model_name: str) -> type[Model]:
         raise MissingError(f"Model {model_name!r} is not registered.") from exc
 
 
-__all__ = ["get_model_class", "introspect_model_fields"]
+__all__ = ["get_model_class", "introspect_model_fields", "resolve_model_read_fields"]

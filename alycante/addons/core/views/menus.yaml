@@ -8,20 +8,65 @@ menus:
     page: core.modules.list
     sequence: 999
 
+  - id: core.permissions
+    name: Permissions
+    parent_id: core.menu
+    sequence: 10
+
   - id: core.users
     name: Users
-    parent_id: core.menu
+    parent_id: core.permissions
     page: core.users.list
     sequence: 10
 
-  - id: core.pages
-    name: Pages
+  - id: core.groups
+    name: Groups
+    parent_id: core.permissions
+    page: core.groups.list
+    sequence: 20
+
+  - id: core.rules
+    name: Rules
+    parent_id: core.permissions
+    page: core.model.access.list
+    sequence: 30
+
+  - id: core.interfaces
+    name: Interfaces
     parent_id: core.menu
-    page: core.pages.list
     sequence: 20
 
   - id: core.menus
     name: Menus
-    parent_id: core.menu
+    parent_id: core.interfaces
     page: core.menus.list
+    sequence: 10
+
+  - id: core.pages
+    name: Pages
+    parent_id: core.interfaces
+    page: core.pages.list
+    sequence: 20
+
+  - id: core.technical
+    name: Technical
+    parent_id: core.menu
+    sequence: 30
+
+  - id: core.technical.modules
+    name: Modules
+    parent_id: core.technical
+    page: core.modules.list
+    sequence: 10
+
+  - id: core.technical.models
+    name: Models
+    parent_id: core.technical
+    page: core.models.list
+    sequence: 20
+  
+  - id: core.technical.fields
+    name: Fields
+    parent_id: core.technical
+    page: core.fields.list
     sequence: 30

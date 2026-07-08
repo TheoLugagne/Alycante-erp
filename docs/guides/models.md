@@ -120,7 +120,6 @@ The `core` addon defines platform models in `alycante/addons/core/models/`:
 | `core.users` | User records |
 | `core.model` | Registered model metadata |
 | `core.model.access` | CRUD access rules (planned enforcement) |
-| `core.permission` | Permission definitions (planned enforcement) |
 
 ## Related
 

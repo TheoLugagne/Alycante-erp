@@ -7,7 +7,8 @@ from typing import TYPE_CHECKING, Any
 from alycante.models import Model
 from alycante.fields import fields, UniqueRule
 
-from .users import User
+from .users import CoreUsers
+from .groups import CoreGroups
 
 if TYPE_CHECKING:
     from alycante.orm.models import Recordset
@@ -129,7 +130,7 @@ class CorePage(Model):
         env = recordset.env
         try:
             _in_core_page_write_hook = True
-            if not vals.get("is_customized"):
+            if "is_customized" not in vals:
                 recordset.write({"is_customized": True})
             _rebind_after_page_change(env)
         finally:
@@ -147,15 +148,6 @@ class CoreMenuEntry(Model):
     parent_entry_id = fields.Char(index=True)
     page_id = fields.Many2One("core.page", index=True)
     sequence = fields.Integer(default=10)
-
-
-class CorePermission(Model):
-    _name = "core.permission"
-    _table = "core_permission"
-    _description = "Permission"
-
-    name = fields.Char(required=True)
-    codename = fields.Char(required=True, index=True)
 
 
 class CoreModelAccess(Model):
@@ -180,6 +172,6 @@ __all__ = [
     "CoreModule",
     "CoreModuleInstallation",
     "CorePage",
-    "CorePermission",
-    "User",
+    "CoreUsers",
+    "CoreGroups",
 ]
