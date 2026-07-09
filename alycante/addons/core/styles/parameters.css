@@ -1,4 +1,8 @@
 .parameters-page__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
   margin-bottom: 1.5rem;
 }
 
@@ -15,7 +19,7 @@
 .parameters-page__layout {
   display: grid;
   gap: 1.5rem;
-  grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);
+  grid-template-columns: 15% minmax(0, 1fr);
   min-height: 28rem;
 }
 

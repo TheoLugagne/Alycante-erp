@@ -114,7 +114,23 @@ def _route_name_for_page(page: PageDefinition) -> str | None:
     return page.page_id
 
 
-def _bind_menus() -> None:
+def _resolve_frontend_path(
+    page: PageDefinition,
+    *,
+    env: Environment | None = None,
+) -> str:
+    path = page.path
+    if page.page_id != "core.parameters" or ":id" not in path or env is None:
+        return path
+    if "core.parameters" not in env.registry:
+        return path
+    record = env["core.parameters"].search([], limit=1)
+    if not record:
+        return path
+    return path.replace(":id", str(record.id))
+
+
+def _bind_menus(*, env: Environment | None = None) -> None:
     for entry in view_menu_registry.items():
         route_name = None
         page_id = None
@@ -123,7 +139,7 @@ def _bind_menus() -> None:
         if entry.page is not None:
             page = page_registry.get(entry.page)
             page_id = page.page_id
-            frontend_path = page.path
+            frontend_path = _resolve_frontend_path(page, env=env)
             api_route = page.api_route
             route_name = _route_name_for_page(page)
 
@@ -153,6 +169,7 @@ def bind_pages_and_menus(
     addon_names: list[str] | None = None,
     *,
     env: Environment | None = None,
+    overlay_db: bool = False,
 ) -> None:
     """Bind CRUD routes and menu entries from loaded view registries.
 
@@ -161,9 +178,9 @@ def bind_pages_and_menus(
     populated (for example after a prior ``load_view_registries`` call).
     """
     if addon_names is not None:
-        load_view_registries(addon_names, env=env)
+        load_view_registries(addon_names, env=env, overlay_db=overlay_db)
     _bind_crud_routes()
-    _bind_menus()
+    _bind_menus(env=env)
 
 
 def rebind_pages_and_menus(
@@ -180,7 +197,7 @@ def rebind_pages_and_menus(
         route_registry.register(route)
 
     menu_registry.clear()
-    bind_pages_and_menus(addon_names, env=env)
+    bind_pages_and_menus(addon_names, env=env, overlay_db=True)
 
 
 __all__ = ["bind_pages_and_menus", "rebind_pages_and_menus"]

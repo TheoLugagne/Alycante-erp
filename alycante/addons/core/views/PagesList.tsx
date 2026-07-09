@@ -7,7 +7,7 @@ export const pageDefinition = {
   description: 'Browse and manage page definitions',
   model: 'core.page',
   path: '/core/pages',
-  fields: ['page_id', 'name', 'page_type', 'path', 'addon', 'model_id', 'is_customized'],
+  fields: ['page_id', 'name', 'page_type', 'path', 'addon', 'model_id'],
   search: { page_id: 'ilike', name: 'ilike' },
   type: 'list',
 } as const

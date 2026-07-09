@@ -1,0 +1,11 @@
+from alycante.models import Model
+from alycante.fields import fields
+
+class CoreParameters(Model):
+    _name = "core.parameters"
+    _description = "Parameters"
+
+    application_name = fields.Char(required=True, default="Alycante")
+    default_language = fields.Selection(required=True, selection=[('en', 'English'), ('fr', 'Français')], default='en')
+    maintenance_mode = fields.Boolean(required=True, default=False)
+

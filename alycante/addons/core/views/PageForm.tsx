@@ -16,7 +16,6 @@ export const pageDefinition = {
     'actions_config',
     'api_prefix',
     'api_route',
-    'is_customized',
   ],
 } as const
 

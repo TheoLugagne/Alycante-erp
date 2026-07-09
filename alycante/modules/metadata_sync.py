@@ -6,10 +6,7 @@ import json
 from typing import TYPE_CHECKING, Any
 
 from alycante.exceptions import AlycanteError
-from alycante.http.metadata import resolve_model_read_fields
 from alycante.http.pages import (
-    _field_specs_from_config,
-    _fields_from_specs,
     page_registry,
     view_menu_registry,
 )
@@ -261,9 +258,8 @@ def _menu_row_vals(
 def sync_pages_and_menus(env: Environment, addon_names: list[str] | None = None) -> None:
     """Upsert ``core.page`` and ``core.menu.entry`` from loaded view registries.
 
-    Pages with ``is_customized=True`` are left unchanged. When *addon_names* is
-    provided, stale non-customized pages and menu entries for those addons are
-    removed if they no longer appear in the registries.
+    When *addon_names* is provided, stale pages and menu entries for those
+    addons are removed if they no longer appear in the registries.
     """
     CorePage = env["core.page"]
     CoreMenuEntry = env["core.menu.entry"]
@@ -285,23 +281,6 @@ def sync_pages_and_menus(env: Environment, addon_names: list[str] | None = None)
         synced_page_ids.add(page.page_id)
         existing = CorePage.search([("page_id", "=", page.page_id)], limit=1)
         if existing:
-            rows = existing.read(["is_customized", "fields_config"])
-            if rows[0].get("is_customized"):
-                if page.model:
-                    model_cls = env.registry[page.model]
-                    db_fields = _fields_from_specs(
-                        _field_specs_from_config(rows[0].get("fields_config")) or []
-                    )
-                    resolved = resolve_model_read_fields(model_cls, db_fields)
-                    if db_fields and len(resolved) < len(db_fields):
-                        existing.write(
-                            {
-                                "is_customized": False,
-                                **_page_row_vals(page, model_ids=model_ids),
-                            }
-                        )
-                        continue
-                continue
             existing.write(_page_row_vals(page, model_ids=model_ids))
         else:
             CorePage.create(_page_row_vals(page, model_ids=model_ids))
@@ -328,11 +307,9 @@ def sync_pages_and_menus(env: Environment, addon_names: list[str] | None = None)
         return
 
     for page_record in CorePage.search([]):
-        rows = page_record.read(["page_id", "addon", "is_customized"])
+        rows = page_record.read(["page_id", "addon"])
         row = rows[0]
         if row["addon"] not in addon_filter:
-            continue
-        if row.get("is_customized"):
             continue
         if row["page_id"] not in synced_page_ids:
             page_record.unlink()

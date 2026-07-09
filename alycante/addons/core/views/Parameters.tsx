@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { ModelFormPage, ModelFormSaveButton } from '@/core/ModelFormPage'
 import {
   ViewPatchApplier,
   ViewPatchProvider,
@@ -89,23 +90,43 @@ function groupSidebarSections(sections: SidebarSection[]): SidebarSectionGroup[]
   return result
 }
 
-interface ParametersLayoutProps {
-  title: string
-  subtitle: string
-  sections: SidebarSection[]
-  activeSectionId: string | null
-}
+export const pageDefinition = {
+  id: 'core.parameters',
+  name: 'Parameters',
+  description: 'Application and module settings',
+  path: '/core/parameters/:id',
+  type: 'form',
+  model: 'core.parameters',
+  fields: [
+    'application_name',
+    'default_language',
+    'maintenance_mode',
+  ],
+  deferViewPatching: true,
+} as const
 
-function ParametersLayout({
-  title,
-  subtitle,
-  sections,
-  activeSectionId,
-}: ParametersLayoutProps) {
+export default function Parameters({ page }: AddonPageProps) {
+  const { patches, pageId } = useViewPatchContext()
   const [searchParams, setSearchParams] = useSearchParams()
+
+  const sections = useMemo(
+    () => sidebarSectionsFromPatches(patches),
+    [patches],
+  )
+
   const sectionGroups = useMemo(() => groupSidebarSections(sections), [sections])
 
-  const defaultSectionId = sections[0]?.sectionId ?? null
+  const defaultSectionId = useMemo(() => {
+    const sorted = [...sections].sort((left, right) => {
+      if (left.sequence !== right.sequence) {
+        return left.sequence - right.sequence
+      }
+      return left.label.localeCompare(right.label)
+    })
+    return sorted[0]?.sectionId ?? null
+  }, [sections])
+
+  const activeSectionId = searchParams.get('section') ?? defaultSectionId
   const resolvedSectionId = activeSectionId ?? defaultSectionId
 
   useEffect(() => {
@@ -126,99 +147,68 @@ function ParametersLayout({
   }
 
   return (
-    <section className="parameters-page">
-      <header className="parameters-page__header">
-        <h1>{title}</h1>
-        <p className="parameters-page__subtitle">{subtitle}</p>
-      </header>
-
-      <div className="parameters-page__layout">
-        <aside className="parameters-page__sidebar" aria-label="Settings sections">
-          <nav className="parameters-nav">
-            {sectionGroups.map((group) => (
-              <div
-                key={group.key}
-                className={
-                  group.key === '__ungrouped__'
-                    ? 'parameters-nav__block'
-                    : 'parameters-nav__block parameters-nav__block--grouped'
-                }
-              >
-                {group.label && (
-                  <span className="parameters-nav__group-label">{group.label}</span>
-                )}
-                <ul className="parameters-nav__list">
-                  {group.sections.map((section) => (
-                    <li key={`${section.addon}:${section.sectionId}`}>
-                      <button
-                        type="button"
-                        className={
-                          resolvedSectionId === section.sectionId
-                            ? 'parameters-nav__item parameters-nav__item--active'
-                            : 'parameters-nav__item'
-                        }
-                        onClick={() => selectSection(section.sectionId)}
-                      >
-                        {section.label}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+    <ModelFormPage page={page} stayOnPage>
+      <ViewPatchProvider
+        pageId={pageId}
+        patches={patches}
+        activeSectionId={activeSectionId}
+      >
+        <ViewPatchApplier>
+          <section className="parameters-page">
+            <header className="parameters-page__header">
+              <div>
+                <h1>{page.name ?? 'Parameters'}</h1>
+                <p className="parameters-page__subtitle">
+                  Configure global and module-specific options.
+                </p>
               </div>
-            ))}
-          </nav>
-        </aside>
+              <div className="action-bar action-bar--form" role="toolbar" aria-label="Form actions">
+                <ModelFormSaveButton />
+              </div>
+            </header>
 
-        <div className="parameters-page__content" />
-      </div>
-    </section>
-  )
-}
+            <div className="parameters-page__layout">
+              <aside className="parameters-page__sidebar" aria-label="Settings sections">
+                <nav className="parameters-nav">
+                  {sectionGroups.map((group) => (
+                    <div
+                      key={group.key}
+                      className={
+                        group.key === '__ungrouped__'
+                          ? 'parameters-nav__block'
+                          : 'parameters-nav__block parameters-nav__block--grouped'
+                      }
+                    >
+                      {group.label && (
+                        <span className="parameters-nav__group-label">{group.label}</span>
+                      )}
+                      <ul className="parameters-nav__list">
+                        {group.sections.map((section) => (
+                          <li key={`${section.addon}:${section.sectionId}`}>
+                            <button
+                              type="button"
+                              className={
+                                resolvedSectionId === section.sectionId
+                                  ? 'parameters-nav__item parameters-nav__item--active'
+                                  : 'parameters-nav__item'
+                              }
+                              onClick={() => selectSection(section.sectionId)}
+                            >
+                              {section.label}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </nav>
+              </aside>
 
-export const pageDefinition = {
-  id: 'core.parameters',
-  name: 'Parameters',
-  description: 'Application and module settings',
-  path: '/core/parameters',
-  type: 'form',
-  deferViewPatching: true,
-} as const
-
-export default function Parameters({ page }: AddonPageProps) {
-  const { patches, pageId } = useViewPatchContext()
-  const [searchParams] = useSearchParams()
-
-  const sections = useMemo(
-    () => sidebarSectionsFromPatches(patches),
-    [patches],
-  )
-
-  const defaultSectionId = useMemo(() => {
-    const sorted = [...sections].sort((left, right) => {
-      if (left.sequence !== right.sequence) {
-        return left.sequence - right.sequence
-      }
-      return left.label.localeCompare(right.label)
-    })
-    return sorted[0]?.sectionId ?? null
-  }, [sections])
-
-  const activeSectionId = searchParams.get('section') ?? defaultSectionId
-
-  return (
-    <ViewPatchProvider
-      pageId={pageId}
-      patches={patches}
-      activeSectionId={activeSectionId}
-    >
-      <ViewPatchApplier>
-        <ParametersLayout
-          title={page.name ?? 'Parameters'}
-          subtitle="Configure global and module-specific options."
-          sections={sections}
-          activeSectionId={activeSectionId}
-        />
-      </ViewPatchApplier>
-    </ViewPatchProvider>
+              <div className="parameters-page__content" />
+            </div>
+          </section>
+        </ViewPatchApplier>
+      </ViewPatchProvider>
+    </ModelFormPage>
   )
 }

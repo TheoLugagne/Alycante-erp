@@ -986,6 +986,7 @@ def load_view_registries(
     addon_names: list[str],
     *,
     env: Environment | None = None,
+    overlay_db: bool = False,
 ) -> None:
     """Load page and menu declarations declared in each addon manifest."""
     page_registry.clear()
@@ -1077,7 +1078,7 @@ def load_view_registries(
 
     _validate_references(base_pages, menus_by_id)
 
-    if env is not None:
+    if env is not None and overlay_db:
         merge_db_pages(env)
 
     from alycante.http.styles import load_style_registries

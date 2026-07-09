@@ -133,8 +133,8 @@ def build_domain_query(
         return DomainQuery(
             where_sql="TRUE",
             params=[],
-            from_sql=f'"{child_table}"',
-            id_column="id",
+            from_sql=f'"{child_table}" AS {_CHILD_ALIAS}',
+            id_column=f"{_CHILD_ALIAS}.id",
         )
 
     joins: list[str] = []
@@ -200,20 +200,15 @@ def build_domain_query(
         params.append(field.convert_to_column(value))
 
     where_sql = " AND ".join(clauses) if clauses else "TRUE"
-    if joins or clauses:
-        from_sql = f'"{child_table}" AS {_CHILD_ALIAS}'
-        if joins:
-            from_sql = f"{from_sql} {' '.join(joins)}"
-        id_column = f"{_CHILD_ALIAS}.id"
-    else:
-        from_sql = f'"{child_table}"'
-        id_column = "id"
+    from_sql = f'"{child_table}" AS {_CHILD_ALIAS}'
+    if joins:
+        from_sql = f"{from_sql} {' '.join(joins)}"
 
     return DomainQuery(
         where_sql=where_sql,
         params=params,
         from_sql=from_sql,
-        id_column=id_column,
+        id_column=f"{_CHILD_ALIAS}.id",
     )
 
 

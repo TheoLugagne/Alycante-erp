@@ -10,6 +10,7 @@ import {
 import type {
   PageExtensionModule,
   ResolvedViewPatch,
+  ViewPatch,
   ViewPatchApplyContext,
 } from './types'
 
@@ -71,6 +72,13 @@ export function resolveComponentFromModule(
   return undefined
 }
 
+export function shouldResolvePatchComponent(patch: ViewPatch): boolean {
+  if (patch.component) {
+    return true
+  }
+  return isSectionScopedTarget(patch.target)
+}
+
 export function resolveExtensionPatches(
   extensions: PageExtensionModule[],
 ): ResolvedViewPatch[] {
@@ -83,7 +91,9 @@ export function resolveExtensionPatches(
         pageId: extension.pageId,
         addon: extension.addon,
         sequence: patch.sequence ?? extension.sequence ?? DEFAULT_PATCH_SEQUENCE,
-        Component: resolveComponentFromModule(extension.module, patch.component),
+        Component: shouldResolvePatchComponent(patch)
+          ? resolveComponentFromModule(extension.module, patch.component)
+          : undefined,
       })
     }
   }

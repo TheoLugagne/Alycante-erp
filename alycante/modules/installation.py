@@ -154,6 +154,25 @@ def sync_available_modules(env: Environment) -> None:
             Module.create({"slug": slug, **vals})
 
 
+def _ensure_default_parameters(env: Environment) -> None:
+    """Create the default ``core.parameters`` row when the model exists."""
+    if "core.parameters" not in env.registry:
+        return
+    Parameters = env["core.parameters"]
+    if Parameters.search([], limit=1):
+        return
+
+    model_cls = env.registry["core.parameters"]
+    defaults: dict[str, Any] = {}
+    for name, field in model_cls._fields.items():
+        if name == "id":
+            continue
+        default = field.get_default()
+        if default is not None:
+            defaults[name] = default
+    Parameters.create(defaults)
+
+
 def ensure_core_installed(env: Environment) -> None:
     """Guarantee ``core`` has an installation row in the ``installed`` state."""
     core_module = env["core.module"].search([("slug", "=", CORE_SLUG)], limit=1)
@@ -167,10 +186,12 @@ def ensure_core_installed(env: Environment) -> None:
         row = installation.read(["state", "installed_version"])[0]
         if row["state"] == STATE_INSTALLED:
             if row.get("installed_version"):
+                _ensure_default_parameters(env)
                 return
             version = _manifest_version(CORE_SLUG)
             if version:
                 installation.write({"installed_version": version})
+            _ensure_default_parameters(env)
             return
 
     version = _manifest_version(CORE_SLUG)
@@ -178,6 +199,7 @@ def ensure_core_installed(env: Environment) -> None:
     if version:
         extra["installed_version"] = version
     _set_module_state(env, CORE_SLUG, STATE_INSTALLED, **extra)
+    _ensure_default_parameters(env)
 
 
 def get_installed_addon_names(env: Environment) -> list[str]:

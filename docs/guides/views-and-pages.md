@@ -548,11 +548,9 @@ Two different endpoints serve page data:
 | `GET /api/pages/` | In-memory page registry (TSX + DB merge) | Frontend route discovery |
 | `GET /api/core/pages/` | `core.page` ORM records | Admin list/form CRUD |
 
-Saving a page via `PATCH /api/core/pages/<id>/` sets `is_customized=True` and triggers `rebind_pages_and_menus()` so the registry reflects changes immediately without a server restart. The page form reloads the browser after save to refresh frontend metadata.
+Saving a page via `PATCH /api/core/pages/<id>/` triggers `rebind_pages_and_menus()` so the registry reflects changes immediately without a server restart. The page form reloads the browser after save to refresh frontend metadata.
 
-### `is_customized`
-
-When `is_customized` is true on a `core.page` row, module install/upgrade sync skips that record so admin edits are preserved. Any write through the ORM automatically marks the page as customized.
+On startup, page metadata comes from TSX manifests. DB rows are kept in sync as a mirror; admin edits overlay the registry only after a save (via rebind), not on cold start.
 
 ## Checklist
 

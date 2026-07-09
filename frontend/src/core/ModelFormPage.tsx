@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { apiRouteForRecord } from './api'
 import { FieldCell, fieldLabel, useModelFields } from './fields'
@@ -15,11 +24,6 @@ import { detailUrlForRecord } from './PagePathsContext'
 import { FormViewTemplate } from './templates'
 import type { ModelRecord, PageDefinition } from './types'
 
-interface ModelFormPageProps {
-  page: PageDefinition
-  afterSave?: (saved: ModelRecord) => void
-}
-
 function editableFieldNames(
   fieldNames: string[],
   fieldsByName: Map<string, FieldMeta>,
@@ -27,23 +31,34 @@ function editableFieldNames(
   return fieldNames.filter((fieldName) => !fieldsByName.get(fieldName)?.readonly)
 }
 
-export function ModelFormPage({ page, afterSave }: ModelFormPageProps) {
-  const { id } = useParams<{ id: string }>()
-  const navigate = useNavigate()
+interface ModelFormContextValue {
+  page: PageDefinition
+  values: ModelRecord
+  fieldsByName: Map<string, FieldMeta>
+  loading: boolean
+  saving: boolean
+  error: string | null
+  setFieldValue: (name: string, value: unknown) => void
+  save: () => Promise<ModelRecord | null>
+}
 
-  const isCreate = isCreateFormPage(page.path, id)
-  const listPath = listPathForFormPage(page.path)
-  const detailPath = detailPathForFormPage(page.path)
+const ModelFormContext = createContext<ModelFormContextValue | null>(null)
+
+export function useModelFormContext(): ModelFormContextValue {
+  const context = useContext(ModelFormContext)
+  if (!context) {
+    throw new Error('useModelFormContext must be used within a ModelFormPage')
+  }
+  return context
+}
+
+function useModelForm(page: PageDefinition): ModelFormContextValue {
+  const { id: recordId } = useParams<{ id: string }>()
+  const isCreate = isCreateFormPage(page.path, recordId)
   const listApiRoute = listApiRouteForPage(page.api_route, page.api_prefix)
 
   const configuredFields = page.fields ?? []
   const { fieldsByName, loading: fieldsLoading, error: fieldsError } = useModelFields(page.model)
-
-  const [sourceRecord, setSourceRecord] = useState<ModelRecord | null>(isCreate ? {} : null)
-  const [values, setValues] = useState<ModelRecord>({})
-  const [loading, setLoading] = useState(!isCreate)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
   const columns = useMemo(() => {
     if (configuredFields.length > 0) {
@@ -56,6 +71,14 @@ export function ModelFormPage({ page, afterSave }: ModelFormPageProps) {
     () => editableFieldNames(columns, fieldsByName),
     [columns, fieldsByName],
   )
+
+  const [sourceRecord, setSourceRecord] = useState<ModelRecord | null>(
+    isCreate ? {} : null,
+  )
+  const [values, setValues] = useState<ModelRecord>({})
+  const [loading, setLoading] = useState(!isCreate)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     if (sourceRecord) {
@@ -71,7 +94,7 @@ export function ModelFormPage({ page, afterSave }: ModelFormPageProps) {
       return
     }
 
-    if (!id) {
+    if (!recordId) {
       setError('Missing record id.')
       setLoading(false)
       return
@@ -85,7 +108,7 @@ export function ModelFormPage({ page, afterSave }: ModelFormPageProps) {
     setLoading(true)
     setError(null)
     try {
-      const response = await fetch(apiRouteForRecord(page.api_route, id))
+      const response = await fetch(apiRouteForRecord(page.api_route, recordId))
       if (!response.ok) {
         throw new Error(`${response.status} ${response.statusText}`)
       }
@@ -96,15 +119,162 @@ export function ModelFormPage({ page, afterSave }: ModelFormPageProps) {
     } finally {
       setLoading(false)
     }
-  }, [id, isCreate, page.api_route])
+  }, [isCreate, page.api_route, recordId])
 
   useEffect(() => {
     void fetchRecord()
   }, [fetchRecord])
 
-  const handleFieldChange = useCallback((fieldName: string, nextValue: unknown) => {
-    setValues((current) => ({ ...current, [fieldName]: nextValue }))
+  const setFieldValue = useCallback((name: string, value: unknown) => {
+    setValues((current) => ({ ...current, [name]: value }))
   }, [])
+
+  const save = useCallback(async (): Promise<ModelRecord | null> => {
+    if (isCreate) {
+      if (!listApiRoute) {
+        setError('No list API route configured for create.')
+        return null
+      }
+    } else if (!recordId || !page.api_route) {
+      setError('No API route configured for this page.')
+      return null
+    }
+
+    setSaving(true)
+    setError(null)
+
+    const payload = serializeRecordPayload(values, editableColumns, fieldsByName)
+
+    try {
+      const response = await fetch(
+        isCreate
+          ? listApiRoute!
+          : apiRouteForRecord(page.api_route!, recordId!),
+        {
+          method: isCreate ? 'POST' : 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        },
+      )
+
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { error?: string } | null
+        throw new Error(body?.error ?? `${response.status} ${response.statusText}`)
+      }
+
+      const saved = (await response.json()) as ModelRecord
+      setSourceRecord(saved)
+      return saved
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save record.')
+      return null
+    } finally {
+      setSaving(false)
+    }
+  }, [
+    editableColumns,
+    fieldsByName,
+    isCreate,
+    listApiRoute,
+    page.api_route,
+    recordId,
+    values,
+  ])
+
+  const pageLoading = loading || fieldsLoading
+  const pageError = error ?? fieldsError
+
+  return useMemo(
+    () => ({
+      page,
+      values,
+      fieldsByName,
+      loading: pageLoading,
+      saving,
+      error: pageError,
+      setFieldValue,
+      save,
+    }),
+    [page, values, fieldsByName, pageLoading, saving, pageError, setFieldValue, save],
+  )
+}
+
+export interface ModelFormFieldsProps {
+  names?: readonly string[]
+}
+
+export function ModelFormFields({ names }: ModelFormFieldsProps) {
+  const { page, values, fieldsByName, setFieldValue } = useModelFormContext()
+  const configuredFields = page.fields ?? []
+  const columns = names
+    ? [...names]
+    : configuredFields.length > 0
+      ? configuredFields
+      : [...fieldsByName.keys()].filter((name) => name !== 'id')
+
+  return (
+    <>
+      {columns.map((fieldName) => (
+        <div key={fieldName} className="model-form__row">
+          <label className="model-form__label" htmlFor={`field-${fieldName}`}>
+            {fieldLabel(fieldName, fieldsByName)}
+          </label>
+          <div className="model-form__control" id={`field-${fieldName}`}>
+            <FieldCell
+              fieldName={fieldName}
+              value={values[fieldName]}
+              mode="edit"
+              fieldsByName={fieldsByName}
+              fieldSpecs={page.field_specs}
+              onChange={(nextValue) => setFieldValue(fieldName, nextValue)}
+            />
+          </div>
+        </div>
+      ))}
+    </>
+  )
+}
+
+interface ModelFormSaveButtonProps {
+  className?: string
+}
+
+export function ModelFormSaveButton({
+  className = 'action-bar__btn action-bar__btn--primary',
+}: ModelFormSaveButtonProps) {
+  const { saving, save } = useModelFormContext()
+
+  return (
+    <button
+      type="button"
+      className={className}
+      disabled={saving}
+      onClick={() => void save()}
+    >
+      {saving ? 'Saving…' : 'Save'}
+    </button>
+  )
+}
+
+interface ModelFormPageProps {
+  page: PageDefinition
+  afterSave?: (saved: ModelRecord) => void
+  stayOnPage?: boolean
+  children?: ReactNode
+}
+
+function ModelFormPageContent({
+  page,
+  afterSave,
+  stayOnPage = false,
+}: ModelFormPageProps) {
+  const navigate = useNavigate()
+  const { id } = useParams<{ id: string }>()
+  const isCreate = isCreateFormPage(page.path, id)
+  const { saving, save, error, loading } = useModelFormContext()
+
+  const listPath = listPathForFormPage(page.path)
+  const detailPath = detailPathForFormPage(page.path)
 
   const handleCancel = useCallback(() => {
     if (isCreate) {
@@ -119,96 +289,110 @@ export function ModelFormPage({ page, afterSave }: ModelFormPageProps) {
   }, [detailPath, id, isCreate, listPath, navigate])
 
   const handleSave = useCallback(async () => {
-    if (isCreate) {
-      if (!listApiRoute) {
-        setError('No list API route configured for create.')
-        return
-      }
-    } else if (!id || !page.api_route) {
-      setError('No API route configured for this page.')
+    const saved = await save()
+    if (!saved) {
       return
     }
-
-    setSaving(true)
-    setError(null)
-
-    const payload = serializeRecordPayload(values, editableColumns, fieldsByName)
-
-    try {
-      const response = await fetch(
-        isCreate ? listApiRoute! : apiRouteForRecord(page.api_route!, id!),
-        {
-          method: isCreate ? 'POST' : 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        },
-      )
-
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as { error?: string } | null
-        throw new Error(body?.error ?? `${response.status} ${response.statusText}`)
-      }
-
-      const saved = (await response.json()) as ModelRecord
-      if (afterSave) {
-        afterSave(saved)
-        return
-      }
-      const recordId = saved.id ?? id
-      if (recordId != null) {
-        navigate(detailUrlForRecord(detailPath, recordId))
-      } else {
-        navigate(listPath)
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save record.')
-    } finally {
-      setSaving(false)
+    if (afterSave) {
+      afterSave(saved)
+      return
     }
-  }, [
-    afterSave,
-    detailPath,
-    editableColumns,
-    fieldsByName,
-    id,
-    isCreate,
-    listApiRoute,
-    listPath,
-    navigate,
-    page.api_route,
-    values,
-  ])
-
-  const pageLoading = loading || fieldsLoading
-  const pageError = error ?? fieldsError
+    if (stayOnPage) {
+      return
+    }
+    const recordId = saved.id ?? id
+    if (recordId != null) {
+      navigate(detailUrlForRecord(detailPath, recordId))
+    } else {
+      navigate(listPath)
+    }
+  }, [afterSave, detailPath, id, listPath, navigate, save, stayOnPage])
 
   return (
     <FormViewTemplate
       page={page}
       listPath={listPath}
-      loading={pageLoading}
-      error={pageError}
+      loading={loading}
+      error={error}
       saving={saving}
       onSave={() => void handleSave()}
       onCancel={handleCancel}
     >
-      {editableColumns.map((fieldName) => (
-        <div key={fieldName} className="model-form__row">
-          <label className="model-form__label" htmlFor={`field-${fieldName}`}>
-            {fieldLabel(fieldName, fieldsByName)}
-          </label>
-          <div className="model-form__control" id={`field-${fieldName}`}>
-            <FieldCell
-              fieldName={fieldName}
-              value={values[fieldName]}
-              mode="edit"
-              fieldsByName={fieldsByName}
-              fieldSpecs={page.field_specs}
-              onChange={(nextValue) => handleFieldChange(fieldName, nextValue)}
-            />
-          </div>
-        </div>
-      ))}
+      <ModelFormFields />
     </FormViewTemplate>
+  )
+}
+
+function ModelFormShell({
+  page,
+  afterSave,
+  children,
+}: ModelFormPageProps) {
+  const form = useModelForm(page)
+
+  const handleSubmit = useCallback(
+    async (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault()
+      const saved = await form.save()
+      if (!saved) {
+        return
+      }
+      if (afterSave) {
+        afterSave(saved)
+      }
+    },
+    [afterSave, form],
+  )
+
+  if (form.loading) {
+    return <p className="page-status">Loading…</p>
+  }
+
+  if (form.error) {
+    return <p className="page-status page-status--error">{form.error}</p>
+  }
+
+  return (
+    <ModelFormContext.Provider value={form}>
+      <form
+        className="model-form"
+        onSubmit={(event) => {
+          void handleSubmit(event)
+        }}
+      >
+        {children}
+      </form>
+    </ModelFormContext.Provider>
+  )
+}
+
+export function ModelFormPage({
+  page,
+  afterSave,
+  stayOnPage,
+  children,
+}: ModelFormPageProps) {
+  if (children) {
+    return (
+      <ModelFormShell page={page} afterSave={afterSave} stayOnPage={stayOnPage}>
+        {children}
+      </ModelFormShell>
+    )
+  }
+
+  const form = useModelForm(page)
+
+  if (form.loading) {
+    return <p className="page-status">Loading…</p>
+  }
+
+  if (form.error) {
+    return <p className="page-status page-status--error">{form.error}</p>
+  }
+
+  return (
+    <ModelFormContext.Provider value={form}>
+      <ModelFormPageContent page={page} afterSave={afterSave} stayOnPage={stayOnPage} />
+    </ModelFormContext.Provider>
   )
 }

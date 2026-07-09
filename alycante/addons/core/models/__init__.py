@@ -9,6 +9,7 @@ from alycante.fields import fields, UniqueRule
 
 from .users import CoreUsers
 from .groups import CoreGroups
+from .parameters import CoreParameters
 
 if TYPE_CHECKING:
     from alycante.orm.models import Recordset
@@ -116,7 +117,6 @@ class CorePage(Model):
     actions_config = fields.Text()
     api_prefix = fields.Char()
     api_route = fields.Char()
-    is_customized = fields.Boolean(default=False)
 
     @classmethod
     def _on_write(cls, recordset: Recordset, vals: dict[str, Any]) -> None:
@@ -128,8 +128,6 @@ class CorePage(Model):
         env = recordset.env
         try:
             _in_core_page_write_hook = True
-            if "is_customized" not in vals:
-                recordset.write({"is_customized": True})
             _rebind_after_page_change(env)
         finally:
             _in_core_page_write_hook = False
@@ -172,4 +170,5 @@ __all__ = [
     "CorePage",
     "CoreUsers",
     "CoreGroups",
+    "CoreParameters",
 ]

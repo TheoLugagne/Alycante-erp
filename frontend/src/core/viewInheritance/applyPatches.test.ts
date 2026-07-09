@@ -344,4 +344,37 @@ describe('resolveExtensionPatches', () => {
     expect(patches[1].pageId).toBe('base.child')
     expect(patches[0].Component).toBe(Banner)
   })
+
+  it('does not attach default export to metadata-only sidebar patches', () => {
+    function GeneralPanel() {
+      return createElement('div', { className: 'panel' }, 'General')
+    }
+
+    const patches = resolveExtensionPatches([
+      {
+        pageId: 'core.parameters.general',
+        addon: 'core',
+        inherit: 'core.parameters',
+        depth: 1,
+        sequence: 10,
+        viewPatches: [
+          {
+            target: "//nav[contains(@class,'parameters-nav')]",
+            position: 'inside',
+            sectionId: 'general',
+            label: 'General',
+          },
+          {
+            target: "//div[contains(@class,'parameters-page__content')]",
+            position: 'inside',
+            sectionId: 'general',
+          },
+        ],
+        module: { default: GeneralPanel },
+      },
+    ])
+
+    expect(patches[0].Component).toBeUndefined()
+    expect(patches[1].Component).toBe(GeneralPanel)
+  })
 })
