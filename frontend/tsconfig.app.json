@@ -31,5 +31,9 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "../alycante/addons/*/views/**/*.tsx", "../addons/*/views/**/*.tsx"]
+  "include": [
+    "src",
+    "../alycante/addons/*/views/**/*.tsx",
+    "../addons/*/views/**/*.tsx"
+  ]
 }

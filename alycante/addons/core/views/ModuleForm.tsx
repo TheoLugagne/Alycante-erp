@@ -25,7 +25,7 @@ export const pageDefinition = {
   description: 'Module Details',
   path: '/core/modules/:slug',
   fields: ['name', 'slug', 'version', 'installed_version', 'state', 'depends', 'discoverable', 'is_enabled'],
-  type: 'custom',
+  type: 'form',
   api_route: '/api/modules/',
 } as const
 
@@ -54,7 +54,7 @@ function prefetchedEntry(
   return state.record
 }
 
-export default function ModuleDetails({ page }: AddonPageProps) {
+export default function ModuleForm({ page }: AddonPageProps) {
   const moduleName = useModuleName()
   const { slug } = useParams<{ slug: string }>()
   const location = useLocation()

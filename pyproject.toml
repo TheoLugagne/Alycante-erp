@@ -20,6 +20,13 @@ dependencies = [
 [project.scripts]
 alycante-modules = "alycante.cli.modules:main"
 
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["alycante*"]

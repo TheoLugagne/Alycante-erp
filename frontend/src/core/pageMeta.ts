@@ -25,7 +25,7 @@ function apiRouteForPage(pageType: PageType, apiPrefix: string): string | undefi
   if (pageType === 'list') {
     return `/api/${apiPrefix}/`
   }
-  if (pageType === 'detail' || pageType === 'form') {
+  if (pageType === 'form') {
     return `/api/${apiPrefix}/<id>/`
   }
   return undefined
@@ -47,7 +47,7 @@ export function enrichPageDefinition(
     page_id: input.id,
     addon,
     type: input.type,
-    path: input.path,
+    path: input.path ?? '',
     name: input.name,
     model: input.model,
     component,

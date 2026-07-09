@@ -15,6 +15,8 @@ React 19 + TypeScript + Vite shell for the Alycante platform. The UI loads menus
 | `npm run generate:addons` | Read `ALYCANTE_ADDONS_PATH` / `CUSTOM_ADDONS_PATH` from `.env` and write `src/generated/addonModules.ts` |
 | `npm run dev` | Regenerate addon modules, then start Vite on **http://localhost:5173** |
 | `npm run build` | Regenerate addon modules, typecheck, production build to `dist/` |
+| `npm run test` | Run frontend unit tests (Vitest) |
+| `npm run test:watch` | Run Vitest in watch mode |
 
 `dev` and `build` always run `generate:addons` first. Setup scripts (`setup/install.sh`, `setup/deploy.sh`) call the same step after `npm install`.
 
@@ -52,7 +54,8 @@ src/
     styles/          # split core CSS (base, shell, templates, fields, …)
     discoverPages.ts
     discoverStyles.ts
-    templates/       # list/detail/form view shells
+    templates/       # list/detail/form view shells (stable classes for xpath targets)
+    viewInheritance/ # ViewPatchProvider, ViewPatchApplier, applyPatches
     fields/          # field snippet registry
   generated/
     addonModules.ts  # auto-generated import.meta.glob map
@@ -64,8 +67,11 @@ vite.config.ts
 
 ## Addon authoring
 
-- TSX pages: `views/*.tsx` with `pageDefinition` — see [Views and pages](../docs/guides/views-and-pages.md)
-- Styles: `styles/*.css` declared in manifest `styles[]` — see [Manifest](../docs/manifest.md)
+- **Base pages**: `views/*.tsx` with `pageDefinition` (`id`, `type`, `path`, …)
+- **Extension pages**: same folder, `inherit` + `viewPatches` with xpath `target` to patch another page's JSX tree
+- **Styles**: `styles/*.css` declared in manifest `styles[]`
+
+See [Views and pages](../docs/guides/views-and-pages.md) for examples, xpath targeting, and patch positions. See [Manifest](../docs/manifest.md) for `pages[]` and `styles[]`.
 
 ## Related
 

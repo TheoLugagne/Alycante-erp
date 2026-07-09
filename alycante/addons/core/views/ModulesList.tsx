@@ -24,7 +24,7 @@ export const pageDefinition = {
   description: 'Modules List',
   path: '/core/modules',
   fields: ['name', 'slug', 'version', 'state', 'depends'],
-  type: 'custom',
+  type: 'list',
   api_route: '/api/modules/',
 } as const
 

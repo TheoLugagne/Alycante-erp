@@ -1,1 +1,224 @@
-// TODO: Implement Parameters page
+import { useEffect, useMemo } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import {
+  ViewPatchApplier,
+  ViewPatchProvider,
+  useViewPatchContext,
+  type ResolvedViewPatch,
+} from '@/core/viewInheritance'
+import type { AddonPageProps } from '@/core/types'
+
+interface SidebarSection {
+  sectionId: string
+  label: string
+  sequence: number
+  group?: string
+  groupLabel?: string
+  addon: string
+  pageId: string
+}
+
+interface SidebarSectionGroup {
+  key: string
+  label?: string
+  sections: SidebarSection[]
+}
+
+const DEFAULT_SECTION_SEQUENCE = 100
+
+function sidebarSectionsFromPatches(patches: ResolvedViewPatch[]): SidebarSection[] {
+  return patches
+    .filter((patch) => patch.sectionId && patch.label)
+    .map((patch) => ({
+      sectionId: patch.sectionId!,
+      label: patch.label!,
+      sequence: patch.sequence ?? DEFAULT_SECTION_SEQUENCE,
+      group: patch.group,
+      groupLabel: patch.groupLabel,
+      addon: patch.addon,
+      pageId: patch.pageId,
+    }))
+}
+
+function groupSidebarSections(sections: SidebarSection[]): SidebarSectionGroup[] {
+  const ungrouped: SidebarSection[] = []
+  const grouped = new Map<string, SidebarSectionGroup>()
+
+  for (const section of sections) {
+    if (!section.group) {
+      ungrouped.push(section)
+      continue
+    }
+
+    const existing = grouped.get(section.group)
+    if (existing) {
+      existing.sections.push(section)
+      continue
+    }
+
+    grouped.set(section.group, {
+      key: section.group,
+      label: section.groupLabel,
+      sections: [section],
+    })
+  }
+
+  const sortSections = (left: SidebarSection, right: SidebarSection) => {
+    if (left.sequence !== right.sequence) {
+      return left.sequence - right.sequence
+    }
+    return left.label.localeCompare(right.label)
+  }
+
+  ungrouped.sort(sortSections)
+  const groups = [...grouped.values()]
+  for (const group of groups) {
+    group.sections.sort(sortSections)
+  }
+  groups.sort((left, right) => {
+    const leftSeq = left.sections[0]?.sequence ?? DEFAULT_SECTION_SEQUENCE
+    const rightSeq = right.sections[0]?.sequence ?? DEFAULT_SECTION_SEQUENCE
+    return leftSeq - rightSeq
+  })
+
+  const result: SidebarSectionGroup[] = []
+  if (ungrouped.length > 0) {
+    result.push({ key: '__ungrouped__', sections: ungrouped })
+  }
+  result.push(...groups)
+  return result
+}
+
+interface ParametersLayoutProps {
+  title: string
+  subtitle: string
+  sections: SidebarSection[]
+  activeSectionId: string | null
+}
+
+function ParametersLayout({
+  title,
+  subtitle,
+  sections,
+  activeSectionId,
+}: ParametersLayoutProps) {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const sectionGroups = useMemo(() => groupSidebarSections(sections), [sections])
+
+  const defaultSectionId = sections[0]?.sectionId ?? null
+  const resolvedSectionId = activeSectionId ?? defaultSectionId
+
+  useEffect(() => {
+    if (sections.length === 0 || resolvedSectionId === null) {
+      return
+    }
+    if (!sections.some((section) => section.sectionId === resolvedSectionId)) {
+      setSearchParams({ section: defaultSectionId! }, { replace: true })
+    }
+  }, [defaultSectionId, resolvedSectionId, sections, setSearchParams])
+
+  const selectSection = (sectionId: string) => {
+    setSearchParams({ section: sectionId })
+  }
+
+  if (sections.length === 0) {
+    return <p className="page-status">No parameter sections registered.</p>
+  }
+
+  return (
+    <section className="parameters-page">
+      <header className="parameters-page__header">
+        <h1>{title}</h1>
+        <p className="parameters-page__subtitle">{subtitle}</p>
+      </header>
+
+      <div className="parameters-page__layout">
+        <aside className="parameters-page__sidebar" aria-label="Settings sections">
+          <nav className="parameters-nav">
+            {sectionGroups.map((group) => (
+              <div
+                key={group.key}
+                className={
+                  group.key === '__ungrouped__'
+                    ? 'parameters-nav__block'
+                    : 'parameters-nav__block parameters-nav__block--grouped'
+                }
+              >
+                {group.label && (
+                  <span className="parameters-nav__group-label">{group.label}</span>
+                )}
+                <ul className="parameters-nav__list">
+                  {group.sections.map((section) => (
+                    <li key={`${section.addon}:${section.sectionId}`}>
+                      <button
+                        type="button"
+                        className={
+                          resolvedSectionId === section.sectionId
+                            ? 'parameters-nav__item parameters-nav__item--active'
+                            : 'parameters-nav__item'
+                        }
+                        onClick={() => selectSection(section.sectionId)}
+                      >
+                        {section.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
+        </aside>
+
+        <div className="parameters-page__content" />
+      </div>
+    </section>
+  )
+}
+
+export const pageDefinition = {
+  id: 'core.parameters',
+  name: 'Parameters',
+  description: 'Application and module settings',
+  path: '/core/parameters',
+  type: 'form',
+  deferViewPatching: true,
+} as const
+
+export default function Parameters({ page }: AddonPageProps) {
+  const { patches, pageId } = useViewPatchContext()
+  const [searchParams] = useSearchParams()
+
+  const sections = useMemo(
+    () => sidebarSectionsFromPatches(patches),
+    [patches],
+  )
+
+  const defaultSectionId = useMemo(() => {
+    const sorted = [...sections].sort((left, right) => {
+      if (left.sequence !== right.sequence) {
+        return left.sequence - right.sequence
+      }
+      return left.label.localeCompare(right.label)
+    })
+    return sorted[0]?.sectionId ?? null
+  }, [sections])
+
+  const activeSectionId = searchParams.get('section') ?? defaultSectionId
+
+  return (
+    <ViewPatchProvider
+      pageId={pageId}
+      patches={patches}
+      activeSectionId={activeSectionId}
+    >
+      <ViewPatchApplier>
+        <ParametersLayout
+          title={page.name ?? 'Parameters'}
+          subtitle="Configure global and module-specific options."
+          sections={sections}
+          activeSectionId={activeSectionId}
+        />
+      </ViewPatchApplier>
+    </ViewPatchProvider>
+  )
+}

@@ -9,7 +9,7 @@ manifest = {
     "name": "Demo",
     "version": "1.0.0",
     "depends": ["core"],
-    "pages": ["views/ContactList.tsx", "views/ContactDetail.tsx"],
+    "pages": ["views/ContactList.tsx", "views/ContactForm.tsx"],
     "menus": "views/menus.yaml",
     "data": ["data/contacts.yaml"],
 }
@@ -72,11 +72,19 @@ List of paths to React TSX files **relative to the addon root**. Each file must 
 ```python
 "pages": [
     "views/ContactList.tsx",
-    "views/ContactDetail.tsx",
+    "views/ContactListExtension.tsx",  # extension page (inherit + viewPatches)
+    "views/ContactForm.tsx",
 ],
 ```
 
-At startup (or after install), the backend parses these files and registers pages in `page_registry`. List/detail pages with a `model` field also get auto-generated CRUD routes.
+Two kinds of entries share this list:
+
+| Kind | `pageDefinition` | Route | Menu |
+|------|------------------|-------|------|
+| **Base page** | `id`, `type`, `path`, … | Yes | Usually linked from `menus` |
+| **Extension page** | `id`, `inherit`, optional `viewPatches` | No | No |
+
+At startup (or after install), the backend parses every file. Base pages are registered in `page_registry` and get React routes. Extension pages are attached to their parent page (metadata merge + `extensions[]` on `/api/pages/`). List/detail base pages with a `model` field also get auto-generated CRUD routes.
 
 ### `menus`
 
@@ -167,7 +175,8 @@ manifest = {
     "depends": ["core"],
     "pages": [
         "views/ContactList.tsx",
-        "views/ContactDetail.tsx",
+        "views/ContactListExtension.tsx",
+        "views/ContactForm.tsx",
     ],
     "menus": "views/menus.yaml",
     "data": ["data/contacts.yaml"],

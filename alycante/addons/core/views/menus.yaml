@@ -1,6 +1,7 @@
 menus:
   - id: core.menu
     name: Parameters
+    page: core.parameters
     sequence: 998
 
   - id: core.modules

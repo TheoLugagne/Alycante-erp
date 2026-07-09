@@ -8,9 +8,9 @@ export const pageDefinition = {
     model: 'core.users',
     path: '/core/users/:id',
     fields: ['name', 'email', 'is_active', 'is_superuser'],
-    type: 'detail',
+    type: 'form',
 } as const
 
-export default function UserDetails({ page }: AddonPageProps) {
+export default function UserForm({ page }: AddonPageProps) {
     return <ModelDetailPage page={page} />
 }

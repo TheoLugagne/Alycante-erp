@@ -80,7 +80,7 @@ def _register_model_page_route(
 
     if page.type == "list":
         view_cls = _create_list_view(page)
-    elif page.type in {"detail", "form"}:
+    elif page.type == "form":
         view_cls = _create_detail_view(page)
     else:
         raise AlycanteError(

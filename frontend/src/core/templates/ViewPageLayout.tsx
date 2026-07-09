@@ -15,6 +15,7 @@ export function ViewPageLayout({
   const showModuleHeader = moduleTitle != null && moduleTitle.length > 0
   const titleTag = showModuleHeader ? 'h2' : 'h1'
   const TitleTag = titleTag as 'h1' | 'h2'
+  const showPageHeader = backLink || title || subtitle || toolbar || actionBar
 
   return (
     <section className={['model-page', className].filter(Boolean).join(' ')}>
@@ -24,7 +25,7 @@ export function ViewPageLayout({
         </header>
       )}
 
-      {(backLink || title || subtitle || toolbar || actionBar) && (
+      {showPageHeader && (
         <header
           className={[
             'model-page__header',

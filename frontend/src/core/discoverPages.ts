@@ -1,6 +1,7 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
 import { getPageModuleLoader } from '../generated/addonModules'
 import { fetchPages } from './api'
+import { wrapPageWithExtensions } from './wrapPageWithExtensions'
 import type { AddonPageProps, PageDefinition } from './types'
 
 export interface DiscoveredPage {
@@ -40,8 +41,15 @@ export async function discoverPages(): Promise<DiscoveredPage[]> {
     discovered.push({
       page,
       Component: lazy(async () => {
-        const loaded = await loader()
-        return { default: loaded.default }
+        const loaded = (await loader()) as {
+          default: ComponentType<AddonPageProps>
+          pageDefinition?: { deferViewPatching?: boolean }
+        }
+        return {
+          default: wrapPageWithExtensions(loaded.default, {
+            deferViewPatching: loaded.pageDefinition?.deferViewPatching === true,
+          }),
+        }
       }),
     })
   }

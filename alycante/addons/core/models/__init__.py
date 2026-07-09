@@ -103,8 +103,6 @@ class CorePage(Model):
         [
             ("list", "List"),
             ("form", "Form"),
-            ("detail", "Detail"),
-            ("custom", "Custom"),
         ],
         required=True,
     )

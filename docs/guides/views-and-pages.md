@@ -1,25 +1,43 @@
 # Views and pages
 
-Addon UI pages are React components in `views/*.tsx`. Each page exports a `pageDefinition` object that the **backend parses at startup** and the **frontend loads at runtime**.
+Addon UI pages are React components in `views/*.tsx`. Each file exports a `pageDefinition` object that the **backend parses at startup** and the **frontend loads at runtime**.
+
+There are two kinds of view files:
+
+| Kind | Purpose | Gets a route? |
+|------|---------|---------------|
+| **Base page** | Declares a screen (`list`, `detail`, `form`, `custom`) | Yes |
+| **Extension page** | Patches an existing base page via `inherit` + `viewPatches` | No |
+
+Both kinds are listed in the addon manifest under `pages[]`.
 
 ## File layout
 
 ```
 alycante/addons/demo/views/
-├── ContactList.tsx
-├── ContactDetail.tsx
+├── ContactList.tsx           # base list page
+├── ContactListExtension.tsx  # extension of demo.contact.list
+├── ContactForm.tsx           # base detail/form page
 └── menus.yaml
 ```
 
-List TSX paths in the manifest:
+Register every TSX file (base **and** extension) in `__manifest__.py`:
 
 ```python
-"pages": ["views/ContactList.tsx", "views/ContactDetail.tsx"],
+"pages": [
+    "views/ContactList.tsx",
+    "views/ContactListExtension.tsx",
+    "views/ContactForm.tsx",
+],
 ```
+
+Extension files live next to base pages in `views/` — there is no separate `parameters/` folder or dedicated export convention.
 
 ## `pageDefinition` schema
 
 Parsed from TSX by `alycante/http/tsx_pages.py`, validated in `alycante/http/pages.py`.
+
+### Base page fields
 
 | Field | Required | Description |
 |-------|----------|-------------|
@@ -32,6 +50,19 @@ Parsed from TSX by `alycante/http/tsx_pages.py`, validated in `alycante/http/pag
 | `search` | No | Query param → domain operator map, e.g. `{ name: "ilike" }` |
 | `api_prefix` | No | Auto-derived from model if omitted |
 | `api_route` | No | Auto-derived for model pages; required for custom API |
+
+### Extension page fields
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `id` | Yes | Unique extension id, e.g. `demo.contact.list.banner` |
+| `inherit` | Yes | Parent base page id, e.g. `demo.contact.list` |
+| `sequence` | No | Sort order when several extensions target the same node (default `10`) |
+| `type`, `path`, `model` | No | Inherited from the parent page when omitted |
+
+Extension pages do **not** create a React route or menu entry. The backend registers them against the parent page; the frontend loads them with `loadPageExtensions(parentPageId)`.
+
+Also export a `viewPatches` array (see [Extending a page](#extending-a-page)).
 
 ### Page types
 
@@ -54,7 +85,11 @@ From model `demo.contact`:
 
 Pluralization rules live in `api_prefix_from_model()` in `alycante/http/pages.py`.
 
-## Example: list page
+## Creating a base page
+
+Every base page exports `pageDefinition` and a default React component. The component receives `{ page }` where `page` is the resolved metadata from `GET /api/pages/`.
+
+### List page
 
 ```tsx
 import { ModelListPage } from '@/core/ModelListPage'
@@ -75,9 +110,11 @@ export default function ContactList({ page }: AddonPageProps) {
 }
 ```
 
-`ModelListPage` fetches `page.api_route` from the `/api/pages/` metadata and renders a searchable table with links to the detail route.
+`ModelListPage` fetches `page.api_route`, renders `ListViewTemplate`, and exposes stable DOM hooks (`model-table`, action bar components, …) that extensions can target with xpath `viewPatches`.
 
-## Example: detail page
+Reference: `alycante/addons/demo/views/ContactList.tsx`.
+
+### Detail / form page
 
 ```tsx
 import { ModelDetailPage } from '@/core/ModelDetailPage'
@@ -86,22 +123,28 @@ import type { AddonPageProps } from '@/core/types'
 export const pageDefinition = {
   id: 'demo.contact.detail',
   name: 'Contact',
-  type: 'detail',
+  type: 'form',
   model: 'demo.contact',
   path: '/demo/contacts/:id',
   fields: ['name', 'email'],
 } as const
 
-export default function ContactDetail({ page }: AddonPageProps) {
+export default function ContactForm({ page }: AddonPageProps) {
   return <ModelDetailPage page={page} />
 }
 ```
 
-## Custom pages
+Use `ModelFormPage` for create flows (`type: 'form'` with a create path). Generic pages use `ViewPageLayout` with plain JSX — extensions target elements by tag, class, `data-view`, or component name.
 
-For admin screens that are not tied to a single ORM model (e.g. module catalog):
+Reference: `alycante/addons/demo/views/ContactForm.tsx`.
+
+### Custom page
+
+For screens not tied to a single ORM model (settings, admin dashboards, module catalog):
 
 ```tsx
+import type { AddonPageProps } from '@/core/types'
+
 export const pageDefinition = {
   id: 'core.modules.list',
   name: 'Modules',
@@ -109,11 +152,335 @@ export const pageDefinition = {
   path: '/core/modules',
   api_route: '/api/modules/',
 } as const
+
+export default function ModulesList({ page }: AddonPageProps) {
+  return (
+    <div className="modules-page" data-view="modules-root">
+      {/* your layout — use semantic class names or data-view for extension targets */}
+    </div>
+  )
+}
 ```
 
-Implement your own data fetching inside the component. See `alycante/addons/core/views/ModulesList.tsx`.
+Implement your own data fetching inside the component. Use stable `className` tokens or optional `data-view` attributes where extensions need to inject UI.
 
-## Dual discovery
+Reference: `alycante/addons/core/views/ModulesList.tsx`, `alycante/addons/core/views/Parameters.tsx`.
+
+## Extending a page
+
+Use an **extension page** when another addon already owns the route and you want to add or replace part of its UI without copying the whole component.
+
+### Minimal list extension
+
+```tsx
+import type { ViewPatch } from '@/core/viewInheritance'
+
+export const pageDefinition = {
+  id: 'demo.contact.list.banner',
+  inherit: 'demo.contact.list',
+  sequence: 10,
+} as const
+
+export const viewPatches = [
+  {
+    target: "//table[contains(@class,'model-table')]",
+    position: 'before',
+    component: 'Banner',
+  },
+] as const satisfies readonly ViewPatch[]
+
+export function Banner() {
+  return (
+    <p className="page-status">
+      Extension banner injected above the contact list.
+    </p>
+  )
+}
+```
+
+Add the file to manifest `pages[]`. No menu entry, no `path`. Visiting `/demo/contacts` loads the parent page and applies patches from all installed extensions.
+
+Reference: `alycante/addons/demo/views/ContactListExtension.tsx`.
+
+### `viewPatches` entries
+
+Each patch targets a node in the base page's rendered React tree via an **xpath-like `target` expression** (TSX only — no XML templates):
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `target` | Yes | XPath selector, e.g. `//table[contains(@class,'model-table')]` or `//ActionBar` |
+| `position` | Yes | `inside`, `before`, `after`, `replace`, `remove`, or `attributes` |
+| `component` | No | Named export from the extension module; default export when omitted |
+| `sequence` | No | Order when several patches hit the same target (overrides extension-level `sequence`) |
+| `sectionId` | No | For Parameters-style section filtering (see below) |
+| `label` | No | Sidebar label when patching the parameters nav |
+| `group` / `groupLabel` | No | Optional sidebar grouping |
+| `attributes` | No | Props merged onto the matched node (`position: 'attributes'`) |
+
+### XPath targeting (v1)
+
+Extensions target **any element** in the page JSX tree. The engine walks the rendered React tree once at the page boundary and applies all patches in sorted order.
+
+**Native HTML elements** — recursive match by tag + optional predicates:
+
+| Expression | Matches |
+|------------|---------|
+| `//table` | First `<table>` in document order |
+| `//div[@id='page-root']` | `<div id="page-root">` |
+| `//nav[contains(@class,'parameters-nav')]` | `<nav>` whose `className` includes token `parameters-nav` |
+| `//aside[@data-view='sidebar']` | Element with `data-view="sidebar"` |
+
+**Component nodes (terminal only)** — match by `displayName` / function name on the `ReactElement`; the walker **does not descend** into a matched component's implementation:
+
+| Expression | Effect with `position: 'before'` |
+|------------|----------------------------------|
+| `//ActionBar` | Insert sibling before `<ActionBar />` |
+| `//ActionBar` + `after` | Insert after the component |
+| `//ActionBar` + `replace` | Replace the whole component |
+| `//ActionBar` + `attributes` | `cloneElement` to merge extra props |
+
+**Composed paths** — intermediate steps must be HTML (or components you do not pierce):
+
+- `//div[contains(@class,'parameters-page__content')]//table` — valid
+- `//ActionBar//button` — **rejected** (cannot traverse inside a component)
+
+Use `data-view` on a component's root DOM element when class-based targeting is fragile. Set explicit `displayName` on components you expect extensions to target (minification can strip function names in production builds).
+
+**Match policy:** first node in document order (Odoo-style). The console warns when a target matches 0 or more than 1 node.
+
+### Patch positions
+
+| Position | Effect |
+|----------|--------|
+| `inside` | Append the component as a child (HTML always; components only when they accept `children`) |
+| `before` / `after` | Insert as sibling before or after the matched node |
+| `replace` | Replace the matched node entirely |
+| `remove` | Remove the matched node |
+| `attributes` | Merge `attributes` props onto the matched node (`cloneElement`) |
+
+For a **full page override**, use `{ target: '//div[@data-view="page-root"]', position: 'replace' }` (or another stable root selector) and export the replacement layout as the module default.
+
+### Extending the Parameters page
+
+The core **Parameters** screen (`core.parameters`, route `/core/parameters`) is a **layout shell**. It renders the page chrome (header, sidebar, empty content slot) and delegates each settings tab to **extension pages** that inherit it.
+
+The built-in **General** tab is itself an extension: `core.parameters.general` in `ParametersGeneral.tsx`. Your addon adds tabs the same way.
+
+#### How it works
+
+```mermaid
+flowchart LR
+  subgraph shell [Parameters shell]
+    Nav[Sidebar from patch metadata]
+    Content["Empty content div"]
+  end
+  subgraph ext [Extension pages]
+    P1[core.parameters.general]
+    P2[myapp.parameters.security]
+  end
+  P1 -->|"sectionId + label"| Nav
+  P1 -->|"panel component"| Content
+  P2 --> Nav
+  P2 --> Content
+```
+
+1. User opens `/core/parameters` (or `/core/parameters?section=security`).
+2. `ViewPatchPageShell` loads every extension whose root page is `core.parameters`.
+3. The shell sets `deferViewPatching: true`, so **Parameters** reads `?section=` first, then applies patches with the matching `activeSectionId`.
+4. Sidebar entries are built from patch **metadata** (`sectionId` + `label`) — not from DOM injection into the nav.
+5. Panel content is injected via xpath into `//div[contains(@class,'parameters-page__content')]` when the active section matches.
+
+Normal pages use default patching at the shell boundary. Parameters is the one exception: section-scoped content requires deferring patch application until the URL is known.
+
+#### Add a Parameters section (step by step)
+
+**1. Create an extension view** in your addon, e.g. `views/ParametersSecurity.tsx`:
+
+```tsx
+import type { ViewPatch } from '@/core/viewInheritance'
+
+export const pageDefinition = {
+  id: 'myapp.parameters.security',
+  inherit: 'core.parameters',
+  sequence: 20,
+} as const
+
+export const viewPatches = [
+  {
+    target: "//nav[contains(@class,'parameters-nav')]",
+    position: 'inside',
+    sectionId: 'security',
+    label: 'Security',
+    sequence: 20,
+  },
+  {
+    target: "//div[contains(@class,'parameters-page__content')]",
+    position: 'inside',
+    sectionId: 'security',
+  },
+] as const satisfies readonly ViewPatch[]
+
+export default function SecurityPanel() {
+  return (
+    <div className="parameters-panel">
+      <header className="parameters-panel__header">
+        <h2 className="parameters-panel__title">Security</h2>
+        <p className="parameters-panel__description">
+          Authentication and access settings.
+        </p>
+      </header>
+      <section className="parameters-panel__section">
+        {/* your settings UI */}
+      </section>
+    </div>
+  )
+}
+```
+
+**2. Register the file** in manifest `pages[]` (no menu entry):
+
+```python
+"pages": [
+    # ... your other pages
+    "views/ParametersSecurity.tsx",
+],
+```
+
+**3. Reinstall or restart** the backend so the extension is registered against `core.parameters`.
+
+Each section extension needs **two patches**:
+
+| Patch | Target | Purpose |
+|-------|--------|---------|
+| Sidebar registration | `//nav[contains(@class,'parameters-nav')]` | Registers the tab via `sectionId` + `label` (no `component` required) |
+| Panel content | `//div[contains(@class,'parameters-page__content')]` | Injects the default-export panel when that section is active |
+
+Both patches must share the same `sectionId`. Only the sidebar patch needs `label`.
+
+#### Patch metadata for Parameters sections
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `sectionId` | Yes | Stable slug used in `?section=` (e.g. `general`, `security`) |
+| `label` | Yes on sidebar patch | Text shown in the sidebar |
+| `sequence` | No | Tab order (default `10`; lower appears first) |
+| `group` / `groupLabel` | No | Optional sidebar grouping |
+
+Content patches are **section-scoped**: only the panel whose `sectionId` matches the active `?section=` query param is rendered. Sidebar patches are always visible (they only carry metadata for the shell).
+
+#### Section navigation
+
+| URL | Active tab |
+|-----|------------|
+| `/core/parameters` | First section by `sequence` (usually General) |
+| `/core/parameters?section=security` | Section with `sectionId: 'security'` |
+
+If `?section=` points to an unknown id, the shell redirects to the default section.
+
+#### Styling
+
+Reuse the BEM classes from `core` addon `styles/parameters.css`:
+
+| Class | Use |
+|-------|-----|
+| `parameters-panel` | Root wrapper for a section panel |
+| `parameters-panel__header` / `__title` / `__description` | Panel title block |
+| `parameters-panel__section` / `__section-title` | Subsections inside a panel |
+| `parameters-form` / `parameters-form__field` | Settings forms |
+
+Add addon-specific rules in your own `styles/*.css` and declare them in manifest `styles[]`.
+
+#### Grouped sidebar sections
+
+```tsx
+export const viewPatches = [
+  {
+    target: "//nav[contains(@class,'parameters-nav')]",
+    position: 'inside',
+    sectionId: 'security',
+    label: 'Security',
+    group: 'admin',
+    groupLabel: 'Administration',
+    sequence: 10,
+  },
+  // content patch unchanged
+] as const satisfies readonly ViewPatch[]
+```
+
+#### Reference implementation
+
+| File | Role |
+|------|------|
+| `alycante/addons/core/views/Parameters.tsx` | Layout shell, sidebar from patches, `deferViewPatching` |
+| `alycante/addons/core/views/ParametersGeneral.tsx` | General tab extension (`sectionId: 'general'`) |
+
+#### Checklist
+
+| Step | Action |
+|------|--------|
+| 1 | Create `views/Parameters*.tsx` with `inherit: 'core.parameters'` |
+| 2 | Export two `viewPatches` (nav metadata + content panel) with the same `sectionId` |
+| 3 | Export default component wrapped in `parameters-panel` |
+| 4 | Add file to manifest `pages[]` |
+| 5 | Restart backend / reinstall module |
+| 6 | Open `/core/parameters?section=<your-sectionId>` to verify |
+
+Do **not** add a menu entry — Parameters is already linked from the core menu. Do **not** set `path` on the extension `pageDefinition`.
+
+### Multi-level inheritance
+
+Extensions can inherit from other extensions, forming chains such as `C inherit B inherit A inherit base`. The backend and frontend both resolve the **root base page** and attach every transitive extension to it.
+
+Extensions are sorted by `(depth, sequence, addon, page_id)` so shallower layers apply before deeper ones when sequences tie.
+
+### Migration from anchor ids (v0)
+
+| Old anchor id | New `target` (xpath) | Typical `position` |
+|---------------|----------------------|--------------------|
+| `list.toolbar` | `//table[contains(@class,'model-table')]` | `before` |
+| `list.table` | `//table[contains(@class,'model-table')]` | `inside` / `attributes` |
+| `list.row.actions` | Target row action cell via stable class or `data-view` | `inside` |
+| `page.root` | `//div[@data-view='page-root']` or root layout class | `replace` |
+| `page.header` | `//header[contains(@class,'page-header')]` (or template-specific class) | `inside` |
+| `page.toolbar` | `//ActionBar` | `before` / `after` / `attributes` |
+| `page.content` | Main content wrapper class, e.g. `//div[contains(@class,'page-content')]` | `inside` |
+| `parameters.sidebar.sections` | `//nav[contains(@class,'parameters-nav')]` | `inside` |
+| `parameters.content.panels` | `//div[contains(@class,'parameters-page__content')]` | `inside` |
+
+Rename `op` → `position` in all `viewPatches` entries. Remove `<ViewAnchor>` from base page templates — use plain JSX with stable classes instead.
+
+### Extension resolution order
+
+When several extensions patch the same target, patches are sorted by `(sequence, addon, page_id)` after extensions are ordered by `(depth, sequence, addon, page_id)`. The backend exposes registered extensions on the parent page via `GET /api/pages/` → `extensions[]` (each entry includes `depth`).
+
+## How patches are applied at runtime
+
+```mermaid
+sequenceDiagram
+  participant Route
+  participant Shell as ViewPatchPageShell
+  participant Loader as loadPageExtensions()
+  participant Provider as ViewPatchProvider
+  participant Applier as ViewPatchApplier
+  participant Engine as applyPatches
+
+  Route->>Shell: mount base page
+  Shell->>Loader: loadPageExtensions(pageId)
+  Loader->>Loader: resolve transitive inherit chain, sort by depth
+  Shell->>Provider: extensions → resolved patches
+  Provider->>Applier: context (patches, section visibility)
+  Applier->>Engine: applyPatches(full page tree)
+  Engine->>Applier: merged React tree
+```
+
+1. `discoverPages()` registers a React route only for **base** pages (no `inherit`-only entries in `/api/pages/`).
+2. Each lazy-loaded page is wrapped in `ViewPatchPageShell`, which calls `loadPageExtensions(pageId)`.
+3. `ViewPatchProvider` resolves `viewPatches` from all transitive extensions into `ResolvedViewPatch[]`.
+4. `ViewPatchApplier` calls `applyPatches()` once on the full page element tree (Parameters defers this to apply section-scoped patches after reading `?section=`).
+
+Module map: `frontend/src/generated/addonModules.ts` (generated by `npm run generate:addons`).
+
+## Discovery and loading
 
 Backend and frontend discover pages independently but must stay in sync:
 
@@ -125,18 +492,21 @@ sequenceDiagram
   participant Gen as generate:addons
   participant Vite
 
-  Manifest->>Backend: pages[] paths
+  Manifest->>Backend: pages[] paths (base + extensions)
   Backend->>Backend: parse TSX pageDefinition
+  Backend->>Backend: attach extensions to parent pages
   Backend->>API: GET /api/pages/
   Gen->>Gen: read ALYCANTE_ADDONS_PATH / CUSTOM_ADDONS_PATH
   Gen->>Gen: write src/generated/addonModules.ts
   Vite->>API: fetch pages metadata
   Vite->>Vite: getPageModuleLoader(addon, component)
-  Vite->>Vite: React Router routes
+  Vite->>Vite: React Router routes (base pages only)
+  Vite->>Vite: loadPageExtensions(parentPageId) at runtime
 ```
 
 - Backend reads TSX **source text** (regex/JSON extraction) — no Node required.
-- Frontend lazy-loads TSX via `import.meta.glob` paths generated from `.env` — no hardcoded addon paths in source.
+- Frontend lazy-loads base page TSX via `import.meta.glob` paths generated from `.env`.
+- Extension modules are loaded on demand by `loadPageExtensions()`, not as separate routes.
 - Regenerate the module map after changing addon paths: `npm run generate:addons`.
 
 ## Addon styles
@@ -184,9 +554,23 @@ Saving a page via `PATCH /api/core/pages/<id>/` sets `is_customized=True` and tr
 
 When `is_customized` is true on a `core.page` row, module install/upgrade sync skips that record so admin edits are preserved. Any write through the ORM automatically marks the page as customized.
 
+## Checklist
+
+| Step | Base page | Extension page |
+|------|-----------|----------------|
+| Create `views/MyPage.tsx` | Yes | Yes |
+| Export `pageDefinition` | `id`, `type`, `path`, … | `id`, `inherit` |
+| Export default component | Yes | Optional (panel content) |
+| Export `viewPatches` | — | Yes |
+| Add to manifest `pages[]` | Yes | Yes |
+| Add menu entry | Usually | No |
+| Reinstall / restart backend | After manifest change | After manifest change |
+| `npm run generate:addons` | If addon paths changed | If addon paths changed |
+
 ## Related
 
+- [Creating a module](../creating-a-module.md) — step-by-step module walkthrough
 - [Menus](menus.md)
+- [Manifest reference](../manifest.md) — `pages[]` key
 - [HTTP and API](../architecture/http-and-api.md)
 - [Frontend](../architecture/frontend.md)
-- [Creating a module](../creating-a-module.md)

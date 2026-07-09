@@ -13,7 +13,7 @@ For local setup (Python venv, PostgreSQL, `runserver`, Vite), see the [project R
 | [Creating a module](creating-a-module.md) | End-to-end tutorial: build an addon from scratch (based on `demo`) |
 | [Manifest reference](manifest.md) | Formal schema for `__manifest__.py` |
 | [Models](guides/models.md) | ORM models inside addons |
-| [Views and pages](guides/views-and-pages.md) | React TSX, `pageDefinition`, auto CRUD |
+| [Views and pages](guides/views-and-pages.md) | React TSX, `pageDefinition`, view inheritance, auto CRUD |
 | [Menus](guides/menus.md) | `menus.yaml` and navigation |
 | [Controllers](guides/controllers.md) | Custom HTTP endpoints with `@route` |
 | [Seed data](guides/seed-data.md) | YAML data files on install/upgrade |

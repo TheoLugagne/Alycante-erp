@@ -87,6 +87,8 @@ function buildGeneratedSource(addonsRoots, fromDir) {
 
   return `/* Auto-generated from ALYCANTE_ADDONS_PATH / CUSTOM_ADDONS_PATH — do not edit. */
 
+import { resolveTransitivePageExtensions } from '../core/viewInheritance/pageExtensionLoader';
+
 ${pageDecls || 'const pageModulesRoot0 = {};'}
 
 const pageModules = {
@@ -101,6 +103,50 @@ export function getPageModuleLoader(addon: string, component: string) {
     }
   }
   return undefined;
+}
+
+function addonFromViewModulePath(modulePath: string): string {
+  const match = modulePath.match(/\\/([^/]+)\\/views\\/[^/]+\\.tsx$/);
+  return match?.[1] ?? 'unknown';
+}
+
+export async function loadPageExtensions(
+  parentPageId: string,
+): Promise<import('../core/viewInheritance/types').PageExtensionModule[]> {
+  const candidates = await Promise.all(
+    Object.entries(pageModules).map(async ([modulePath, loader]) => {
+      const mod = await (loader as () => Promise<{
+        pageDefinition?: { id?: string; inherit?: string; sequence?: number };
+        viewPatches?: readonly import('../core/viewInheritance/types').ViewPatch[];
+        default?: import('react').ComponentType;
+        [key: string]: unknown;
+      }>)();
+
+      const inherit = mod.pageDefinition?.inherit;
+      if (!inherit) {
+        return null;
+      }
+
+      const pageId = mod.pageDefinition?.id;
+      if (!pageId) {
+        return null;
+      }
+
+      return {
+        pageId,
+        inherit,
+        addon: addonFromViewModulePath(modulePath),
+        sequence: mod.pageDefinition?.sequence ?? 10,
+        viewPatches: mod.viewPatches,
+        module: mod as Record<string, unknown>,
+      };
+    }),
+  );
+
+  return resolveTransitivePageExtensions(
+    candidates.filter((extension): extension is NonNullable<typeof extension> => extension !== null),
+    parentPageId,
+  );
 }
 
 ${styleDecls || 'const styleModulesRoot0 = {};'}

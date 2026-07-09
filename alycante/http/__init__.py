@@ -3,9 +3,11 @@
 from alycante.http.menu import MenuDefinition, menu_registry, register_menu
 from alycante.http.pages import (
     PageDefinition,
+    PageExtensionDefinition,
     ViewMenuDefinition,
     load_view_registries,
     merge_db_pages,
+    page_extension_registry,
     page_registry,
     view_menu_registry,
 )
@@ -24,6 +26,7 @@ def bind_pages_and_menus(*args, **kwargs):
 __all__ = [
     "MenuDefinition",
     "PageDefinition",
+    "PageExtensionDefinition",
     "RouteDefinition",
     "StyleDefinition",
     "ViewMenuDefinition",
@@ -32,6 +35,7 @@ __all__ = [
     "load_view_registries",
     "merge_db_pages",
     "menu_registry",
+    "page_extension_registry",
     "page_registry",
     "register_menu",
     "route",

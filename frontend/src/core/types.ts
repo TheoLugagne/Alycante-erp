@@ -1,4 +1,4 @@
-export type PageType = 'list' | 'detail' | 'form' | 'custom'
+export type PageType = 'list' | 'form'
 
 export type ActionType = 'refresh' | 'navigate' | 'api' | 'custom'
 
@@ -24,12 +24,21 @@ export interface FieldSpec {
   widget?: string
 }
 
+export interface PageExtension {
+  page_id: string
+  addon: string
+  component?: string
+  sequence: number
+}
+
 export interface PageDefinitionInput {
   id: string
-  name?: string
   type: PageType
+  name?: string
   model?: string
-  path: string
+  path?: string
+  inherit?: string
+  sequence?: number
   fields?: string[]
   search?: Record<string, string>
   actions?: ActionDefinition[]
@@ -51,6 +60,7 @@ export interface PageDefinition {
   actions?: ActionDefinition[]
   api_prefix?: string
   api_route?: string
+  extensions?: PageExtension[]
 }
 
 export interface MenuNode {

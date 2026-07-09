@@ -59,13 +59,31 @@ Setup scripts run this step automatically (`setup/_common.sh` → `generate_addo
 
 `frontend/src/core/discoverPages.ts`:
 
-1. Fetch page metadata from `GET /api/pages/`
+1. Fetch page metadata from `GET /api/pages/` (base pages only — extension pages are listed under each parent's `extensions[]`)
 2. For each page with a `component` stem, resolve the TSX loader via `getPageModuleLoader(page.addon, page.component)` from `src/generated/addonModules.ts`
-3. Wrap in `React.lazy()` for code splitting
+3. Wrap in `React.lazy()` and `wrapPageWithExtensions()` for code splitting + extension loading
 4. Sort by `path` for stable route order
 
 If a page is in the API but no TSX file matches, a console warning is emitted and the page is skipped.
 
+## View inheritance
+
+Extensions are TSX modules with `pageDefinition.inherit` and an exported `viewPatches` array. They are **not** separate routes. Extensions can inherit from other extensions (multi-level chains); all transitive extensions whose root is the current base page are loaded and sorted by `(depth, sequence, addon, page_id)`.
+
+| Module | Role |
+|--------|------|
+| `viewInheritance/ViewPatchPageShell.tsx` | Loads extensions via `loadPageExtensions(pageId)` |
+| `viewInheritance/ViewPatchProvider.tsx` | Context: resolved patches, section visibility |
+| `viewInheritance/ViewPatchApplier.tsx` | Applies patches to the full page tree at the page boundary |
+| `viewInheritance/applyPatches.tsx` | XPath `target` matching; `before` / `after` / `inside` / `replace` / `remove` / `attributes` |
+| `viewInheritance/pageExtensionLoader.ts` | Resolves transitive `inherit` graph, computes `depth` |
+| `generated/addonModules.ts` → `loadPageExtensions()` | Imports all `views/*.tsx` with `inherit`, filters by root page |
+
+Flow: `discoverPages()` → lazy base component → `ViewPatchPageShell` → `ViewPatchProvider` → `ViewPatchApplier` → `applyPatches()` on the full rendered tree.
+
+XPath targeting, patch positions, and migration from legacy anchor ids are documented in [Views and pages](../guides/views-and-pages.md#xpath-targeting-v1).
+
+Adding a settings tab to **Parameters** (`core.parameters`) follows the same extension model with section-scoped patches — see [Extending the Parameters page](../guides/views-and-pages.md#extending-the-parameters-page).
 ## Style discovery
 
 `frontend/src/core/discoverStyles.ts`:
@@ -95,6 +113,15 @@ interface PageDefinition {
   actions?: ActionDefinition[]
   api_prefix?: string
   api_route?: string
+  extensions?: PageExtension[]  // child extension pages registered on this base page
+}
+
+interface PageExtension {
+  page_id: string
+  addon: string
+  component?: string
+  sequence: number
+  depth: number
 }
 ```
 
@@ -145,7 +172,9 @@ export default function ContactList({ page }: AddonPageProps) {
 }
 ```
 
-Custom pages (e.g. module admin) implement their own UI — see `ModulesList.tsx` in the `core` addon.
+`ListViewTemplate` and `ViewPageLayout` render plain JSX with stable BEM classes (`model-table`, `page-header`, …) and named components such as `ActionBar` that extensions target via xpath `viewPatches`.
+
+Custom pages (e.g. module admin) implement their own UI — see `ModulesList.tsx` in the `core` addon. Multi-section **Parameters** uses a layout shell (`Parameters.tsx`) plus one extension page per tab; see [Extending the Parameters page](../guides/views-and-pages.md#extending-the-parameters-page).
 
 ## Menu shell
 

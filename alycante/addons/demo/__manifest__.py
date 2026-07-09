@@ -4,8 +4,9 @@ manifest = {
     "depends": ["core"],
     "pages": [
         "views/ContactList.tsx",
-        "views/ContactDetail.tsx",
+        "views/ContactListExtension.tsx",
         "views/ContactForm.tsx",
+        "views/ContactEditForm.tsx",
         "views/ContactCreate.tsx",
     ],
     "menus": "views/menus.yaml",

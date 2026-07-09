@@ -16,7 +16,10 @@ export function PagePathsProvider({
       if (!page.model) {
         continue
       }
-      if (page.type !== 'detail') {
+      if (page.type !== 'form') {
+        continue
+      }
+      if (page.path.includes('/new') || page.path.includes('/edit')) {
         continue
       }
       if (!map.has(page.model)) {

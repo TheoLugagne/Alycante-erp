@@ -16,8 +16,8 @@ from alycante.modules.registry import _read_manifest, get_addon_root
 if TYPE_CHECKING:
     from alycante.orm.environments import Environment
 
-PAGE_TYPES = frozenset({"list", "detail", "form", "custom"})
-MODEL_PAGE_TYPES = frozenset({"list", "detail", "form"})
+PAGE_TYPES = frozenset({"list", "form"})
+MODEL_PAGE_TYPES = frozenset({"list", "form"})
 ACTION_TYPES = frozenset({"refresh", "navigate", "api", "custom"})
 
 
@@ -43,9 +43,30 @@ def api_prefix_from_model(model_name: str) -> str:
 def api_route_for_page(page_type: str, api_prefix: str) -> str | None:
     if page_type == "list":
         return f"/api/{api_prefix}/"
-    if page_type in {"detail", "form"}:
+    if page_type == "form":
         return f"/api/{api_prefix}/<id>/"
     return None
+
+
+@dataclass
+class PageExtensionDefinition:
+    page_id: str
+    addon: str
+    inherit: str
+    component: str | None = None
+    sequence: int = 10
+    depth: int = 1
+
+    def as_dict(self) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "page_id": self.page_id,
+            "addon": self.addon,
+            "sequence": self.sequence,
+            "depth": self.depth,
+        }
+        if self.component is not None:
+            payload["component"] = self.component
+        return payload
 
 
 @dataclass
@@ -57,12 +78,19 @@ class PageDefinition:
     name: str | None = None
     model: str | None = None
     component: str | None = None
+    inherit: str | None = None
+    sequence: int = 10
     fields: list[str] = field(default_factory=list)
     field_specs: list[dict[str, Any]] = field(default_factory=list)
     search: dict[str, str] = field(default_factory=dict)
     actions: list[dict[str, Any]] = field(default_factory=list)
     api_prefix: str | None = None
     api_route: str | None = None
+    extensions: list[PageExtensionDefinition] = field(default_factory=list)
+
+    @property
+    def is_extension(self) -> bool:
+        return self.inherit is not None
 
     def as_dict(self) -> dict[str, Any]:
         payload: dict[str, Any] = {
@@ -89,6 +117,8 @@ class PageDefinition:
             payload["api_prefix"] = self.api_prefix
         if self.api_route is not None:
             payload["api_route"] = self.api_route
+        if self.extensions:
+            payload["extensions"] = [extension.as_dict() for extension in self.extensions]
         return payload
 
 
@@ -130,6 +160,38 @@ class PageRegistry:
         return [page.as_dict() for page in self.items()]
 
 
+class PageExtensionRegistry:
+    def __init__(self) -> None:
+        self._by_parent: dict[str, list[PageExtensionDefinition]] = {}
+        self._by_id: dict[str, PageExtensionDefinition] = {}
+
+    def register(self, extension: PageExtensionDefinition) -> None:
+        if extension.page_id in self._by_id:
+            raise AlycanteError(
+                f"Page extension {extension.page_id!r} is already registered."
+            )
+        self._by_id[extension.page_id] = extension
+        self._by_parent.setdefault(extension.inherit, []).append(extension)
+
+    def get(self, page_id: str) -> PageExtensionDefinition:
+        try:
+            return self._by_id[page_id]
+        except KeyError as exc:
+            raise AlycanteError(
+                f"Page extension {page_id!r} is not registered."
+            ) from exc
+
+    def get_for_parent(self, parent_id: str) -> list[PageExtensionDefinition]:
+        return sorted(
+            self._by_parent.get(parent_id, []),
+            key=lambda item: (item.depth, item.sequence, item.addon, item.page_id),
+        )
+
+    def clear(self) -> None:
+        self._by_parent.clear()
+        self._by_id.clear()
+
+
 class ViewMenuRegistry:
     def __init__(self) -> None:
         self._entries: list[ViewMenuDefinition] = []
@@ -158,6 +220,7 @@ class ViewMenuRegistry:
 
 
 page_registry = PageRegistry()
+page_extension_registry = PageExtensionRegistry()
 view_menu_registry = ViewMenuRegistry()
 
 
@@ -302,6 +365,48 @@ def _parse_actions(
     return actions
 
 
+def _parse_sequence(raw: dict[str, Any], *, context: str) -> int:
+    sequence = raw.get("sequence", 10)
+    if not isinstance(sequence, int):
+        raise AlycanteError(f"{context} must define integer 'sequence'.")
+    return sequence
+
+
+def _parse_optional_str(raw: dict[str, Any], key: str) -> str | None:
+    value = raw.get(key)
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value.strip():
+        raise AlycanteError(f"Optional {key!r} must be a non-empty string when set.")
+    return value.strip()
+
+
+def _parse_page_type(
+    raw: dict[str, Any],
+    *,
+    context: str,
+    required: bool,
+) -> str | None:
+    if required:
+        page_type = _require_str(raw, "type", context=context)
+    else:
+        page_type_raw = raw.get("type")
+        if page_type_raw is None:
+            return None
+        if not isinstance(page_type_raw, str) or not page_type_raw.strip():
+            raise AlycanteError(f"{context} must define string 'type' when set.")
+        page_type = page_type_raw.strip()
+
+    if page_type == "detail":
+        page_type = "form"
+    if page_type not in PAGE_TYPES:
+        raise AlycanteError(
+            f"{context} has invalid type {page_type!r}; "
+            f"expected one of {sorted(PAGE_TYPES)}."
+        )
+    return page_type
+
+
 def _build_page_definition(
     addon: str,
     raw: dict[str, Any],
@@ -310,14 +415,24 @@ def _build_page_definition(
     context: str,
 ) -> PageDefinition:
     page_id = _require_str(raw, "id", context=context)
-    page_type = _require_str(raw, "type", context=context)
-    path = _require_str(raw, "path", context=context)
+    inherit = _parse_optional_str(raw, "inherit")
+    sequence = _parse_sequence(raw, context=f"{context} {page_id!r}")
 
-    if page_type not in PAGE_TYPES:
-        raise AlycanteError(
-            f"{context} {page_id!r} has invalid type {page_type!r}; "
-            f"expected one of {sorted(PAGE_TYPES)}."
-        )
+    if inherit is not None:
+        page_type = _parse_page_type(raw, context=f"{context} {page_id!r}", required=False)
+
+        path_raw = raw.get("path")
+        if path_raw is None:
+            path = ""
+        elif not isinstance(path_raw, str) or not path_raw.strip():
+            raise AlycanteError(
+                f"{context} {page_id!r} must define string 'path' when set."
+            )
+        else:
+            path = path_raw.strip()
+    else:
+        page_type = _parse_page_type(raw, context=f"{context} {page_id!r}", required=True)
+        path = _require_str(raw, "path", context=context)
 
     name = raw.get("name")
     if name is not None and (not isinstance(name, str) or not name.strip()):
@@ -326,10 +441,6 @@ def _build_page_definition(
     model = raw.get("model")
     if model is not None and (not isinstance(model, str) or not model.strip()):
         raise AlycanteError(f"{context} {page_id!r} must define string 'model' when set.")
-    if page_type in MODEL_PAGE_TYPES and not model:
-        raise AlycanteError(
-            f"{context} {page_id!r} with type {page_type!r} requires 'model'."
-        )
 
     page_context = f"{context} {page_id!r}"
     fields, field_specs = _parse_fields_and_specs(raw, context=page_context)
@@ -359,8 +470,11 @@ def _build_page_definition(
         resolved_api_prefix = api_prefix_from_model(model.strip())
 
     resolved_api_route = api_route.strip() if isinstance(api_route, str) else None
-    if resolved_api_route is None and resolved_api_prefix:
+    if resolved_api_route is None and resolved_api_prefix and page_type:
         resolved_api_route = api_route_for_page(page_type, resolved_api_prefix)
+
+    if page_type is None:
+        page_type = ""
 
     return PageDefinition(
         page_id=page_id,
@@ -370,6 +484,8 @@ def _build_page_definition(
         name=name.strip() if isinstance(name, str) else None,
         model=model.strip() if isinstance(model, str) else None,
         component=component,
+        inherit=inherit,
+        sequence=sequence,
         fields=fields,
         field_specs=field_specs,
         search=search,
@@ -377,6 +493,168 @@ def _build_page_definition(
         api_prefix=resolved_api_prefix,
         api_route=resolved_api_route,
     )
+
+
+def _resolve_root_page_id(
+    page_id: str,
+    pages_by_id: dict[str, PageDefinition],
+    *,
+    visiting: frozenset[str] | None = None,
+) -> str:
+    if visiting is None:
+        visiting = frozenset()
+    if page_id in visiting:
+        raise AlycanteError(
+            f"Circular page inheritance detected involving {page_id!r}."
+        )
+
+    page = pages_by_id.get(page_id)
+    if page is None:
+        raise AlycanteError(f"Page {page_id!r} is not registered.")
+
+    if page.inherit is None:
+        return page_id
+
+    return _resolve_root_page_id(
+        page.inherit,
+        pages_by_id,
+        visiting=visiting | frozenset({page_id}),
+    )
+
+
+def _extension_depth(
+    extension: PageDefinition,
+    pages_by_id: dict[str, PageDefinition],
+) -> int:
+    depth = 0
+    current: PageDefinition | None = extension
+    while current is not None and current.inherit is not None:
+        depth += 1
+        current = pages_by_id.get(current.inherit)
+    return depth
+
+
+def _extension_sort_key(
+    extension: PageDefinition,
+    pages_by_id: dict[str, PageDefinition],
+) -> tuple[int, int, str, str]:
+    return (
+        _extension_depth(extension, pages_by_id),
+        extension.sequence,
+        extension.addon,
+        extension.page_id,
+    )
+
+
+def _resolve_page_inheritance(
+    extension: PageDefinition,
+    pages_by_id: dict[str, PageDefinition],
+) -> None:
+    parent_id = extension.inherit
+    if parent_id is None:
+        return
+
+    parent = pages_by_id.get(parent_id)
+    if parent is None:
+        raise AlycanteError(
+            f"Page {extension.page_id!r} inherits unknown parent {parent_id!r}."
+        )
+
+    if not extension.type:
+        extension.type = parent.type
+    if not extension.path:
+        extension.path = parent.path
+    if extension.model is None and parent.model is not None:
+        extension.model = parent.model
+    if extension.name is None and parent.name is not None:
+        extension.name = parent.name
+    if extension.api_prefix is None and parent.api_prefix is not None:
+        extension.api_prefix = parent.api_prefix
+    if extension.api_route is None and parent.api_route is not None:
+        extension.api_route = parent.api_route
+
+    if not extension.type:
+        raise AlycanteError(f"Page {extension.page_id!r} requires 'type' or inheritable type.")
+    if extension.type == "detail":
+        extension.type = "form"
+    if extension.type not in PAGE_TYPES:
+        raise AlycanteError(
+            f"Page {extension.page_id!r} has invalid type {extension.type!r}; "
+            f"expected one of {sorted(PAGE_TYPES)}."
+        )
+
+
+def _merge_extension_metadata(
+    parent: PageDefinition,
+    extensions: list[PageDefinition],
+    *,
+    pages_by_id: dict[str, PageDefinition],
+) -> None:
+    sorted_extensions = sorted(
+        extensions,
+        key=lambda item: _extension_sort_key(item, pages_by_id),
+    )
+    field_names = list(parent.fields)
+    field_name_set = set(field_names)
+    field_specs = list(parent.field_specs)
+    field_spec_names = {
+        spec.get("name")
+        for spec in field_specs
+        if isinstance(spec.get("name"), str)
+    }
+    action_ids = {
+        action.get("id")
+        for action in parent.actions
+        if isinstance(action.get("id"), str)
+    }
+
+    for extension in sorted_extensions:
+        for field_name in extension.fields:
+            if field_name not in field_name_set:
+                field_names.append(field_name)
+                field_name_set.add(field_name)
+
+        for spec in extension.field_specs:
+            name = spec.get("name")
+            if isinstance(name, str) and name.strip() and name not in field_spec_names:
+                field_specs.append(dict(spec))
+                field_spec_names.add(name)
+
+        parent.search.update(extension.search)
+
+        for action in extension.actions:
+            action_id = action.get("id")
+            if isinstance(action_id, str) and action_id not in action_ids:
+                parent.actions.append(dict(action))
+                action_ids.add(action_id)
+
+    parent.fields = field_names
+    parent.field_specs = field_specs
+
+
+def _attach_extensions_to_pages(
+    base_pages: dict[str, PageDefinition],
+    extensions: list[PageDefinition],
+    pages_by_id: dict[str, PageDefinition],
+) -> None:
+    for extension in extensions:
+        if extension.inherit is None:
+            continue
+        root_id = _resolve_root_page_id(extension.page_id, pages_by_id)
+        root = base_pages[root_id]
+        root.extensions.append(
+            PageExtensionDefinition(
+                page_id=extension.page_id,
+                addon=extension.addon,
+                inherit=root_id,
+                component=extension.component,
+                sequence=extension.sequence,
+                depth=_extension_depth(extension, pages_by_id),
+            )
+        )
+        root.extensions.sort(
+            key=lambda item: (item.depth, item.sequence, item.addon, item.page_id)
+        )
 
 
 def _parse_menu(addon: str, raw: dict[str, Any]) -> ViewMenuDefinition:
@@ -588,7 +866,13 @@ def _page_definition_from_db_row(
     model_names: dict[int, str],
 ) -> PageDefinition:
     page_id = row["page_id"]
-    page_type = row.get("page_type") or "custom"
+    page_type_raw = row.get("page_type")
+    if isinstance(page_type_raw, str) and page_type_raw.strip():
+        page_type = page_type_raw.strip()
+        if page_type in {"detail", "custom"}:
+            page_type = "form" if page_type == "detail" else "list"
+    else:
+        page_type = "list"
     model_id = row.get("model_id")
     model_name = model_names.get(model_id) if model_id else None
 
@@ -705,8 +989,10 @@ def load_view_registries(
 ) -> None:
     """Load page and menu declarations declared in each addon manifest."""
     page_registry.clear()
+    page_extension_registry.clear()
     view_menu_registry.clear()
 
+    all_pages: list[PageDefinition] = []
     pages_by_id: dict[str, PageDefinition] = {}
     menus_by_id: dict[str, ViewMenuDefinition] = {}
 
@@ -726,7 +1012,7 @@ def load_view_registries(
                     f"(addon {page.addon!r} conflicts with {pages_by_id[page.page_id].addon!r})."
                 )
             pages_by_id[page.page_id] = page
-            page_registry.register(page)
+            all_pages.append(page)
 
         for menu in load_menus_from_manifest(addon_name, manifest.get("menus")):
             if menu.entry_id in menus_by_id:
@@ -737,7 +1023,59 @@ def load_view_registries(
             menus_by_id[menu.entry_id] = menu
             view_menu_registry.register(menu)
 
-    _validate_references(pages_by_id, menus_by_id)
+    pages_by_id: dict[str, PageDefinition] = {}
+    base_pages: dict[str, PageDefinition] = {}
+    extension_pages: list[PageDefinition] = []
+    for page in all_pages:
+        pages_by_id[page.page_id] = page
+        if page.is_extension:
+            extension_pages.append(page)
+        else:
+            if page.page_id in base_pages:
+                raise AlycanteError(
+                    f"Duplicate base page id {page.page_id!r}."
+                )
+            base_pages[page.page_id] = page
+
+    for extension in extension_pages:
+        _resolve_root_page_id(extension.page_id, pages_by_id)
+
+    extension_pages.sort(
+        key=lambda item: _extension_sort_key(item, pages_by_id),
+    )
+
+    for extension in extension_pages:
+        _resolve_page_inheritance(extension, pages_by_id)
+
+    extensions_by_root: dict[str, list[PageDefinition]] = {}
+    for extension in extension_pages:
+        root_id = _resolve_root_page_id(extension.page_id, pages_by_id)
+        extensions_by_root.setdefault(root_id, []).append(extension)
+
+    for root_id, extensions in extensions_by_root.items():
+        root = base_pages[root_id]
+        _merge_extension_metadata(root, extensions, pages_by_id=pages_by_id)
+        for extension in sorted(
+            extensions,
+            key=lambda item: _extension_sort_key(item, pages_by_id),
+        ):
+            page_extension_registry.register(
+                PageExtensionDefinition(
+                    page_id=extension.page_id,
+                    addon=extension.addon,
+                    inherit=root_id,
+                    component=extension.component,
+                    sequence=extension.sequence,
+                    depth=_extension_depth(extension, pages_by_id),
+                )
+            )
+
+    _attach_extensions_to_pages(base_pages, extension_pages, pages_by_id)
+
+    for page in base_pages.values():
+        page_registry.register(page)
+
+    _validate_references(base_pages, menus_by_id)
 
     if env is not None:
         merge_db_pages(env)
@@ -749,6 +1087,8 @@ def load_view_registries(
 
 __all__ = [
     "PageDefinition",
+    "PageExtensionDefinition",
+    "PageExtensionRegistry",
     "PageRegistry",
     "ViewMenuDefinition",
     "ViewMenuRegistry",
@@ -757,6 +1097,7 @@ __all__ = [
     "load_menus_from_manifest",
     "load_view_registries",
     "merge_db_pages",
+    "page_extension_registry",
     "page_registry",
     "view_menu_registry",
 ]

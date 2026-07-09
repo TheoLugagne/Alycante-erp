@@ -68,6 +68,7 @@ export function ListViewTemplate({
               {columns.map((field) => (
                 <th key={field}>{fieldLabel(field, fieldsByName)}</th>
               ))}
+              <th className="model-table__actions-heading" aria-label="Row actions" />
             </tr>
           </thead>
           <tbody>
@@ -97,6 +98,7 @@ export function ListViewTemplate({
                       />
                     </td>
                   ))}
+                  <td className="model-table__actions-cell" />
                 </tr>
               )
             })}

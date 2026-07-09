@@ -140,7 +140,47 @@ The backend parses `pageDefinition` from TSX at startup and auto-generates:
 | List | `/myapp/contacts` | `GET/POST /api/myapp/contacts/` |
 | Detail | `/myapp/contacts/:id` | `GET/PATCH/DELETE /api/myapp/contacts/<id>/` |
 
-See [Views and pages](guides/views-and-pages.md) for all `pageDefinition` fields.
+See [Views and pages](guides/views-and-pages.md) for all `pageDefinition` fields and the view inheritance system.
+
+### Extend an existing page (optional)
+
+To inject UI into a page owned by another addon (or your own base page) without duplicating the route, add an **extension page** in `views/`:
+
+```tsx
+// alycante/addons/myapp/views/ContactListExtension.tsx
+import type { ViewPatch } from '@/core/viewInheritance'
+
+export const pageDefinition = {
+  id: 'myapp.contact.list.banner',
+  inherit: 'myapp.contact.list',
+} as const
+
+export const viewPatches = [
+  {
+    target: "//table[contains(@class,'model-table')]",
+    position: 'before',
+    component: 'Banner',
+  },
+] as const satisfies readonly ViewPatch[]
+
+export function Banner() {
+  return <p className="page-status">Hello from an extension.</p>
+}
+```
+
+Register it in the manifest alongside base pages:
+
+```python
+"pages": [
+    "views/ContactList.tsx",
+    "views/ContactListExtension.tsx",
+    "views/ContactDetail.tsx",
+],
+```
+
+Extension files do not need a menu entry. See [Views and pages — Extending a page](guides/views-and-pages.md#extending-a-page) for xpath `target` selectors and patch positions.
+
+To add a tab to the core **Parameters** screen (`/core/parameters`), inherit `core.parameters` and follow [Extending the Parameters page](guides/views-and-pages.md#extending-the-parameters-page).
 
 ## Step 5 — Declare menus
 
