@@ -200,8 +200,10 @@ def build_domain_query(
         params.append(field.convert_to_column(value))
 
     where_sql = " AND ".join(clauses) if clauses else "TRUE"
-    if joins:
-        from_sql = f'"{child_table}" AS {_CHILD_ALIAS} {" ".join(joins)}'
+    if joins or clauses:
+        from_sql = f'"{child_table}" AS {_CHILD_ALIAS}'
+        if joins:
+            from_sql = f"{from_sql} {' '.join(joins)}"
         id_column = f"{_CHILD_ALIAS}.id"
     else:
         from_sql = f'"{child_table}"'
