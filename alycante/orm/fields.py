@@ -133,6 +133,10 @@ class Field:
         index: bool = False,
         store: bool = True,
         rules: Sequence[Rule] | None = None,
+        *,
+        inherited: bool = False,
+        inherited_from: str | None = None,
+        delegate_via: str | None = None,
     ) -> None:
         self.name: str | None = None
         self.string = string
@@ -142,6 +146,9 @@ class Field:
         self.index = index
         self.store = store
         self.rules: list[Rule] = list(rules or [])
+        self.inherited = inherited
+        self.inherited_from = inherited_from
+        self.delegate_via = delegate_via
         if required:
             self.rules.insert(0, RequiredRule())
 
@@ -187,6 +194,9 @@ class Field:
             "index": self.index,
             "store": self.store,
             "rules": list(self.rules),
+            "inherited": self.inherited,
+            "inherited_from": self.inherited_from,
+            "delegate_via": self.delegate_via,
         }
         params.update(overrides)
         return type(self)(**params)

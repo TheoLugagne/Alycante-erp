@@ -9,6 +9,24 @@ from alycante.orm import commands
 from alycante.orm.domains import parse_domain
 from alycante.orm.fields import Field
 from alycante.orm.fields_numerics import Integer
+from alycante.orm.inheritance import (
+    ClassicalSpec,
+    DelegationSpec,
+    ExtensionSpec,
+    InheritanceMode,
+    classical_parents,
+    classify_model,
+    extension_target,
+    merge_classical_fields,
+    merge_classical_methods,
+    merge_delegation_fields,
+    merge_extension_fields,
+    merge_extension_methods,
+    restore_model_inheritance_state,
+    snapshot_model_inheritance_state,
+    sort_extensions,
+    validate_delegation_inherits,
+)
 
 _CACHE_MISS = object()
 
@@ -18,6 +36,9 @@ class ModelRegistry:
 
     def __init__(self) -> None:
         self._models: dict[str, type[Model]] = {}
+        self._pending_extensions: dict[str, list[ExtensionSpec]] = {}
+        self._pending_classical: list[ClassicalSpec] = []
+        self._pending_delegation: list[DelegationSpec] = []
 
     def register(self, model_cls: type[Model]) -> None:
         name = model_cls._name
@@ -28,7 +49,136 @@ class ModelRegistry:
             if existing is not model_cls:
                 raise AlycanteError(f"Model {name!r} is already registered.")
             return
+        snapshot_model_inheritance_state(model_cls)
         self._models[name] = model_cls
+
+    def register_extension(self, model_cls: type[Model]) -> None:
+        target = extension_target(model_cls)
+        addon = getattr(model_cls, "_addon", None) or ""
+        sequence = getattr(model_cls, "_sequence", 16)
+        spec = ExtensionSpec(cls=model_cls, addon=addon, sequence=sequence)
+        self._pending_extensions.setdefault(target, []).append(spec)
+
+    def register_classical(self, model_cls: type[Model]) -> None:
+        self.register(model_cls)
+        addon = getattr(model_cls, "_addon", None) or ""
+        spec = ClassicalSpec(cls=model_cls, addon=addon)
+        self._pending_classical.append(spec)
+
+    def register_delegation(self, model_cls: type[Model]) -> None:
+        self.register(model_cls)
+        addon = getattr(model_cls, "_addon", None) or ""
+        spec = DelegationSpec(cls=model_cls, addon=addon)
+        self._pending_delegation.append(spec)
+
+    def _resolve_classical_models(self) -> None:
+        pending = list(self._pending_classical)
+        resolved_names = {
+            name
+            for name, model in self._models.items()
+            if classify_model(model) is not InheritanceMode.classical
+        }
+
+        while pending:
+            progress = False
+            next_pending: list[ClassicalSpec] = []
+            for spec in pending:
+                child = spec.cls
+                parent_names = classical_parents(child)
+                missing = [
+                    parent_name
+                    for parent_name in parent_names
+                    if parent_name not in self._models
+                ]
+                if missing:
+                    raise AlycanteError(
+                        "Cannot resolve model inheritance; unknown classical parent "
+                        f"model(s) for {child._name!r}: "
+                        + ", ".join(repr(name) for name in missing)
+                        + "."
+                    )
+                if not all(
+                    parent_name in resolved_names for parent_name in parent_names
+                ):
+                    next_pending.append(spec)
+                    continue
+
+                parents = [self._models[parent_name] for parent_name in parent_names]
+                restore_model_inheritance_state(child)
+                child._fields = merge_classical_fields(child, parents)
+                merge_classical_methods(child, parents)
+                child._inherit_parents = tuple(parents)
+                resolved_names.add(child._name)
+                progress = True
+
+            if not progress:
+                child_names = ", ".join(sorted(spec.cls._name for spec in pending))
+                raise AlycanteError(
+                    "Cannot resolve model inheritance; circular classical inheritance "
+                    f"involving: {child_names}."
+                )
+            pending = next_pending
+
+    def _resolve_delegation_models(self) -> None:
+        for spec in self._pending_delegation:
+            child = spec.cls
+            inherits = getattr(child, "_inherits", None)
+            if not inherits:
+                continue
+
+            missing = [
+                parent_name
+                for parent_name in inherits
+                if parent_name not in self._models
+            ]
+            if missing:
+                raise AlycanteError(
+                    "Cannot resolve model inheritance; unknown delegation parent "
+                    f"model(s) for {child._name!r}: "
+                    + ", ".join(repr(name) for name in missing)
+                    + "."
+                )
+
+            validate_delegation_inherits(child, inherits)
+            parents = {name: self._models[name] for name in inherits}
+            restore_model_inheritance_state(child)
+            child._fields = merge_delegation_fields(child, inherits, parents)
+            child._inherits_map = dict(inherits)
+            child._delegation_parents = tuple(parents[name] for name in inherits)
+
+    def resolve_inheritance(self) -> None:
+        """Merge pending extension and classical inheritance onto registered models."""
+        missing: list[str] = []
+        for target_name, specs in self._pending_extensions.items():
+            if not specs:
+                continue
+            if target_name not in self._models:
+                ext_names = ", ".join(sorted(spec.cls.__name__ for spec in specs))
+                missing.append(
+                    f"{target_name!r} (required by extension class(es): {ext_names})"
+                )
+
+        if missing:
+            raise AlycanteError(
+                "Cannot resolve model inheritance; unknown extension target model(s): "
+                + ", ".join(missing)
+                + "."
+            )
+
+        for target_name in sorted(self._pending_extensions):
+            specs = self._pending_extensions[target_name]
+            if not specs:
+                continue
+
+            base = self._models[target_name]
+            restore_model_inheritance_state(base)
+            sorted_specs = sort_extensions(specs)
+            base._fields = merge_extension_fields(base, sorted_specs)
+            merge_extension_methods(base, sorted_specs)
+            base._extension_classes = tuple(spec.cls for spec in sorted_specs)
+
+        self._resolve_classical_models()
+        self._resolve_delegation_models()
 
     def get(self, name: str) -> type[Model]:
         try:
@@ -53,13 +203,29 @@ class ModelRegistry:
 
     def clear(self) -> None:
         self._models.clear()
+        self._pending_extensions.clear()
+        self._pending_classical.clear()
+        self._pending_delegation.clear()
 
     def unregister(self, name: str) -> None:
         self._models.pop(name, None)
 
     def unregister_prefix(self, prefix: str) -> None:
+        slug = prefix.rstrip(".")
         for name in [key for key in self._models if key.startswith(prefix)]:
             del self._models[name]
+        for target, specs in list(self._pending_extensions.items()):
+            remaining = [spec for spec in specs if spec.addon != slug]
+            if remaining:
+                self._pending_extensions[target] = remaining
+            else:
+                del self._pending_extensions[target]
+        self._pending_classical = [
+            spec for spec in self._pending_classical if spec.addon != slug
+        ]
+        self._pending_delegation = [
+            spec for spec in self._pending_delegation if spec.addon != slug
+        ]
 
 
 registry = ModelRegistry()
@@ -104,7 +270,17 @@ class MetaModel(type):
         namespace: dict[str, Any],
         **kwargs: Any,
     ):
+        inherit = namespace.get("_inherit")
         model_name = namespace.get("_name")
+        if model_name is None and isinstance(inherit, str):
+            model_name = inherit
+            namespace["_name"] = model_name
+
+        if "_addon" not in namespace:
+            loading_addon = getattr(Model, "_loading_addon", None)
+            if loading_addon:
+                namespace["_addon"] = loading_addon
+
         if "_register" in namespace:
             register = namespace["_register"]
         elif name == "Model":
@@ -122,7 +298,15 @@ class MetaModel(type):
 
         if register and model_name:
             target_registry = getattr(cls, "_registry", registry)
-            target_registry.register(cls)
+            mode = classify_model(cls)
+            if mode is InheritanceMode.extension:
+                target_registry.register_extension(cls)
+            elif mode is InheritanceMode.classical:
+                target_registry.register_classical(cls)
+            elif mode is InheritanceMode.delegation:
+                target_registry.register_delegation(cls)
+            else:
+                target_registry.register(cls)
 
         return cls
 
@@ -277,12 +461,21 @@ class Model(metaclass=MetaModel):
     """Base ORM model; use :class:`Recordset` for database operations."""
 
     _name: ClassVar[str | None] = None
+    _inherit: ClassVar[str | list[str] | None] = None
+    _inherits: ClassVar[dict[str, str] | None] = None
     _table: ClassVar[str | None] = None
     _description: ClassVar[str | None] = None
     _rec_name: ClassVar[str] = "name"
     _register: ClassVar[bool] = False
     _auto: ClassVar[bool] = True
+    _sequence: ClassVar[int] = 16
+    _addon: ClassVar[str | None] = None
+    _loading_addon: ClassVar[str | None] = None
     _fields: ClassVar[dict[str, Field]]
+    _extension_classes: ClassVar[tuple[type[Model], ...]] = ()
+    _inherit_parents: ClassVar[tuple[type[Model], ...]] = ()
+    _inherits_map: ClassVar[dict[str, str]] = {}
+    _delegation_parents: ClassVar[tuple[type[Model], ...]] = ()
     _registry: ClassVar[ModelRegistry] = registry
 
     @classmethod

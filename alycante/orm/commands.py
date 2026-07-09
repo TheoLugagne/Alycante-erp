@@ -6,7 +6,7 @@ import enum
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any, Iterable, Sequence
 
-from alycante.orm.domains import parse_domain, parse_order
+from alycante.orm.domains import build_domain_query, parse_order
 
 if TYPE_CHECKING:
     from collections.abc import Collection
@@ -17,11 +17,56 @@ if TYPE_CHECKING:
 _NON_COLUMN_FIELD_TYPES = frozenset({"one2many", "many2many"})
 
 
+def _is_local_column_field(field: Any) -> bool:
+    return bool(
+        field.store
+        and field._type not in _NON_COLUMN_FIELD_TYPES
+        and not getattr(field, "inherited", False)
+    )
+
+
+def _inherits_map(model: type[Model]) -> dict[str, str]:
+    inherits = getattr(model, "_inherits_map", None)
+    return dict(inherits) if inherits else {}
+
+
+def _split_values(
+    model: type[Model],
+    vals: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
+    """Split *vals* into local child columns and per-parent delegated values."""
+    local: dict[str, Any] = {}
+    delegated: dict[str, dict[str, Any]] = {}
+    for name, value in vals.items():
+        field = model._fields.get(name)
+        if field is None:
+            continue
+        if getattr(field, "inherited", False):
+            parent_name = field.inherited_from
+            if parent_name:
+                delegated.setdefault(parent_name, {})[name] = value
+            continue
+        if not field.store or field._type in _NON_COLUMN_FIELD_TYPES:
+            continue
+        if field.readonly:
+            continue
+        local[name] = value
+    return local, delegated
+
+
 def _utcnow() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 def _stored_field_names(recordset: Recordset) -> list[str]:
+    return [
+        name
+        for name, field in recordset._model._fields.items()
+        if name != "id" and _is_local_column_field(field)
+    ]
+
+
+def _all_readable_field_names(recordset: Recordset) -> list[str]:
     return [
         name
         for name, field in recordset._model._fields.items()
@@ -31,12 +76,24 @@ def _stored_field_names(recordset: Recordset) -> list[str]:
     ]
 
 
+def _invoke_hooks(
+    model: type[Model],
+    hook_name: str,
+    *args: Any,
+    **kwargs: Any,
+) -> None:
+    """Invoke a lifecycle hook on *model* (base then extensions when chained)."""
+    hook = getattr(model, hook_name, None)
+    if hook is not None:
+        hook(*args, **kwargs)
+
+
 def _prepare_values(recordset: Recordset, vals: dict[str, Any]) -> dict[str, Any]:
     model = recordset._model
     prepared: dict[str, Any] = {}
     for name, value in vals.items():
         field = model._fields.get(name)
-        if field is None or not field.store or field._type in _NON_COLUMN_FIELD_TYPES:
+        if field is None or not _is_local_column_field(field):
             continue
         if field.readonly:
             continue
@@ -44,6 +101,17 @@ def _prepare_values(recordset: Recordset, vals: dict[str, Any]) -> dict[str, Any
         field.validate(converted, record=recordset if recordset._ids else None)
         prepared[name] = field.convert_to_column(converted)
     return prepared
+
+
+def _prepare_parent_values(
+    env: Any,
+    parent_model: type[Model],
+    vals: dict[str, Any],
+) -> dict[str, Any]:
+    from alycante.orm.models import Recordset as RecordsetCls
+
+    parent_recordset = RecordsetCls(env, parent_model)
+    return _prepare_values(parent_recordset, vals)
 
 
 def create(
@@ -67,7 +135,45 @@ def create(
 
     with env.cr.cursor() as cursor:
         for vals in vals_list:
-            prepared = _prepare_values(recordset, vals)
+            local_vals, delegated_vals = _split_values(model, vals)
+            inherits = _inherits_map(model)
+
+            for parent_name, parent_field_vals in delegated_vals.items():
+                fk_field = inherits.get(parent_name)
+                if fk_field is None:
+                    continue
+                if fk_field in local_vals and local_vals[fk_field]:
+                    continue
+
+                parent_model = env.registry[parent_name]
+                parent_prepared = _prepare_parent_values(
+                    env,
+                    parent_model,
+                    parent_field_vals,
+                )
+                parent_table = parent_model._table
+                assert parent_table is not None
+                parent_columns = list(parent_prepared.keys()) + [
+                    "create_uid",
+                    "create_date",
+                    "write_uid",
+                    "write_date",
+                ]
+                parent_row_values = list(parent_prepared.values()) + [uid, now, uid, now]
+                parent_placeholders = ", ".join("%s" for _ in parent_columns)
+                parent_column_sql = ", ".join(
+                    f'"{column}"' for column in parent_columns
+                )
+                parent_query = (
+                    f'INSERT INTO "{parent_table}" ({parent_column_sql}) '
+                    f"VALUES ({parent_placeholders}) RETURNING id"
+                )
+                cursor.execute(parent_query, parent_row_values)
+                parent_row = cursor.fetchone()
+                assert parent_row is not None
+                local_vals[fk_field] = int(parent_row["id"])
+
+            prepared = _prepare_values(recordset, local_vals)
             columns = list(prepared.keys()) + [
                 "create_uid",
                 "create_date",
@@ -91,7 +197,9 @@ def create(
     env.cr.commit()
     from alycante.orm.models import Recordset as RecordsetCls
 
-    return RecordsetCls(env, model, created_ids)
+    created = RecordsetCls(env, model, created_ids)
+    _invoke_hooks(model, "_on_create", created, vals_list)
+    return created
 
 
 def search(
@@ -106,10 +214,14 @@ def search(
     table = model._table
     assert table is not None
 
-    where_sql, params = parse_domain(domain or [], model)
-    query = f'SELECT id FROM "{table}" WHERE {where_sql}'
+    domain_query = build_domain_query(domain or [], model)
+    query = (
+        f"SELECT {domain_query.id_column} FROM {domain_query.from_sql} "
+        f"WHERE {domain_query.where_sql}"
+    )
+    params = list(domain_query.params)
     if order:
-        query += f" ORDER BY {parse_order(order, model)}"
+        query += f" ORDER BY {parse_order(order, model, domain_query=domain_query)}"
     if limit is not None:
         query += " LIMIT %s"
         params = [*params, limit]
@@ -259,7 +371,7 @@ def read(
     assert table is not None
 
     if fields is None:
-        field_names = _stored_field_names(recordset)
+        field_names = _all_readable_field_names(recordset)
     else:
         from alycante.http.metadata import resolve_model_read_fields
 
@@ -268,8 +380,28 @@ def read(
             [name for name in fields if name != "id"],
         )
 
-    columns = ["id", *field_names]
-    column_sql = ", ".join(f'"{column}"' for column in columns)
+    local_field_names = [
+        name
+        for name in field_names
+        if _is_local_column_field(model._fields[name])
+    ]
+    delegated_field_names = [
+        name
+        for name in field_names
+        if getattr(model._fields[name], "inherited", False)
+    ]
+    inherits = _inherits_map(model)
+    fk_field_names = list(inherits.values()) if delegated_field_names else []
+
+    child_columns = ["id"]
+    for name in local_field_names:
+        if name not in child_columns:
+            child_columns.append(name)
+    for name in fk_field_names:
+        if name not in child_columns:
+            child_columns.append(name)
+
+    column_sql = ", ".join(f'"{column}"' for column in child_columns)
     placeholders = ", ".join("%s" for _ in recordset._ids)
     query = (
         f'SELECT {column_sql} FROM "{table}" '
@@ -283,18 +415,68 @@ def read(
     result: list[dict[str, Any]] = []
     for row in rows:
         item: dict[str, Any] = {"id": int(row["id"])}
-        for name in field_names:
+        fk_values: dict[str, int | None] = {}
+        for name in local_field_names:
             field = model._fields.get(name)
             if field is None:
                 continue
             value = field.convert_to_record(row[name])
             item[name] = value
             recordset._cache_set(item["id"], name, value)
-        result.append(item)
+        for fk_name in fk_field_names:
+            if fk_name not in row:
+                continue
+            fk_value = row[fk_name]
+            fk_values[fk_name] = int(fk_value) if fk_value is not None else None
+            if fk_name in field_names:
+                item[fk_name] = fk_values[fk_name]
+        result.append((item, fk_values))
+
+    merged_result: list[dict[str, Any]] = []
+    for item, fk_values in result:
+        merged_result.append(item)
+
+    if delegated_field_names:
+        from alycante.orm.models import Recordset as RecordsetCls
+
+        for parent_name, fk_field in inherits.items():
+            parent_field_names = [
+                name
+                for name in delegated_field_names
+                if model._fields[name].inherited_from == parent_name
+            ]
+            if not parent_field_names:
+                continue
+
+            parent_ids = [
+                fk_values[fk_field]
+                for item, fk_values in result
+                if fk_values.get(fk_field) is not None
+            ]
+            if not parent_ids:
+                continue
+
+            parent_model = env.registry[parent_name]
+            parent_recordset = RecordsetCls(env, parent_model, parent_ids)
+            parent_rows = read(
+                parent_recordset,
+                parent_field_names,
+                expand_relational=expand_relational,
+            )
+            parent_by_id = {row["id"]: row for row in parent_rows}
+            for item, fk_values in result:
+                parent_id = fk_values.get(fk_field)
+                if parent_id is None:
+                    continue
+                parent_data = parent_by_id.get(parent_id, {})
+                for name in parent_field_names:
+                    value = parent_data.get(name)
+                    item[name] = value
+                    recordset._cache_set(item["id"], name, value)
 
     if expand_relational:
-        _expand_relational_values(env, model, result, field_names)
-    return result
+        _expand_relational_values(env, model, merged_result, field_names)
+    return merged_result
 
 
 def write(recordset: Recordset, vals: dict[str, Any]) -> bool:
@@ -306,8 +488,38 @@ def write(recordset: Recordset, vals: dict[str, Any]) -> bool:
     table = model._table
     assert table is not None
 
-    prepared = _prepare_values(recordset, vals)
+    local_vals, delegated_vals = _split_values(model, vals)
+    prepared = _prepare_values(recordset, local_vals)
+
+    if delegated_vals:
+        from alycante.orm.models import Recordset as RecordsetCls
+
+        inherits = _inherits_map(model)
+        fk_rows = read(recordset, list(inherits.values()))
+        fk_by_id = {row["id"]: row for row in fk_rows}
+
+        for parent_name, parent_field_vals in delegated_vals.items():
+            if not parent_field_vals:
+                continue
+            fk_field = inherits[parent_name]
+            parent_ids = [
+                row[fk_field]
+                for row_id, row in fk_by_id.items()
+                if row.get(fk_field) is not None
+            ]
+            if not parent_ids:
+                continue
+            parent_model = env.registry[parent_name]
+            parent_recordset = RecordsetCls(env, parent_model, parent_ids)
+            write(parent_recordset, parent_field_vals)
+
+    if not prepared and not delegated_vals:
+        return True
     if not prepared:
+        for record_id in recordset._ids:
+            recordset._cache_update(record_id, vals)
+        env.cr.commit()
+        _invoke_hooks(model, "_on_write", recordset, vals)
         return True
 
     now = _utcnow()
@@ -330,9 +542,7 @@ def write(recordset: Recordset, vals: dict[str, Any]) -> bool:
         recordset._cache_update(record_id, vals)
     env.cr.commit()
 
-    on_write = getattr(model, "_on_write", None)
-    if on_write is not None:
-        on_write(recordset, prepared)
+    _invoke_hooks(model, "_on_write", recordset, prepared)
 
     return True
 
@@ -350,14 +560,40 @@ def unlink(recordset: Recordset) -> bool:
     table = model._table
     assert table is not None
 
+    inherits = _inherits_map(model)
+    cascade_parents: list[tuple[str, list[int]]] = []
+    if inherits:
+        fk_rows = read(recordset, list(inherits.values()))
+        for parent_name, fk_field in inherits.items():
+            fk_field_obj = model._fields[fk_field]
+            if getattr(fk_field_obj, "ondelete", "restrict") != "cascade":
+                continue
+            parent_ids = [
+                int(row[fk_field])
+                for row in fk_rows
+                if row.get(fk_field) is not None
+            ]
+            if parent_ids:
+                cascade_parents.append((parent_name, parent_ids))
+
     placeholders = ", ".join("%s" for _ in recordset._ids)
     query = f'DELETE FROM "{table}" WHERE id IN ({placeholders})'
 
     with env.cr.cursor() as cursor:
         cursor.execute(query, list(recordset._ids))
 
-    recordset._cache_clear()
     env.cr.commit()
+    _invoke_hooks(model, "_on_unlink", recordset)
+    recordset._cache_clear()
+
+    if cascade_parents:
+        from alycante.orm.models import Recordset as RecordsetCls
+
+        for parent_name, parent_ids in cascade_parents:
+            parent_model = env.registry[parent_name]
+            parent_recordset = RecordsetCls(env, parent_model, parent_ids)
+            unlink(parent_recordset)
+
     return True
 
 

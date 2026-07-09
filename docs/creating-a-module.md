@@ -86,6 +86,36 @@ If you have multiple models, either:
 
 See [Models guide](guides/models.md) for field types and loading rules.
 
+### Extend another addon's model (optional)
+
+To add fields or logic to a model owned by a dependency (e.g. `demo.contact`) without subclassing it in Python, declare an **extension** model in `models/`:
+
+```python
+# alycante/addons/myapp/models/ContactExtension.py
+from alycante.orm import Model, fields
+
+
+class ContactExtension(Model):
+    _inherit = "demo.contact"
+    _sequence = 20
+
+    crm_score = fields.Integer()
+```
+
+Add the dependency and import the extension in `models/__init__.py`:
+
+```python
+# __manifest__.py
+"depends": ["core", "demo"],
+
+# models/__init__.py
+from .ContactExtension import ContactExtension
+```
+
+After install, `env["demo.contact"]` includes `crm_score`. New columns are added to the `demo_contact` table on upgrade (`sync_registry`). Use `_sequence` when multiple addons extend the same model — lower values merge first.
+
+For a new table that inherits parent fields, use [classical inheritance](guides/models.md#classical-inheritance). For composition via foreign key (e.g. employee → contact), use [delegation](guides/models.md#delegation-inheritance-_inherits).
+
 ## Step 4 — Add React pages
 
 ### List page

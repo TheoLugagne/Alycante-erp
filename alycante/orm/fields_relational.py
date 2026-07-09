@@ -10,8 +10,15 @@ from alycante.orm.models import _model_name_to_table, resolve_model
 
 
 class _RelationalField(Field):
-    def __init__(self, model: type | str, **kwargs: Any) -> None:
+    def __init__(
+        self,
+        model: type | str,
+        *,
+        ondelete: str = "restrict",
+        **kwargs: Any,
+    ) -> None:
         self.model = model
+        self.ondelete = ondelete
         super().__init__(**kwargs)
 
     def _target_table(self) -> str:
@@ -34,12 +41,30 @@ class _RelationalField(Field):
             f"Cannot resolve SQL table for relational field on {model!r}."
         )
 
+    def _on_delete_sql(self) -> str:
+        mapping = {
+            "cascade": "CASCADE",
+            "set null": "SET NULL",
+            "restrict": "RESTRICT",
+        }
+        clause = mapping.get(self.ondelete)
+        if clause is None:
+            raise AlycanteError(
+                f"Unsupported ondelete value {self.ondelete!r}; "
+                "expected 'cascade', 'set null', or 'restrict'."
+            )
+        return clause
+
     def _relational_column_type(self) -> str:
-        return f'INTEGER REFERENCES "{self._target_table()}"(id)'
+        return (
+            f'INTEGER REFERENCES "{self._target_table()}"(id) '
+            f"ON DELETE {self._on_delete_sql()}"
+        )
 
     def copy(self, **overrides: Any) -> Field:
         params = {
             "model": self.model,
+            "ondelete": self.ondelete,
             "string": self.string,
             "required": self.required,
             "readonly": self.readonly,
@@ -47,6 +72,9 @@ class _RelationalField(Field):
             "index": self.index,
             "store": self.store,
             "rules": list(self.rules),
+            "inherited": self.inherited,
+            "inherited_from": self.inherited_from,
+            "delegate_via": self.delegate_via,
         }
         params.update(overrides)
         return type(self)(**params)

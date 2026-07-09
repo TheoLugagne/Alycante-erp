@@ -54,6 +54,77 @@ class Contact(Model):
 
 Fields validate on create/write. Readonly fields are skipped on write.
 
+## Model inheritance
+
+Model classes can be composed across addons using `_inherit` (extension and classical) or `_inherits` (delegation). Implementation lives in `alycante/orm/inheritance.py` and `ModelRegistry.resolve_inheritance()` in `alycante/orm/models.py`.
+
+### Load and resolve flow
+
+```mermaid
+flowchart TD
+  subgraph load [Addon load]
+    A[load_addon deps first] --> B[import models/*.py]
+    B --> C{inheritance mode?}
+    C -->|base model| D[register in ModelRegistry]
+    C -->|extension| E[queue in pending extensions]
+    C -->|classical/delegation| F[register with parent refs]
+  end
+  subgraph resolve [After all addons loaded]
+    G[resolve_inheritance] --> H[merge extension fields/methods]
+    G --> I[wire classical parent fields]
+    G --> J[attach delegated field proxies]
+    H --> K[sync_registry + sync_metadata]
+  end
+  load --> resolve
+```
+
+During `load_addon(slug)`, each model class is classified by `classify_model()`:
+
+| Mode | Registration |
+|------|----------------|
+| `base` | `register()` — stored in `_models` |
+| `extension` | `register_extension()` — queued in `_pending_extensions[target]` |
+| `classical` | `register_classical()` — registered, then queued in `_pending_classical` |
+| `delegation` | `register_delegation()` — registered, then queued in `_pending_delegation` |
+
+`resolve_inheritance()` runs at the end of `load_addons()` and after `reload_addon()`:
+
+1. **Extensions** — validate each target exists; sort by `(sequence, addon, class name)`; merge fields and methods onto the base class; store `base._extension_classes`.
+2. **Classical** — merge parent `_fields` and methods onto each child (child overrides win); set `child._inherit_parents`. Resolves in dependency order; circular chains raise `AlycanteError`.
+3. **Delegation** — validate FK fields; inject parent fields as proxies with `inherited`, `inherited_from`, `delegate_via`; set `child._inherits_map` and `child._delegation_parents`.
+
+Before each merge, `restore_model_inheritance_state()` resets the class to its pre-merge snapshot so resolve is idempotent across reloads.
+
+Field conflicts: later extension or child field wins. Type changes on required fields raise at resolve time.
+
+### Lifecycle hook chaining
+
+CRUD commands in `alycante/orm/commands.py` call `_invoke_hooks()` after create, write, and unlink:
+
+| Hook | When | Chaining |
+|------|------|----------|
+| `_on_create` | after `create()` | base → extensions in sort order |
+| `_on_write` | after `write()` | same |
+| `_on_unlink` | after `unlink()` | same |
+
+`merge_extension_methods()` builds chained classmethods for hooks when multiple handlers exist. Non-hook methods from extensions follow last-wins override semantics.
+
+### Delegation data flow
+
+Delegation models split values in `_split_values()` (`commands.py`):
+
+| Operation | Behavior |
+|-----------|----------|
+| **read** | Local columns from child table; delegated fields read from parent via FK |
+| **create** | Create parent row(s) from delegated vals, set FK, insert child row |
+| **write** | Route delegated field vals to parent table; local vals to child table |
+| **unlink** | Delete child row; delete parent when FK `ondelete="cascade"` |
+| **search** | `parse_domain()` in `domains.py` adds `JOIN`s for delegated field conditions |
+
+`TableManager.sync_model_schema()` skips inherited (delegated) columns on child tables — only local fields and the FK are persisted.
+
+See [Models guide — Model inheritance](../guides/models.md#model-inheritance) for declaration examples.
+
 ## Search domains
 
 Domains are lists of conditions passed to `search()`:

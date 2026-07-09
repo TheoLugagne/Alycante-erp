@@ -15,6 +15,14 @@ _IDENTIFIER_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 
 _NON_COLUMN_FIELD_TYPES = frozenset({"one2many", "many2many"})
 
+
+def _is_physical_column(field: Any) -> bool:
+    return bool(
+        field.store
+        and field._type not in _NON_COLUMN_FIELD_TYPES
+        and not getattr(field, "inherited", False)
+    )
+
 _AUDIT_COLUMNS: tuple[tuple[str, str], ...] = (
     ("create_uid", "INTEGER"),
     ("create_date", "TIMESTAMP"),
@@ -196,9 +204,7 @@ class TableManager:
         for name, field in model._fields.items():
             if name == "id":
                 continue
-            if not field.store:
-                continue
-            if field._type in _NON_COLUMN_FIELD_TYPES:
+            if not _is_physical_column(field):
                 continue
 
             null = "NOT NULL" if field.required else "NULL"
@@ -213,9 +219,7 @@ class TableManager:
         for name, field in model._fields.items():
             if name == "id":
                 continue
-            if not field.store:
-                continue
-            if field._type in _NON_COLUMN_FIELD_TYPES:
+            if not _is_physical_column(field):
                 continue
             columns.append((name, field.column_type))
         columns.extend(_AUDIT_COLUMNS)
@@ -237,9 +241,7 @@ class TableManager:
         assert table is not None
 
         for name, field in model._fields.items():
-            if name == "id" or not field.index or not field.store:
-                continue
-            if field._type in _NON_COLUMN_FIELD_TYPES:
+            if name == "id" or not field.index or not _is_physical_column(field):
                 continue
 
             index_name = f"{table}_{name}_index"

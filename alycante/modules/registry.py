@@ -11,6 +11,7 @@ from typing import Any
 from dotenv import load_dotenv
 
 from alycante.exceptions import AlycanteError
+from alycante.orm.inheritance import InheritanceMode, classify_model
 from alycante.orm.models import Model, ModelRegistry, registry as default_registry
 
 _LOADED_PREFIX = "alycante.loaded_addons"
@@ -225,6 +226,8 @@ def _register_module_models(module: Any, registry: ModelRegistry) -> None:
             and value is not Model
             and getattr(value, "_name", None)
         ):
+            if classify_model(value) is InheritanceMode.extension:
+                continue
             registry.register(value)
 
 
@@ -234,13 +237,16 @@ def _import_model_modules(addon_name: str, registry: ModelRegistry) -> None:
         return
 
     previous_registry = Model._registry
+    previous_addon = Model._loading_addon
     Model._registry = registry
+    Model._loading_addon = addon_name
     try:
         for file_path, module_name in module_files:
             module = _load_python_module(file_path, module_name)
             _register_module_models(module, registry)
     finally:
         Model._registry = previous_registry
+        Model._loading_addon = previous_addon
 
 
 def _import_controller_modules(addon_name: str) -> None:
@@ -333,6 +339,7 @@ def load_addon(
         _import_controller_modules(addon_name)
     loading.remove(addon_name)
     loaded.add(addon_name)
+    target_registry.resolve_inheritance()
     return target_registry
 
 
