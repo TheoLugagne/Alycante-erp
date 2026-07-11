@@ -54,6 +54,14 @@ function prefetchedEntry(
   return state.record
 }
 
+type ModuleAction = 'install' | 'uninstall' | 'upgrade'
+
+const PENDING_ACTION_LABELS: Record<ModuleAction, string> = {
+  install: 'Installing…',
+  upgrade: 'Updating…',
+  uninstall: 'Uninstalling…',
+}
+
 export default function ModuleForm({ page }: AddonPageProps) {
   const { name: moduleName } = useModule()
   const { slug } = useParams<{ slug: string }>()
@@ -68,7 +76,7 @@ export default function ModuleForm({ page }: AddonPageProps) {
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
-  const [pending, setPending] = useState(false)
+  const [pendingAction, setPendingAction] = useState<ModuleAction | null>(null)
 
   const loadEntry = useCallback(async (refresh = false) => {
     if (!slug) {
@@ -119,21 +127,38 @@ export default function ModuleForm({ page }: AddonPageProps) {
     void loadEntry()
   }, [slug, navigationState, loadEntry])
 
+  const runModuleAction = useCallback(
+    async (
+      action: ModuleAction,
+      perform: (slug: string) => Promise<ModuleCatalogEntry>,
+    ) => {
+      if (!entry) {
+        return
+      }
+
+      setActionError(null)
+      setPendingAction(action)
+
+      try {
+        const updated = await perform(entry.slug)
+        const freshCatalog = await fetchModuleCatalog()
+        setEntry(updated)
+        setCatalog(freshCatalog)
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : 'Action failed.')
+      } finally {
+        setPendingAction(null)
+      }
+    },
+    [entry],
+  )
+
   const handleInstall = async () => {
     if (!entry || !canInstall(entry, catalog)) {
       return
     }
 
-    setActionError(null)
-    setPending(true)
-
-    try {
-      await installModule(entry.slug)
-      window.location.reload()
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Install failed.')
-      setPending(false)
-    }
+    await runModuleAction('install', installModule)
   }
 
   const handleUninstall = async () => {
@@ -148,16 +173,7 @@ export default function ModuleForm({ page }: AddonPageProps) {
       return
     }
 
-    setActionError(null)
-    setPending(true)
-
-    try {
-      await uninstallModule(entry.slug)
-      window.location.reload()
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Uninstall failed.')
-      setPending(false)
-    }
+    await runModuleAction('uninstall', uninstallModule)
   }
 
   const handleUpgrade = async () => {
@@ -171,16 +187,7 @@ export default function ModuleForm({ page }: AddonPageProps) {
       return
     }
 
-    setActionError(null)
-    setPending(true)
-
-    try {
-      await upgradeModule(entry.slug)
-      window.location.reload()
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Update failed.')
-      setPending(false)
-    }
+    await runModuleAction('upgrade', upgradeModule)
   }
 
   if (loading) {
@@ -198,6 +205,7 @@ export default function ModuleForm({ page }: AddonPageProps) {
   const showUninstall = entry.state === 'installed' && entry.slug !== CORE_MODULE_SLUG
   const showUpgrade = entry.state === 'installed'
   const modelName = page.name ?? page.page_id
+  const actionPending = pendingAction != null
 
   return (
     <section className="model-page">
@@ -228,11 +236,11 @@ export default function ModuleForm({ page }: AddonPageProps) {
             <button
               type="button"
               className="module-action-btn module-action-btn--install"
-              disabled={pending || !canInstall(entry, catalog)}
+              disabled={actionPending || !canInstall(entry, catalog)}
               title={installReason ?? undefined}
               onClick={() => void handleInstall()}
             >
-              {pending ? 'Installing…' : 'Install'}
+              {pendingAction === 'install' ? PENDING_ACTION_LABELS.install : 'Install'}
             </button>
             {installReason && <p className="module-action-hint">{installReason}</p>}
           </>
@@ -242,11 +250,11 @@ export default function ModuleForm({ page }: AddonPageProps) {
             <button
               type="button"
               className="module-action-btn module-action-btn--upgrade"
-              disabled={pending || !canUpgrade(entry)}
+              disabled={actionPending || !canUpgrade(entry)}
               title={upgradeReason ?? undefined}
               onClick={() => void handleUpgrade()}
             >
-              {pending ? 'Updating…' : 'Update'}
+              {pendingAction === 'upgrade' ? PENDING_ACTION_LABELS.upgrade : 'Update'}
             </button>
             {upgradeReason && <p className="module-action-hint">{upgradeReason}</p>}
           </>
@@ -256,11 +264,11 @@ export default function ModuleForm({ page }: AddonPageProps) {
             <button
               type="button"
               className="module-action-btn module-action-btn--uninstall"
-              disabled={pending || !canUninstall(entry, catalog)}
+              disabled={actionPending || !canUninstall(entry, catalog)}
               title={uninstallReason ?? undefined}
               onClick={() => void handleUninstall()}
             >
-              {pending ? 'Uninstalling…' : 'Uninstall'}
+              {pendingAction === 'uninstall' ? PENDING_ACTION_LABELS.uninstall : 'Uninstall'}
             </button>
             {uninstallReason && <p className="module-action-hint">{uninstallReason}</p>}
           </>

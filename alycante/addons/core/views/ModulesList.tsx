@@ -36,6 +36,34 @@ function formatDependencies(depends: string[]): string {
   return depends.length > 0 ? depends.join(', ') : '—'
 }
 
+type ModuleAction = 'install' | 'uninstall' | 'upgrade'
+
+interface PendingModuleAction {
+  slug: string
+  action: ModuleAction
+}
+
+const PENDING_ACTION_LABELS: Record<ModuleAction, string> = {
+  install: 'Installing…',
+  upgrade: 'Updating…',
+  uninstall: 'Uninstalling…',
+}
+
+function isActionPending(
+  pendingAction: PendingModuleAction | null,
+  slug: string,
+  action: ModuleAction,
+): boolean {
+  return pendingAction?.slug === slug && pendingAction.action === action
+}
+
+function isRowPending(
+  pendingAction: PendingModuleAction | null,
+  slug: string,
+): boolean {
+  return pendingAction?.slug === slug
+}
+
 function StateBadge({ state }: { state: ModuleCatalogEntry['state'] }) {
   const label = state === 'installed' ? 'Installed' : 'Uninstalled'
   return <span className={`module-state-badge module-state-badge--${state}`}>{label}</span>
@@ -49,7 +77,7 @@ export default function ModulesList({ page }: AddonPageProps) {
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
-  const [pendingSlug, setPendingSlug] = useState<string | null>(null)
+  const [pendingAction, setPendingAction] = useState<PendingModuleAction | null>(null)
 
   const loadCatalog = useCallback(async (refresh = false) => {
     if (refresh) {
@@ -78,21 +106,34 @@ export default function ModulesList({ page }: AddonPageProps) {
     void loadCatalog()
   }, [loadCatalog])
 
+  const runModuleAction = useCallback(
+    async (
+      entry: ModuleCatalogEntry,
+      action: ModuleAction,
+      perform: (slug: string) => Promise<ModuleCatalogEntry>,
+    ) => {
+      setActionError(null)
+      setPendingAction({ slug: entry.slug, action })
+
+      try {
+        await perform(entry.slug)
+        const freshCatalog = await fetchModuleCatalog()
+        setCatalog(freshCatalog)
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : 'Action failed.')
+      } finally {
+        setPendingAction(null)
+      }
+    },
+    [],
+  )
+
   const handleInstall = async (entry: ModuleCatalogEntry) => {
     if (!canInstall(entry, catalog)) {
       return
     }
 
-    setActionError(null)
-    setPendingSlug(entry.slug)
-
-    try {
-      await installModule(entry.slug)
-      window.location.reload()
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Install failed.')
-      setPendingSlug(null)
-    }
+    await runModuleAction(entry, 'install', installModule)
   }
 
   const handleUninstall = async (entry: ModuleCatalogEntry) => {
@@ -107,16 +148,7 @@ export default function ModulesList({ page }: AddonPageProps) {
       return
     }
 
-    setActionError(null)
-    setPendingSlug(entry.slug)
-
-    try {
-      await uninstallModule(entry.slug)
-      window.location.reload()
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Uninstall failed.')
-      setPendingSlug(null)
-    }
+    await runModuleAction(entry, 'uninstall', uninstallModule)
   }
 
   const handleUpgrade = async (entry: ModuleCatalogEntry) => {
@@ -130,16 +162,7 @@ export default function ModulesList({ page }: AddonPageProps) {
       return
     }
 
-    setActionError(null)
-    setPendingSlug(entry.slug)
-
-    try {
-      await upgradeModule(entry.slug)
-      window.location.reload()
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Update failed.')
-      setPendingSlug(null)
-    }
+    await runModuleAction(entry, 'upgrade', upgradeModule)
   }
 
   if (initialLoading) {
@@ -191,7 +214,7 @@ export default function ModulesList({ page }: AddonPageProps) {
           </thead>
           <tbody>
             {catalog.map((entry) => {
-              const isPending = pendingSlug === entry.slug
+              const rowPending = isRowPending(pendingAction, entry.slug)
               const detailUrl = detailPathForSlug(entry.slug)
               const installReason = installBlockReason(entry, catalog)
               const uninstallReason = uninstallBlockReason(entry, catalog)
@@ -222,33 +245,39 @@ export default function ModulesList({ page }: AddonPageProps) {
                       <button
                         type="button"
                         className="module-action-btn module-action-btn--install"
-                        disabled={isPending || !canInstall(entry, catalog)}
+                        disabled={rowPending || !canInstall(entry, catalog)}
                         title={installReason ?? undefined}
                         onClick={() => void handleInstall(entry)}
                       >
-                        {isPending ? 'Installing…' : 'Install'}
+                        {isActionPending(pendingAction, entry.slug, 'install')
+                          ? PENDING_ACTION_LABELS.install
+                          : 'Install'}
                       </button>
                     )}
                     {showUpgrade && (
                       <button
                         type="button"
                         className="module-action-btn module-action-btn--upgrade"
-                        disabled={isPending || !canUpgrade(entry)}
+                        disabled={rowPending || !canUpgrade(entry)}
                         title={upgradeReason ?? undefined}
                         onClick={() => void handleUpgrade(entry)}
                       >
-                        {isPending ? 'Updating…' : 'Update'}
+                        {isActionPending(pendingAction, entry.slug, 'upgrade')
+                          ? PENDING_ACTION_LABELS.upgrade
+                          : 'Update'}
                       </button>
                     )}
                     {showUninstall && (
                       <button
                         type="button"
                         className="module-action-btn module-action-btn--uninstall"
-                        disabled={isPending || !canUninstall(entry, catalog)}
+                        disabled={rowPending || !canUninstall(entry, catalog)}
                         title={uninstallReason ?? undefined}
                         onClick={() => void handleUninstall(entry)}
                       >
-                        {isPending ? 'Uninstalling…' : 'Uninstall'}
+                        {isActionPending(pendingAction, entry.slug, 'uninstall')
+                          ? PENDING_ACTION_LABELS.uninstall
+                          : 'Uninstall'}
                       </button>
                     )}
                   </td>
