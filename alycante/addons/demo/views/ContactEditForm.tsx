@@ -2,7 +2,7 @@ import { ModelFormPage } from '@/core/ModelFormPage'
 import type { AddonPageProps } from '@/core/types'
 
 export const pageDefinition = {
-  id: 'demo.contact.form',
+  id: 'demo.contact.edit',
   name: 'Edit Contact',
   type: 'form',
   model: 'demo.contact',

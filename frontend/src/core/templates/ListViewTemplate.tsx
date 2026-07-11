@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { FieldCell, fieldLabel, useModelFields } from '../fields'
-import { useModuleName } from '../ModuleContext'
+import { useModule } from '../ModuleContext'
+import { useModel } from '../ModelContext'
 import { ActionBar } from './ActionBar'
 import { ViewPageLayout } from './ViewPageLayout'
 import type { ListViewTemplateProps } from './types'
@@ -24,8 +25,8 @@ export function ListViewTemplate({
   children,
   actionBar,
 }: ListViewTemplateProps) {
-  const moduleName = useModuleName()
-  const modelName = page.name ?? page.page_id
+  const { name: moduleName } = useModule()
+  const { name: modelName } = useModel()
   const resolvedDetailPath = detailPath ?? `${page.path}/:id`
   const { fieldsByName } = useModelFields(page.model)
   const fieldSpecs = page.field_specs
@@ -51,8 +52,8 @@ export function ListViewTemplate({
 
   return (
     <ViewPageLayout
-      moduleTitle={moduleName}
-      title={modelName}
+      moduleTitle={moduleName ?? ''}
+      title={modelName ?? page.name ?? page.page_id}
       actionBar={resolvedActionBar}
       status={
         error ? <p className="page-status page-status--error">{error}</p> : undefined

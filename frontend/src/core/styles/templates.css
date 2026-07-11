@@ -30,8 +30,34 @@
   background: transparent;
 }
 
-.action-bar--form {
-  margin-bottom: 0;
+.form-actions {
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  margin-top: 0.25rem;
+  padding-top: 0.75rem;
+}
+
+.form-actions__btn {
+  font-size: 0.85rem;
+  padding: 0.35rem 0.75rem;
+}
+
+.form-actions__btn--primary {
+  background: var(--color-primary, #2563eb);
+  border-color: var(--color-primary, #2563eb);
+  color: #fff;
+}
+
+.form-actions__btn--primary:hover {
+  background: transparent;
+  color: var(--color-primary, #2563eb);
+}
+
+.form-actions__btn--secondary {
+  background: transparent;
 }
 
 .model-form {

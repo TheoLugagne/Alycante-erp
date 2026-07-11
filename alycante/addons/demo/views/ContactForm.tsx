@@ -1,8 +1,10 @@
-import { ModelDetailPage } from '@/core/ModelDetailPage'
+import { ModelFormPage } from '@/core/ModelFormPage'
 import type { AddonPageProps } from '@/core/types'
 
 export const pageDefinition = {
-  id: 'demo.contact.detail',
+  id: 'demo.contact.form',
+  name: 'Contact Form',
+  description: 'Contact Form',
   type: 'form',
   model: 'demo.contact',
   path: '/demo/contacts/:id',
@@ -10,5 +12,5 @@ export const pageDefinition = {
 } as const
 
 export default function ContactForm({ page }: AddonPageProps) {
-  return <ModelDetailPage page={page} />
+  return <ModelFormPage page={page} />
 }

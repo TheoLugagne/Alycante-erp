@@ -1,10 +1,10 @@
-import { ModelDetailPage } from '@/core/ModelDetailPage'
+import { ModelFormPage } from '@/core/ModelFormPage'
 import type { AddonPageProps } from '@/core/types'
 
 export const pageDefinition = {
-    id: 'core.users.detail',
-    name: 'User Details',
-    description: 'User Details',
+    id: 'core.users.form',
+    name: 'User Form',
+    description: 'User Form',
     model: 'core.users',
     path: '/core/users/:id',
     fields: ['name', 'email', 'is_active', 'is_superuser'],
@@ -12,5 +12,5 @@ export const pageDefinition = {
 } as const
 
 export default function UserForm({ page }: AddonPageProps) {
-    return <ModelDetailPage page={page} />
+    return <ModelFormPage page={page} />
 }

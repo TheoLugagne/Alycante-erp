@@ -22,7 +22,12 @@ export function AppShell({ menus, children }: AppShellProps) {
         <MenuShell menus={menus} showMenu={!isHome} />
       </header>
       <main className={isHome ? 'app-shell__main app-shell__main--home' : 'app-shell__main'}>
-        <ModuleProvider name={activeModule?.name ?? null}>{children}</ModuleProvider>
+        <ModuleProvider
+          id={activeModule?.entry_id ?? null}
+          name={activeModule?.name ?? null}
+        >
+          {children}
+        </ModuleProvider>
       </main>
     </div>
   )

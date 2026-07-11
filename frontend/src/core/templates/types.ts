@@ -9,7 +9,7 @@ import type {
 export type { ActionDefinition, ActionPlacement, ActionType, ActionVisibility } from '../types'
 
 export interface ViewPageLayoutProps {
-  moduleTitle?: string | null
+  moduleTitle: string
   title: string
   subtitle?: string
   backLink?: { to: string; label?: string }

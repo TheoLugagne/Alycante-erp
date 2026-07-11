@@ -2,6 +2,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { fetchMenus } from '@/core/api'
 import { AppShell } from '@/core/AppShell'
+import { ModelProvider } from '@/core/ModelContext'
 import { PagePathsProvider } from '@/core/PagePathsContext'
 import { discoverPages, type DiscoveredPage } from '@/core/discoverPages'
 import { discoverStyles } from '@/core/discoverStyles'
@@ -64,7 +65,12 @@ export default function App() {
                 path={page.path}
                 element={
                   <Suspense fallback={<p className="page-status">Loading page…</p>}>
-                    <Component page={page} />
+                    <ModelProvider
+                      id={page.model ?? page.page_id}
+                      name={page.name ?? page.page_id}
+                    >
+                      <Component page={page} />
+                    </ModelProvider>
                   </Suspense>
                 }
               />

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useModuleName } from '@/core/ModuleContext'
+import { useModule } from '@/core/ModuleContext'
 import {
   canInstall,
   canUninstall,
@@ -42,7 +42,7 @@ function StateBadge({ state }: { state: ModuleCatalogEntry['state'] }) {
 }
 
 export default function ModulesList({ page }: AddonPageProps) {
-  const moduleName = useModuleName()
+  const { name: moduleName } = useModule()
   const modelName = page.name ?? page.page_id
   const [catalog, setCatalog] = useState<ModuleCatalogEntry[]>([])
   const [initialLoading, setInitialLoading] = useState(true)

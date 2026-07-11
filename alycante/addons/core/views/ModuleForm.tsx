@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { useModuleName } from '@/core/ModuleContext'
+import { useModule } from '@/core/ModuleContext'
 import {
   canInstall,
   canUninstall,
@@ -20,9 +20,9 @@ import {
 import type { AddonPageProps } from '@/core/types'
 
 export const pageDefinition = {
-  id: 'core.module.detail',
-  name: 'Module Details',
-  description: 'Module Details',
+  id: 'core.module.form',
+  name: 'Module Form',
+  description: 'Module Form',
   path: '/core/modules/:slug',
   fields: ['name', 'slug', 'version', 'installed_version', 'state', 'depends', 'discoverable', 'is_enabled'],
   type: 'form',
@@ -55,7 +55,7 @@ function prefetchedEntry(
 }
 
 export default function ModuleForm({ page }: AddonPageProps) {
-  const moduleName = useModuleName()
+  const { name: moduleName } = useModule()
   const { slug } = useParams<{ slug: string }>()
   const location = useLocation()
   const navigationState = location.state as { record?: ModuleCatalogEntry } | null

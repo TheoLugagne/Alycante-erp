@@ -240,7 +240,7 @@ interface ModelFormSaveButtonProps {
 }
 
 export function ModelFormSaveButton({
-  className = 'action-bar__btn action-bar__btn--primary',
+  className = 'form-actions__btn form-actions__btn--primary',
 }: ModelFormSaveButtonProps) {
   const { saving, save } = useModelFormContext()
 
@@ -270,23 +270,14 @@ function ModelFormPageContent({
 }: ModelFormPageProps) {
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
-  const isCreate = isCreateFormPage(page.path, id)
   const { saving, save, error, loading } = useModelFormContext()
 
   const listPath = listPathForFormPage(page.path)
   const detailPath = detailPathForFormPage(page.path)
 
   const handleCancel = useCallback(() => {
-    if (isCreate) {
-      navigate(listPath)
-      return
-    }
-    if (id) {
-      navigate(detailUrlForRecord(detailPath, id))
-      return
-    }
     navigate(listPath)
-  }, [detailPath, id, isCreate, listPath, navigate])
+  }, [listPath, navigate])
 
   const handleSave = useCallback(async () => {
     const saved = await save()
