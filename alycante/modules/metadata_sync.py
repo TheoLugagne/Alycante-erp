@@ -335,8 +335,33 @@ def sync_metadata(env: Environment, addon_names: list[str]) -> None:
         _syncing_metadata = False
 
 
+def purge_addon_metadata(env: Environment, slug: str) -> None:
+    """Remove synced pages, menus, models, and fields for an uninstalled addon."""
+    CorePage = env["core.page"]
+    CoreMenuEntry = env["core.menu.entry"]
+    CoreModel = env["core.model"]
+    CoreField = env["core.field"]
+
+    for page_record in CorePage.search([("addon", "=", slug)]):
+        page_record.unlink()
+
+    for menu_record in CoreMenuEntry.search([("addon", "=", slug)]):
+        menu_record.unlink()
+
+    module_id = _module_id_by_slug(env, slug)
+    if module_id is None:
+        return
+
+    for model_record in CoreModel.search([("module_id", "=", module_id)]):
+        fields = CoreField.search([("model_id", "=", model_record.id)])
+        if fields:
+            fields.unlink()
+        model_record.unlink()
+
+
 __all__ = [
     "is_syncing_metadata",
+    "purge_addon_metadata",
     "sync_metadata",
     "sync_models_and_fields",
     "sync_pages_and_menus",

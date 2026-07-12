@@ -436,6 +436,10 @@ def uninstall_module(env: Environment, slug: str) -> None:
     env.clear_cache()
 
     _set_module_state(env, slug, STATE_UNINSTALLED, installed_version=None)
+
+    from alycante.modules.metadata_sync import purge_addon_metadata
+
+    purge_addon_metadata(env, slug)
     remaining = [name for name in get_installed_addon_names(env) if name != slug]
     _rebuild_view_registries(env, discover_addons(remaining))
 

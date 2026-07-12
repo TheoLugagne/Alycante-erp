@@ -144,7 +144,16 @@ export default function ModuleForm({ page }: AddonPageProps) {
         const freshCatalog = await fetchModuleCatalog()
         setEntry(updated)
         setCatalog(freshCatalog)
+        setActionError(null)
       } catch (err) {
+        try {
+          const freshCatalog = await fetchModuleCatalog()
+          setCatalog(freshCatalog)
+          const refreshedEntry = freshCatalog.find((item) => item.slug === entry.slug) ?? null
+          setEntry(refreshedEntry)
+        } catch {
+          // keep the existing entry when refresh also fails
+        }
         setActionError(err instanceof Error ? err.message : 'Action failed.')
       } finally {
         setPendingAction(null)

@@ -977,6 +977,8 @@ def merge_db_pages(env: Environment) -> None:
             continue
 
         page = _page_definition_from_db_row(row, model_names=model_names)
+        if page.model is not None and page.model not in env.registry:
+            continue
         _apply_filtered_page_fields(env, page)
         page_registry.register(page)
         registry_page_ids.add(page_id)

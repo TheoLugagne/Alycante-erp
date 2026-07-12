@@ -119,7 +119,14 @@ export default function ModulesList({ page }: AddonPageProps) {
         await perform(entry.slug)
         const freshCatalog = await fetchModuleCatalog()
         setCatalog(freshCatalog)
+        setActionError(null)
       } catch (err) {
+        try {
+          const freshCatalog = await fetchModuleCatalog()
+          setCatalog(freshCatalog)
+        } catch {
+          // keep the existing catalog when refresh also fails
+        }
         setActionError(err instanceof Error ? err.message : 'Action failed.')
       } finally {
         setPendingAction(null)
