@@ -13,6 +13,11 @@ export interface ModuleCatalogEntry {
   discoverable: boolean
 }
 
+export interface ModuleActionResponse {
+  entry: ModuleCatalogEntry
+  catalog: ModuleCatalogEntry[]
+}
+
 interface ErrorResponse {
   error?: string
 }
@@ -56,16 +61,16 @@ export async function fetchModuleBySlug(slug: string): Promise<ModuleCatalogEntr
   return catalog.find((entry) => entry.slug === slug) ?? null
 }
 
-export function installModule(slug: string): Promise<ModuleCatalogEntry> {
-  return postJson<ModuleCatalogEntry>(`/api/modules/${slug}/install/`)
+export function installModule(slug: string): Promise<ModuleActionResponse> {
+  return postJson<ModuleActionResponse>(`/api/modules/${slug}/install/`)
 }
 
-export function uninstallModule(slug: string): Promise<ModuleCatalogEntry> {
-  return postJson<ModuleCatalogEntry>(`/api/modules/${slug}/uninstall/`)
+export function uninstallModule(slug: string): Promise<ModuleActionResponse> {
+  return postJson<ModuleActionResponse>(`/api/modules/${slug}/uninstall/`)
 }
 
-export function upgradeModule(slug: string): Promise<ModuleCatalogEntry> {
-  return postJson<ModuleCatalogEntry>(`/api/modules/${slug}/upgrade/`)
+export function upgradeModule(slug: string): Promise<ModuleActionResponse> {
+  return postJson<ModuleActionResponse>(`/api/modules/${slug}/upgrade/`)
 }
 
 export function formatModuleVersion(entry: ModuleCatalogEntry): string {

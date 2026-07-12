@@ -9,8 +9,10 @@ from alycante.http.menu import MenuDefinition, menu_registry
 from alycante.http.pages import (
     MODEL_PAGE_TYPES,
     PageDefinition,
+    load_addon_into_view_registries,
     load_view_registries,
     page_registry,
+    unregister_addon_from_view_registries,
     view_menu_registry,
 )
 from alycante.http.registry import RouteDefinition, route_registry
@@ -96,6 +98,48 @@ def _register_model_page_route(
             methods=methods,
         )
     )
+
+
+def _bind_routes_for_addon(addon_name: str) -> None:
+    route_registry.unregister_module(addon_name)
+    for page in page_registry.items():
+        if page.addon != addon_name or not page.model or page.type not in MODEL_PAGE_TYPES:
+            continue
+        if page.type == "list":
+            _register_model_page_route(page, methods=_LIST_METHODS)
+        else:
+            _register_model_page_route(page, methods=_DETAIL_METHODS)
+
+
+def _bind_menus_for_addon(addon_name: str, *, env: Environment | None = None) -> None:
+    menu_registry.unregister_module(addon_name)
+    for entry in view_menu_registry.items():
+        if entry.addon != addon_name:
+            continue
+        route_name = None
+        page_id = None
+        frontend_path = None
+        api_route = None
+        if entry.page is not None:
+            page = page_registry.get(entry.page)
+            page_id = page.page_id
+            frontend_path = _resolve_frontend_path(page, env=env)
+            api_route = page.api_route
+            route_name = _route_name_for_page(page)
+
+        menu_registry.register(
+            MenuDefinition(
+                entry_id=entry.entry_id,
+                name=entry.name,
+                module=entry.addon,
+                parent_id=entry.parent_id,
+                route_name=route_name,
+                page_id=page_id,
+                frontend_path=frontend_path,
+                api_route=api_route,
+                sequence=entry.sequence,
+            )
+        )
 
 
 def _bind_crud_routes() -> None:
@@ -200,4 +244,41 @@ def rebind_pages_and_menus(
     bind_pages_and_menus(addon_names, env=env, overlay_db=True)
 
 
-__all__ = ["bind_pages_and_menus", "rebind_pages_and_menus"]
+def _refresh_django_urls() -> None:
+    try:
+        from api.urls import refresh_urlpatterns
+    except ImportError:
+        return
+    refresh_urlpatterns()
+
+
+def refresh_addon_pages_and_menus(
+    addon_name: str,
+    *,
+    env: Environment | None = None,
+) -> None:
+    """Incrementally (re)register routes and menus for one addon."""
+    unregister_addon_from_view_registries(addon_name)
+    route_registry.unregister_module(addon_name)
+    menu_registry.unregister_module(addon_name)
+
+    load_addon_into_view_registries(addon_name, env=env, overlay_db=True)
+    _bind_routes_for_addon(addon_name)
+    _bind_menus_for_addon(addon_name, env=env)
+    _refresh_django_urls()
+
+
+def unregister_addon_views(addon_name: str) -> None:
+    """Incrementally remove routes and menus for one addon."""
+    unregister_addon_from_view_registries(addon_name)
+    route_registry.unregister_module(addon_name)
+    menu_registry.unregister_module(addon_name)
+    _refresh_django_urls()
+
+
+__all__ = [
+    "bind_pages_and_menus",
+    "rebind_pages_and_menus",
+    "refresh_addon_pages_and_menus",
+    "unregister_addon_views",
+]

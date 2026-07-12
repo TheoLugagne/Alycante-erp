@@ -156,6 +156,12 @@ class PageRegistry:
         self._pages.clear()
         self._by_id.clear()
 
+    def unregister_addon(self, addon: str) -> None:
+        self._pages = [page for page in self._pages if page.addon != addon]
+        self._by_id = {
+            page_id: page for page_id, page in self._by_id.items() if page.addon != addon
+        }
+
     def as_dicts(self) -> list[dict[str, Any]]:
         return [page.as_dict() for page in self.items()]
 
@@ -191,6 +197,21 @@ class PageExtensionRegistry:
         self._by_parent.clear()
         self._by_id.clear()
 
+    def unregister_addon(self, addon: str) -> None:
+        removed_ids = {
+            page_id for page_id, extension in self._by_id.items() if extension.addon == addon
+        }
+        if not removed_ids:
+            return
+        for page_id in removed_ids:
+            del self._by_id[page_id]
+        for parent_id, extensions in list(self._by_parent.items()):
+            filtered = [extension for extension in extensions if extension.addon != addon]
+            if filtered:
+                self._by_parent[parent_id] = filtered
+            else:
+                del self._by_parent[parent_id]
+
 
 class ViewMenuRegistry:
     def __init__(self) -> None:
@@ -217,6 +238,14 @@ class ViewMenuRegistry:
     def clear(self) -> None:
         self._entries.clear()
         self._by_id.clear()
+
+    def unregister_addon(self, addon: str) -> None:
+        self._entries = [entry for entry in self._entries if entry.addon != addon]
+        self._by_id = {
+            entry_id: entry
+            for entry_id, entry in self._by_id.items()
+            if entry.addon != addon
+        }
 
 
 page_registry = PageRegistry()
@@ -984,6 +1013,101 @@ def merge_db_pages(env: Environment) -> None:
         registry_page_ids.add(page_id)
 
 
+def unregister_addon_from_view_registries(addon_name: str) -> None:
+    """Remove one addon's pages, extensions, and view menus from in-memory registries."""
+    page_registry.unregister_addon(addon_name)
+    page_extension_registry.unregister_addon(addon_name)
+    view_menu_registry.unregister_addon(addon_name)
+
+
+def load_addon_into_view_registries(
+    addon_name: str,
+    *,
+    env: Environment | None = None,
+    overlay_db: bool = False,
+) -> None:
+    """Load and register pages and menus for a single addon without clearing others."""
+    manifest = _read_manifest(addon_name)
+
+    pages_ref = manifest.get("pages", [])
+    if pages_ref is None:
+        pages_ref = []
+    if not isinstance(pages_ref, list):
+        raise AlycanteError(f"Addon {addon_name!r} manifest 'pages' must be a list.")
+
+    addon_pages = _load_pages_from_manifest(addon_name, pages_ref)
+    pages_by_id: dict[str, PageDefinition] = {
+        page.page_id: page for page in page_registry.items()
+    }
+    for page in addon_pages:
+        if page.page_id in pages_by_id:
+            raise AlycanteError(
+                f"Duplicate page id {page.page_id!r} "
+                f"(addon {page.addon!r} conflicts with {pages_by_id[page.page_id].addon!r})."
+            )
+        pages_by_id[page.page_id] = page
+
+    base_pages: dict[str, PageDefinition] = {}
+    extension_pages: list[PageDefinition] = []
+    for page in addon_pages:
+        if page.is_extension:
+            extension_pages.append(page)
+        else:
+            base_pages[page.page_id] = page
+
+    for extension in extension_pages:
+        _resolve_root_page_id(extension.page_id, pages_by_id)
+
+    extension_pages.sort(key=lambda item: _extension_sort_key(item, pages_by_id))
+
+    for extension in extension_pages:
+        _resolve_page_inheritance(extension, pages_by_id)
+
+    extensions_by_root: dict[str, list[PageDefinition]] = {}
+    for extension in extension_pages:
+        root_id = _resolve_root_page_id(extension.page_id, pages_by_id)
+        extensions_by_root.setdefault(root_id, []).append(extension)
+
+    for root_id, extensions in extensions_by_root.items():
+        root = pages_by_id[root_id]
+        if root_id not in base_pages:
+            continue
+        _merge_extension_metadata(root, extensions, pages_by_id=pages_by_id)
+        for extension in sorted(
+            extensions,
+            key=lambda item: _extension_sort_key(item, pages_by_id),
+        ):
+            page_extension_registry.register(
+                PageExtensionDefinition(
+                    page_id=extension.page_id,
+                    addon=extension.addon,
+                    inherit=root_id,
+                    component=extension.component,
+                    sequence=extension.sequence,
+                    depth=_extension_depth(extension, pages_by_id),
+                )
+            )
+
+    _attach_extensions_to_pages(base_pages, extension_pages, pages_by_id)
+
+    for page in base_pages.values():
+        if env is not None:
+            _apply_filtered_page_fields(env, page)
+        page_registry.register(page)
+
+    menus_by_id = {entry.entry_id: entry for entry in view_menu_registry.items()}
+    for menu in load_menus_from_manifest(addon_name, manifest.get("menus")):
+        if menu.entry_id in menus_by_id:
+            raise AlycanteError(
+                f"Duplicate menu id {menu.entry_id!r} "
+                f"(addon {menu.addon!r} conflicts with {menus_by_id[menu.entry_id].addon!r})."
+            )
+        view_menu_registry.register(menu)
+
+    if env is not None and overlay_db:
+        merge_db_pages(env)
+
+
 def load_view_registries(
     addon_names: list[str],
     *,
@@ -1097,10 +1221,12 @@ __all__ = [
     "ViewMenuRegistry",
     "api_prefix_from_model",
     "api_route_for_page",
+    "load_addon_into_view_registries",
     "load_menus_from_manifest",
     "load_view_registries",
     "merge_db_pages",
     "page_extension_registry",
     "page_registry",
+    "unregister_addon_from_view_registries",
     "view_menu_registry",
 ]

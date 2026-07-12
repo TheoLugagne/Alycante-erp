@@ -40,6 +40,14 @@ class MenuRegistry:
         self._entries.clear()
         self._by_id.clear()
 
+    def unregister_module(self, module: str) -> None:
+        self._entries = [entry for entry in self._entries if entry.module != module]
+        self._by_id = {
+            entry_id: entry
+            for entry_id, entry in self._by_id.items()
+            if entry.module != module
+        }
+
     def _resolve_api_route(self, entry: MenuDefinition) -> str | None:
         if entry.api_route is not None:
             return entry.api_route

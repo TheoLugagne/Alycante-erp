@@ -11,6 +11,7 @@ import {
   formatModuleVersion,
   installBlockReason,
   installModule,
+  type ModuleActionResponse,
   type ModuleCatalogEntry,
   uninstallBlockReason,
   uninstallModule,
@@ -130,7 +131,7 @@ export default function ModuleForm({ page }: AddonPageProps) {
   const runModuleAction = useCallback(
     async (
       action: ModuleAction,
-      perform: (slug: string) => Promise<ModuleCatalogEntry>,
+      perform: (slug: string) => Promise<ModuleActionResponse>,
     ) => {
       if (!entry) {
         return
@@ -140,10 +141,9 @@ export default function ModuleForm({ page }: AddonPageProps) {
       setPendingAction(action)
 
       try {
-        const updated = await perform(entry.slug)
-        const freshCatalog = await fetchModuleCatalog()
-        setEntry(updated)
-        setCatalog(freshCatalog)
+        const result = await perform(entry.slug)
+        setEntry(result.entry)
+        setCatalog(result.catalog)
         setActionError(null)
       } catch (err) {
         try {

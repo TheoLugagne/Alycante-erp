@@ -76,6 +76,36 @@ def _is_addon_code_loaded(env: Environment, slug: str) -> bool:
     return any(name.startswith(prefix) for name, _ in env.registry.items())
 
 
+def _apply_installed_addon_views(env: Environment, slug: str) -> None:
+    from alycante.modules.registry import _django_configured
+
+    if _django_configured():
+        from alycante.http.binding import refresh_addon_pages_and_menus
+
+        refresh_addon_pages_and_menus(slug, env=env)
+    else:
+        from alycante.http.pages import load_addon_into_view_registries
+
+        load_addon_into_view_registries(slug, env=env, overlay_db=True)
+
+    from alycante.modules.metadata_sync import sync_metadata
+
+    sync_metadata(env, [slug])
+
+
+def _remove_installed_addon_views(slug: str) -> None:
+    from alycante.modules.registry import _django_configured
+
+    if _django_configured():
+        from alycante.http.binding import unregister_addon_views
+
+        unregister_addon_views(slug)
+    else:
+        from alycante.http.pages import unregister_addon_from_view_registries
+
+        unregister_addon_from_view_registries(slug)
+
+
 def _rebuild_view_registries(env: Environment, addon_names: list[str]) -> None:
     from alycante.modules.registry import _django_configured
 
@@ -207,7 +237,14 @@ def get_installed_addon_names(env: Environment) -> list[str]:
     installations = env["core.module.installation"].search(
         [("state", "=", STATE_INSTALLED)]
     )
-    slugs = [_module_slug_from_installation(env, inst) for inst in installations]
+    if not installations:
+        slugs = [CORE_SLUG]
+        return discover_addons(slugs)
+
+    rows = installations.read(["module_id"])
+    module_ids = [row["module_id"] for row in rows]
+    module_rows = env["core.module"].browse(module_ids).read(["slug"])
+    slugs = [row["slug"] for row in module_rows]
     if CORE_SLUG not in slugs:
         slugs.append(CORE_SLUG)
     return discover_addons(slugs)
@@ -260,7 +297,7 @@ def install_module(env: Environment, slug: str) -> None:
     if isinstance(version, str):
         extra["installed_version"] = version
     _set_module_state(env, slug, STATE_INSTALLED, **extra)
-    _rebuild_view_registries(env, get_installed_addon_names(env))
+    _apply_installed_addon_views(env, slug)
 
 
 def upgrade_module(env: Environment, slug: str) -> None:
@@ -296,7 +333,7 @@ def upgrade_module(env: Environment, slug: str) -> None:
         extra["installed_version"] = version
     _set_module_state(env, slug, STATE_INSTALLED, **extra)
     env.clear_cache()
-    _rebuild_view_registries(env, get_installed_addon_names(env))
+    _apply_installed_addon_views(env, slug)
 
 
 def _backfill_installed_version(
@@ -337,10 +374,27 @@ def _backfill_installed_version(
     return version
 
 
-def list_module_catalog(env: Environment) -> list[dict[str, Any]]:
+def list_module_catalog(
+    env: Environment,
+    *,
+    sync_available: bool = True,
+) -> list[dict[str, Any]]:
     """Return all ``core.module`` rows with installation state and manifest metadata."""
-    sync_available_modules(env)
+    if sync_available:
+        sync_available_modules(env)
     discoverable = set(_discoverable_addon_names())
+    manifest_cache: dict[str, dict[str, Any]] = {}
+
+    def manifest_for(slug: str) -> dict[str, Any]:
+        cached = manifest_cache.get(slug)
+        if cached is not None:
+            return cached
+        if slug in discoverable:
+            cached = _read_manifest(slug)
+        else:
+            cached = {}
+        manifest_cache[slug] = cached
+        return cached
 
     installations_by_module_id: dict[int, dict[str, Any]] = {}
     for installation in env["core.module.installation"].search([]):
@@ -358,18 +412,26 @@ def list_module_catalog(env: Environment) -> list[dict[str, Any]]:
             state = STATE_INSTALLED
 
         is_discoverable = slug in discoverable
-        installed_version = _backfill_installed_version(
-            env,
-            slug,
-            module,
-            installation,
-            discoverable=is_discoverable,
-        )
+        installed_version = installation.get("installed_version")
+        if (
+            not installed_version
+            and state == STATE_INSTALLED
+            and is_discoverable
+            and sync_available
+        ):
+            installed_version = _backfill_installed_version(
+                env,
+                slug,
+                module,
+                installation,
+                discoverable=is_discoverable,
+            )
+        elif not installed_version and state == STATE_INSTALLED and is_discoverable:
+            installed_version = _manifest_version(slug)
 
         depends: list[str] = []
         if is_discoverable:
-            manifest = _read_manifest(slug)
-            raw_depends = manifest.get("depends", [])
+            raw_depends = manifest_for(slug).get("depends", [])
             if isinstance(raw_depends, list):
                 depends = [dep for dep in raw_depends if isinstance(dep, str)]
 
@@ -391,6 +453,15 @@ def list_module_catalog(env: Environment) -> list[dict[str, Any]]:
         )
 
     return catalog
+
+
+def module_action_catalog(env: Environment, slug: str) -> dict[str, Any]:
+    """Return the updated module entry and full catalog after an install action."""
+    catalog = list_module_catalog(env, sync_available=False)
+    entry = next((item for item in catalog if item["slug"] == slug), None)
+    if entry is None:
+        raise AlycanteError(f"Module {slug!r} is not registered in core.module.")
+    return {"entry": entry, "catalog": catalog}
 
 
 def _installed_dependents(env: Environment, slug: str) -> list[str]:
@@ -440,8 +511,7 @@ def uninstall_module(env: Environment, slug: str) -> None:
     from alycante.modules.metadata_sync import purge_addon_metadata
 
     purge_addon_metadata(env, slug)
-    remaining = [name for name in get_installed_addon_names(env) if name != slug]
-    _rebuild_view_registries(env, discover_addons(remaining))
+    _remove_installed_addon_views(slug)
 
 
 __all__ = [
@@ -451,6 +521,7 @@ __all__ = [
     "get_startup_addon_names",
     "install_module",
     "list_module_catalog",
+    "module_action_catalog",
     "sync_available_modules",
     "uninstall_module",
     "upgrade_module",

@@ -198,62 +198,35 @@ class ModuleListView(PublicAPIView):
 
 class ModuleInstallView(PublicAPIView):
     def post(self, request: Request, slug: str) -> Response:
-        from alycante.modules.installation import (
-            STATE_INSTALLED,
-            install_module,
-            list_module_catalog,
-        )
+        from alycante.modules.installation import install_module, module_action_catalog
 
         env = get_env()
         try:
             install_module(env, slug)
+            return Response(module_action_catalog(env, slug), status=status.HTTP_200_OK)
         except AlycanteError as exc:
             return orm_error_response(exc)
-
-        for entry in list_module_catalog(env):
-            if entry["slug"] == slug:
-                return Response(entry, status=status.HTTP_200_OK)
-
-        return Response({"slug": slug, "state": STATE_INSTALLED})
 
 
 class ModuleUninstallView(PublicAPIView):
     def post(self, request: Request, slug: str) -> Response:
-        from alycante.modules.installation import (
-            STATE_UNINSTALLED,
-            list_module_catalog,
-            uninstall_module,
-        )
+        from alycante.modules.installation import module_action_catalog, uninstall_module
 
         env = get_env()
         try:
             uninstall_module(env, slug)
+            return Response(module_action_catalog(env, slug), status=status.HTTP_200_OK)
         except AlycanteError as exc:
             return orm_error_response(exc)
-
-        for entry in list_module_catalog(env):
-            if entry["slug"] == slug:
-                return Response(entry, status=status.HTTP_200_OK)
-
-        return Response({"slug": slug, "state": STATE_UNINSTALLED})
 
 
 class ModuleUpgradeView(PublicAPIView):
     def post(self, request: Request, slug: str) -> Response:
-        from alycante.modules.installation import (
-            STATE_INSTALLED,
-            list_module_catalog,
-            upgrade_module,
-        )
+        from alycante.modules.installation import module_action_catalog, upgrade_module
 
         env = get_env()
         try:
             upgrade_module(env, slug)
+            return Response(module_action_catalog(env, slug), status=status.HTTP_200_OK)
         except AlycanteError as exc:
             return orm_error_response(exc)
-
-        for entry in list_module_catalog(env):
-            if entry["slug"] == slug:
-                return Response(entry, status=status.HTTP_200_OK)
-
-        return Response({"slug": slug, "state": STATE_INSTALLED})

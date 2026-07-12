@@ -352,7 +352,21 @@ def purge_addon_metadata(env: Environment, slug: str) -> None:
     if module_id is None:
         return
 
-    for model_record in CoreModel.search([("module_id", "=", module_id)]):
+    model_records = CoreModel.search([("module_id", "=", module_id)])
+    if not model_records:
+        return
+
+    model_ids = [model_record.id for model_record in model_records]
+
+    referencing_fields = CoreField.search([("related_model_id", "in", model_ids)])
+    if referencing_fields:
+        referencing_fields.write({"related_model_id": None})
+
+    referencing_pages = CorePage.search([("model_id", "in", model_ids)])
+    if referencing_pages:
+        referencing_pages.write({"model_id": None})
+
+    for model_record in model_records:
         fields = CoreField.search([("model_id", "=", model_record.id)])
         if fields:
             fields.unlink()
