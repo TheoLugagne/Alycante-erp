@@ -134,6 +134,7 @@ class Field:
         store: bool = True,
         rules: Sequence[Rule] | None = None,
         *,
+        unique: bool = False,
         inherited: bool = False,
         inherited_from: str | None = None,
         delegate_via: str | None = None,
@@ -145,12 +146,15 @@ class Field:
         self.default = default
         self.index = index
         self.store = store
+        self.unique = unique
         self.rules: list[Rule] = list(rules or [])
         self.inherited = inherited
         self.inherited_from = inherited_from
         self.delegate_via = delegate_via
         if required:
             self.rules.insert(0, RequiredRule())
+        if unique and not any(isinstance(rule, UniqueRule) for rule in self.rules):
+            self.rules.append(UniqueRule())
 
     def __set_name__(self, owner: type, name: str) -> None:
         self.name = name
@@ -193,6 +197,7 @@ class Field:
             "default": self.default,
             "index": self.index,
             "store": self.store,
+            "unique": self.unique,
             "rules": list(self.rules),
             "inherited": self.inherited,
             "inherited_from": self.inherited_from,

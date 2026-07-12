@@ -1,3 +1,5 @@
+import { dedupedFetchJson } from './dedupedFetch'
+
 export const CORE_MODULE_SLUG = 'core'
 
 export type ModuleState = 'installed' | 'uninstalled'
@@ -37,19 +39,11 @@ async function parseErrorResponse(response: Response): Promise<string> {
 }
 
 async function fetchJson<T>(url: string): Promise<T> {
-  const response = await fetch(url, { cache: 'no-store' })
-  if (!response.ok) {
-    throw new Error(await parseErrorResponse(response))
-  }
-  return response.json() as Promise<T>
+  return dedupedFetchJson<T>(url, { cache: 'no-store' }, parseErrorResponse)
 }
 
 async function postJson<T>(url: string): Promise<T> {
-  const response = await fetch(url, { method: 'POST' })
-  if (!response.ok) {
-    throw new Error(await parseErrorResponse(response))
-  }
-  return response.json() as Promise<T>
+  return dedupedFetchJson<T>(url, { method: 'POST' }, parseErrorResponse)
 }
 
 export function fetchModuleCatalog(): Promise<ModuleCatalogEntry[]> {

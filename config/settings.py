@@ -30,6 +30,7 @@ ALLOWED_HOSTS = _env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")
 
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
+    "django.contrib.sessions",
     "rest_framework",
     "corsheaders",
     "api.apps.ApiConfig",
@@ -39,6 +40,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
     "alycante.http.middleware.AlycanteTransactionMiddleware",
 ]
 
@@ -78,6 +80,11 @@ CORS_ALLOWED_ORIGINS = _env_list(
     "http://localhost:5173,http://127.0.0.1:5173",
 )
 CORS_ALLOW_CREDENTIALS = True
+
+SESSION_ENGINE = "django.contrib.sessions.backends.signed_cookies"
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_SECURE = _env_bool("SESSION_COOKIE_SECURE", False)
 
 # Alycante custom ORM (not Django ORM)
 ALYCANTE_ADDONS_PATH = os.getenv("ALYCANTE_ADDONS_PATH", "alycante/addons")

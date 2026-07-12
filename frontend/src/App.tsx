@@ -1,6 +1,8 @@
 import { Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { fetchMenus } from '@/core/api'
+import { AuthProvider } from '@/core/AuthContext'
+import { AuthGate } from '@/core/AuthGate'
 import { AppShell } from '@/core/AppShell'
 import { ModelProvider } from '@/core/ModelContext'
 import { PagePathsProvider } from '@/core/PagePathsContext'
@@ -56,30 +58,34 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <PagePathsProvider pages={pages.map(({ page }) => page)}>
-        <AppShell menus={menus}>
-          <Routes>
-            {pages.map(({ page, Component }) => (
-              <Route
-                key={page.page_id}
-                path={page.path}
-                element={
-                  <Suspense fallback={<p className="page-status">Loading page…</p>}>
-                    <ModelProvider
-                      id={page.model ?? page.page_id}
-                      name={page.name ?? page.page_id}
-                    >
-                      <Component page={page} />
-                    </ModelProvider>
-                  </Suspense>
-                }
-              />
-            ))}
-            <Route path="/" element={<HomePage menus={menus} />} />
-            <Route path="*" element={<p className="page-status">Page not found.</p>} />
-          </Routes>
-        </AppShell>
-      </PagePathsProvider>
+      <AuthProvider>
+        <AuthGate>
+          <PagePathsProvider pages={pages.map(({ page }) => page)}>
+            <AppShell menus={menus}>
+              <Routes>
+                {pages.map(({ page, Component }) => (
+                  <Route
+                    key={page.page_id}
+                    path={page.path}
+                    element={
+                      <Suspense fallback={<p className="page-status">Loading page…</p>}>
+                        <ModelProvider
+                          id={page.model ?? page.page_id}
+                          name={page.name ?? page.page_id}
+                        >
+                          <Component page={page} />
+                        </ModelProvider>
+                      </Suspense>
+                    }
+                  />
+                ))}
+                <Route path="/" element={<HomePage menus={menus} />} />
+                <Route path="*" element={<p className="page-status">Page not found.</p>} />
+              </Routes>
+            </AppShell>
+          </PagePathsProvider>
+        </AuthGate>
+      </AuthProvider>
     </BrowserRouter>
   )
 }

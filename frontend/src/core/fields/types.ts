@@ -16,6 +16,7 @@ export interface FieldMeta {
   store: boolean
   related_model: string | null
   selection: SelectionOption[] | null
+  password?: boolean
 }
 
 export interface RelationalRef {

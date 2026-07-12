@@ -98,6 +98,10 @@ def _prepare_values(recordset: Recordset, vals: dict[str, Any]) -> dict[str, Any
         if field.readonly:
             continue
         converted = field.convert(value)
+        if getattr(field, "password", False) and (
+            converted is None or converted == ""
+        ):
+            continue
         field.validate(converted, record=recordset if recordset._ids else None)
         prepared[name] = field.convert_to_column(converted)
     return prepared

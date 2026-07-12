@@ -1,14 +1,11 @@
+import { dedupedFetchJson } from './dedupedFetch'
 import type { FieldMeta } from './fields/types'
 import type { MenuNode, PageDefinition, StyleDefinition } from './types'
 
 const modelFieldsCache = new Map<string, FieldMeta[]>()
 
 async function fetchJson<T>(url: string): Promise<T> {
-  const response = await fetch(url)
-  if (!response.ok) {
-    throw new Error(`Request failed: ${response.status} ${response.statusText}`)
-  }
-  return response.json() as Promise<T>
+  return dedupedFetchJson<T>(url)
 }
 
 export function fetchMenus(): Promise<MenuNode[]> {
@@ -37,3 +34,5 @@ export async function fetchModelFields(modelName: string): Promise<FieldMeta[]> 
   modelFieldsCache.set(modelName, fields)
   return fields
 }
+
+export { dedupedFetchJson }

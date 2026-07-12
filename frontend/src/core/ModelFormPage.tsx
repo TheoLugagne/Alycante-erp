@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { apiRouteForRecord } from './api'
+import { apiRouteForRecord, dedupedFetchJson } from './api'
 import { FieldCell, fieldLabel, useModelFields } from './fields'
 import type { FieldMeta } from './fields/types'
 import {
@@ -108,11 +108,9 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
     setLoading(true)
     setError(null)
     try {
-      const response = await fetch(apiRouteForRecord(page.api_route, recordId))
-      if (!response.ok) {
-        throw new Error(`${response.status} ${response.statusText}`)
-      }
-      const data = (await response.json()) as ModelRecord
+      const data = await dedupedFetchJson<ModelRecord>(
+        apiRouteForRecord(page.api_route, recordId),
+      )
       setSourceRecord(data)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load record.')

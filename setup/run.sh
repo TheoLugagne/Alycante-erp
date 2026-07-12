@@ -64,6 +64,7 @@ echo ""
 cd "$ROOT"
 # shellcheck disable=SC1091
 source "$VENV/bin/activate"
+run_django_migrate
 python manage.py runserver &
 BACKEND_PID=$!
 

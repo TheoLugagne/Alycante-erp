@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { dedupedFetchJson } from './api'
 import { ListViewTemplate } from './templates'
 import type { ModelRecord, PageDefinition } from './types'
 
@@ -43,11 +44,7 @@ export function ModelListPage({ page }: ModelListPageProps) {
       }
 
       try {
-        const response = await fetch(apiRoute)
-        if (!response.ok) {
-          throw new Error(`${response.status} ${response.statusText}`)
-        }
-        const data = (await response.json()) as RecordRow[]
+        const data = await dedupedFetchJson<RecordRow[]>(apiRoute)
         setRows(data)
         setError(null)
       } catch (err) {

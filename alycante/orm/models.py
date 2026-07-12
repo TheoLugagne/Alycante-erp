@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 from typing import Any, ClassVar, Iterable, Iterator, Sequence
 
 from alycante.exceptions import AlycanteError, MissingError
@@ -408,6 +409,11 @@ class Recordset:
         return commands.unlink(self)
 
     def __getattr__(self, name: str) -> Any:
+        attr = getattr(self._model, name, None)
+        if attr is not None and not isinstance(attr, (classmethod, staticmethod)):
+            func = inspect.unwrap(attr)
+            if inspect.isfunction(func):
+                return lambda *args, _func=func, **kwargs: _func(self, *args, **kwargs)
         if name.startswith("_"):
             raise AttributeError(name)
         field = self._model._fields.get(name)

@@ -71,18 +71,19 @@ def introspect_model_fields(model_cls: type[Model]) -> list[dict[str, Any]]:
     for name, field in model_cls._fields.items():
         if name == "id":
             continue
-        fields.append(
-            {
-                "name": name,
-                "type": field._type,
-                "string": field.string,
-                "required": field.required,
-                "readonly": field.readonly,
-                "store": field.store,
-                "related_model": _related_model_name(field),
-                "selection": _selection_payload(field),
-            }
-        )
+        payload: dict[str, Any] = {
+            "name": name,
+            "type": field._type,
+            "string": field.string,
+            "required": field.required,
+            "readonly": field.readonly,
+            "store": field.store,
+            "related_model": _related_model_name(field),
+            "selection": _selection_payload(field),
+        }
+        if getattr(field, "password", False):
+            payload["password"] = True
+        fields.append(payload)
     return fields
 
 

@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from alycante.exceptions import AlycanteError, MissingError, ValidationError
+from alycante.http.auth import get_request_uid
 from alycante.http.env import get_env
 from alycante.http.metadata import get_model_class, introspect_model_fields
 
@@ -27,6 +28,66 @@ def orm_error_response(exc: Exception) -> Response:
 class PublicAPIView(APIView):
     authentication_classes: list = []
     permission_classes: list = []
+
+
+class AuthenticatedAPIView(PublicAPIView):
+    """Require a valid session for an active ``core.users`` record."""
+
+    def dispatch(self, request, *args, **kwargs):
+        auth_error = self._authentication_error(request)
+        if auth_error is not None:
+            request = self.initialize_request(request, *args, **kwargs)
+            self.request = request
+            self.headers = self.default_response_headers
+            return self.finalize_response(request, auth_error, *args, **kwargs)
+        return super().dispatch(request, *args, **kwargs)
+
+    def _authentication_error(self, request: Request) -> Response | None:
+        uid = get_request_uid(request)
+        if uid is None:
+            return Response(
+                {"error": "Authentication required."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        env = get_env()
+        user = env["core.users"].browse(uid).exists()
+        if not user:
+            return Response(
+                {"error": "Authentication required."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        rows = user.read(["is_active"])
+        if not rows or rows[0].get("is_active") is not True:
+            return Response(
+                {"error": "Authentication required."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+        return None
+
+
+class SuperuserAPIView(AuthenticatedAPIView):
+    """Require an authenticated superuser session."""
+
+    def _authentication_error(self, request: Request) -> Response | None:
+        auth_error = super()._authentication_error(request)
+        if auth_error is not None:
+            return auth_error
+
+        uid = get_request_uid(request)
+        assert uid is not None
+        env = get_env()
+        user = env["core.users"].browse(uid).exists()
+        assert user is not None
+
+        rows = user.read(["is_superuser"])
+        if not rows or rows[0].get("is_superuser") is not True:
+            return Response(
+                {"error": "Superuser access required."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return None
 
 
 class HealthView(PublicAPIView):

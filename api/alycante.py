@@ -17,8 +17,8 @@ def is_bootstrapping() -> bool:
     return _bootstrapping
 
 
-def get_env() -> Environment:
-    """Return the shared Alycante ORM environment (bootstrapped once)."""
+def get_base_env() -> Environment:
+    """Return the shared bootstrapped ORM environment (uid defaults to 1)."""
     global _env, _bootstrapping
     if _env is not None:
         return _env
@@ -33,6 +33,18 @@ def get_env() -> Environment:
         return _env
     finally:
         _bootstrapping = False
+
+
+def get_env() -> Environment:
+    """Return the ORM environment scoped to the current request session user."""
+    from alycante.http.auth import env_for_uid, get_request_uid
+    from alycante.http.request_context import get_current_request
+
+    base = get_base_env()
+    request = get_current_request()
+    if request is None:
+        return base
+    return env_for_uid(base, get_request_uid(request))
 
 
 def reset_env() -> None:

@@ -17,9 +17,12 @@ manifest = {
         "views/FieldsList.tsx",
         "views/Parameters.tsx",
         "views/ParametersGeneral.tsx",
+        "views/Login.tsx",
+        "views/Register.tsx",
+        "views/Profile.tsx",
     ],
     "menus": "views/menus.yaml",
-    "styles": ["styles/modules.css", "styles/parameters.css"],
+    "styles": ["styles/modules.css", "styles/parameters.css", "styles/auth.css"],
     "data": [
         "data/users.yaml",
     ],
