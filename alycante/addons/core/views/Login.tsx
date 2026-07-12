@@ -52,7 +52,6 @@ export default function Login({ page }: AddonPageProps) {
             <input
               id="login-email"
               className="field-input field-input--char"
-              type="email"
               autoComplete="email"
               required
               value={email}
