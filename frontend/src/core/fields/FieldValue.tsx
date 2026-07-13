@@ -12,13 +12,16 @@ export interface FieldValueProps {
 
 export function FieldValue({ field, value, mode, widget, onChange }: FieldValueProps) {
   const Component = resolveFieldComponent(field, widget)
+  const isReadonlyInEdit = mode === 'edit' && field.readonly
+  const effectiveMode = isReadonlyInEdit ? 'detail' : mode
+
   return (
     <Component
       field={field}
       value={value}
-      mode={mode}
+      mode={effectiveMode}
       widget={widget}
-      onChange={onChange}
+      onChange={isReadonlyInEdit ? undefined : onChange}
     />
   )
 }

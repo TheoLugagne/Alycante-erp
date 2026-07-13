@@ -14,6 +14,7 @@ export interface FieldMeta {
   required: boolean
   readonly: boolean
   store: boolean
+  compute?: string | null
   related_model: string | null
   selection: SelectionOption[] | null
   password?: boolean

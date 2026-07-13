@@ -4,21 +4,26 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
-  type FormEvent,
+  type SubmitEvent,
   type ReactNode,
 } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { apiRouteForRecord, dedupedFetchJson } from './api'
+import { apiRouteForRecord, dedupedFetchJson, fetchModelOnchange } from './api'
 import { FieldCell, fieldLabel, useModelFields } from './fields'
 import type { FieldMeta } from './fields/types'
 import {
+  applyFormUpdates,
   detailPathForFormPage,
   isCreateFormPage,
   listApiRouteForPage,
   listPathForFormPage,
+  parseFieldErrorMessage,
   pickFormValues,
+  serializeOnchangePayload,
   serializeRecordPayload,
+  validateFormRecord,
 } from './formValues'
 import { detailUrlForRecord } from './PagePathsContext'
 import { FormViewTemplate } from './templates'
@@ -31,13 +36,25 @@ function editableFieldNames(
   return fieldNames.filter((fieldName) => !fieldsByName.get(fieldName)?.readonly)
 }
 
+const ONCHANGE_DEBOUNCE_MS = 300
+
+function parseRecordId(recordId: string | undefined): number | undefined {
+  if (!recordId || recordId === 'new') {
+    return undefined
+  }
+  const parsed = Number.parseInt(recordId, 10)
+  return Number.isNaN(parsed) ? undefined : parsed
+}
+
 interface ModelFormContextValue {
   page: PageDefinition
   values: ModelRecord
   fieldsByName: Map<string, FieldMeta>
   loading: boolean
   saving: boolean
+  loadError: string | null
   error: string | null
+  fieldErrors: Record<string, string>
   setFieldValue: (name: string, value: unknown) => void
   save: () => Promise<ModelRecord | null>
 }
@@ -78,7 +95,16 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
   const [values, setValues] = useState<ModelRecord>({})
   const [loading, setLoading] = useState(!isCreate)
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [formError, setFormError] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const valuesRef = useRef<ModelRecord>({})
+  const onchangeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const onchangeSeqRef = useRef(0)
+
+  useEffect(() => {
+    valuesRef.current = values
+  }, [values])
 
   useEffect(() => {
     if (sourceRecord) {
@@ -86,34 +112,43 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
     }
   }, [sourceRecord, columns])
 
+  useEffect(() => {
+    return () => {
+      if (onchangeTimeoutRef.current) {
+        clearTimeout(onchangeTimeoutRef.current)
+      }
+      onchangeSeqRef.current += 1
+    }
+  }, [])
+
   const fetchRecord = useCallback(async () => {
     if (isCreate) {
       setSourceRecord({})
       setLoading(false)
-      setError(null)
+      setLoadError(null)
       return
     }
 
     if (!recordId) {
-      setError('Missing record id.')
+      setLoadError('Missing record id.')
       setLoading(false)
       return
     }
     if (!page.api_route) {
-      setError('No API route configured for this page.')
+      setLoadError('No API route configured for this page.')
       setLoading(false)
       return
     }
 
     setLoading(true)
-    setError(null)
+    setLoadError(null)
     try {
       const data = await dedupedFetchJson<ModelRecord>(
         apiRouteForRecord(page.api_route, recordId),
       )
       setSourceRecord(data)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load record.')
+      setLoadError(err instanceof Error ? err.message : 'Failed to load record.')
     } finally {
       setLoading(false)
     }
@@ -123,23 +158,105 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
     void fetchRecord()
   }, [fetchRecord])
 
-  const setFieldValue = useCallback((name: string, value: unknown) => {
-    setValues((current) => ({ ...current, [name]: value }))
-  }, [])
+  const runOnchange = useCallback(
+    async (fieldName: string) => {
+      if (!page.model || fieldsLoading) {
+        return
+      }
+
+      const seq = ++onchangeSeqRef.current
+
+      try {
+        const patch = await fetchModelOnchange(page.model, {
+          field: fieldName,
+          values: serializeOnchangePayload(valuesRef.current, columns, fieldsByName),
+          recordId: isCreate ? undefined : parseRecordId(recordId),
+        })
+
+        if (seq !== onchangeSeqRef.current) {
+          return
+        }
+
+        const result = applyFormUpdates(valuesRef.current, patch, fieldsByName)
+        if (result.error) {
+          setFieldErrors({ [result.error.fieldName]: result.error.message })
+          setFormError('Fix the highlighted fields.')
+          return
+        }
+
+        valuesRef.current = result.values
+        setValues(result.values)
+        setFormError(null)
+      } catch (err) {
+        if (seq !== onchangeSeqRef.current) {
+          return
+        }
+
+        const message = err instanceof Error ? err.message : 'Onchange failed.'
+        const parsed = parseFieldErrorMessage(message, fieldsByName)
+        if (parsed.fieldName) {
+          setFieldErrors({ [parsed.fieldName]: parsed.message })
+          setFormError('Fix the highlighted fields.')
+        } else {
+          setFormError(message)
+        }
+      }
+    },
+    [columns, fieldsByName, fieldsLoading, isCreate, page.model, recordId],
+  )
+
+  const setFieldValue = useCallback(
+    (name: string, value: unknown) => {
+      const nextValues = { ...valuesRef.current, [name]: value }
+      valuesRef.current = nextValues
+      setValues(nextValues)
+      setFieldErrors((current) => {
+        if (!current[name]) {
+          return current
+        }
+        const next = { ...current }
+        delete next[name]
+        return next
+      })
+
+      if (!page.model || fieldsByName.get(name)?.readonly) {
+        return
+      }
+
+      if (onchangeTimeoutRef.current) {
+        clearTimeout(onchangeTimeoutRef.current)
+      }
+      onchangeTimeoutRef.current = setTimeout(() => {
+        onchangeTimeoutRef.current = null
+        void runOnchange(name)
+      }, ONCHANGE_DEBOUNCE_MS)
+    },
+    [fieldsByName, page.model, runOnchange],
+  )
 
   const save = useCallback(async (): Promise<ModelRecord | null> => {
     if (isCreate) {
       if (!listApiRoute) {
-        setError('No list API route configured for create.')
+        setFormError('No list API route configured for create.')
         return null
       }
     } else if (!recordId || !page.api_route) {
-      setError('No API route configured for this page.')
+      setFormError('No API route configured for this page.')
+      return null
+    }
+
+    const validationErrors = validateFormRecord(values, editableColumns, fieldsByName, {
+      isCreate,
+    })
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors)
+      setFormError('Fix the highlighted fields.')
       return null
     }
 
     setSaving(true)
-    setError(null)
+    setFormError(null)
+    setFieldErrors({})
 
     const payload = serializeRecordPayload(values, editableColumns, fieldsByName)
 
@@ -157,14 +274,24 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
 
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null
-        throw new Error(body?.error ?? `${response.status} ${response.statusText}`)
+        const message = body?.error ?? `${response.status} ${response.statusText}`
+        const parsed = parseFieldErrorMessage(message, fieldsByName)
+        if (parsed.fieldName) {
+          setFieldErrors({ [parsed.fieldName]: parsed.message })
+          setFormError('Fix the highlighted fields.')
+        } else {
+          setFormError(message)
+        }
+        return null
       }
 
       const saved = (await response.json()) as ModelRecord
       setSourceRecord(saved)
+      setFormError(null)
+      setFieldErrors({})
       return saved
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save record.')
+      setFormError(err instanceof Error ? err.message : 'Failed to save record.')
       return null
     } finally {
       setSaving(false)
@@ -180,7 +307,7 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
   ])
 
   const pageLoading = loading || fieldsLoading
-  const pageError = error ?? fieldsError
+  const pageLoadError = loadError ?? fieldsError
 
   return useMemo(
     () => ({
@@ -189,11 +316,24 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
       fieldsByName,
       loading: pageLoading,
       saving,
-      error: pageError,
+      loadError: pageLoadError,
+      error: formError,
+      fieldErrors,
       setFieldValue,
       save,
     }),
-    [page, values, fieldsByName, pageLoading, saving, pageError, setFieldValue, save],
+    [
+      page,
+      values,
+      fieldsByName,
+      pageLoading,
+      saving,
+      pageLoadError,
+      formError,
+      fieldErrors,
+      setFieldValue,
+      save,
+    ],
   )
 }
 
@@ -202,7 +342,7 @@ export interface ModelFormFieldsProps {
 }
 
 export function ModelFormFields({ names }: ModelFormFieldsProps) {
-  const { page, values, fieldsByName, setFieldValue } = useModelFormContext()
+  const { page, values, fieldsByName, setFieldValue, fieldErrors } = useModelFormContext()
   const configuredFields = page.fields ?? []
   const columns = names
     ? [...names]
@@ -212,23 +352,52 @@ export function ModelFormFields({ names }: ModelFormFieldsProps) {
 
   return (
     <>
-      {columns.map((fieldName) => (
-        <div key={fieldName} className="model-form__row">
-          <label className="model-form__label" htmlFor={`field-${fieldName}`}>
-            {fieldLabel(fieldName, fieldsByName)}
-          </label>
-          <div className="model-form__control" id={`field-${fieldName}`}>
-            <FieldCell
-              fieldName={fieldName}
-              value={values[fieldName]}
-              mode="edit"
-              fieldsByName={fieldsByName}
-              fieldSpecs={page.field_specs}
-              onChange={(nextValue) => setFieldValue(fieldName, nextValue)}
-            />
+      {columns.map((fieldName) => {
+        const field = fieldsByName.get(fieldName)
+        const fieldError = fieldErrors[fieldName]
+        const errorId = `field-${fieldName}-error`
+        const showRequiredMarker = field?.required && !field.readonly
+
+        const rowClassName = [
+          'model-form__row',
+          field?.readonly && 'model-form__row--readonly',
+        ]
+          .filter(Boolean)
+          .join(' ')
+
+        return (
+          <div key={fieldName} className={rowClassName}>
+            <label className="model-form__label" htmlFor={`field-${fieldName}`}>
+              {fieldLabel(fieldName, fieldsByName)}
+              {showRequiredMarker && (
+                <span className="model-form__required" aria-hidden="true">
+                  {' *'}
+                </span>
+              )}
+            </label>
+            <div
+              className="model-form__control"
+              id={`field-${fieldName}`}
+              aria-invalid={fieldError ? true : undefined}
+              aria-describedby={fieldError ? errorId : undefined}
+            >
+              <FieldCell
+                fieldName={fieldName}
+                value={values[fieldName]}
+                mode="edit"
+                fieldsByName={fieldsByName}
+                fieldSpecs={page.field_specs}
+                onChange={(nextValue) => setFieldValue(fieldName, nextValue)}
+              />
+              {fieldError && (
+                <p className="model-form__error" id={errorId} role="alert">
+                  {fieldError}
+                </p>
+              )}
+            </div>
           </div>
-        </div>
-      ))}
+        )
+      })}
     </>
   )
 }
@@ -320,7 +489,7 @@ function ModelFormShell({
   const form = useModelForm(page)
 
   const handleSubmit = useCallback(
-    async (event: FormEvent<HTMLFormElement>) => {
+    async (event: SubmitEvent) => {
       event.preventDefault()
       const saved = await form.save()
       if (!saved) {
@@ -337,8 +506,8 @@ function ModelFormShell({
     return <p className="page-status">Loading…</p>
   }
 
-  if (form.error) {
-    return <p className="page-status page-status--error">{form.error}</p>
+  if (form.loadError) {
+    return <p className="page-status page-status--error">{form.loadError}</p>
   }
 
   return (
@@ -375,8 +544,8 @@ export function ModelFormPage({
     return <p className="page-status">Loading…</p>
   }
 
-  if (form.error) {
-    return <p className="page-status page-status--error">{form.error}</p>
+  if (form.loadError) {
+    return <p className="page-status page-status--error">{form.loadError}</p>
   }
 
   return (

@@ -1,6 +1,6 @@
 import { dedupedFetchJson } from './dedupedFetch'
 import type { FieldMeta } from './fields/types'
-import type { MenuNode, PageDefinition, StyleDefinition } from './types'
+import type { MenuNode, ModelRecord, PageDefinition, StyleDefinition } from './types'
 
 const modelFieldsCache = new Map<string, FieldMeta[]>()
 
@@ -33,6 +33,45 @@ export async function fetchModelFields(modelName: string): Promise<FieldMeta[]> 
   const fields = await fetchJson<FieldMeta[]>(`/api/models/${modelName}/fields/`)
   modelFieldsCache.set(modelName, fields)
   return fields
+}
+
+export interface ModelOnchangeRequest {
+  field: string
+  values: ModelRecord
+  recordId?: number
+}
+
+interface ModelOnchangeResponse {
+  values: ModelRecord
+}
+
+async function parseApiError(response: Response): Promise<string> {
+  const body = (await response.json().catch(() => null)) as { error?: string } | null
+  return body?.error ?? `${response.status} ${response.statusText}`
+}
+
+export async function fetchModelOnchange(
+  modelName: string,
+  request: ModelOnchangeRequest,
+): Promise<ModelRecord> {
+  const body: ModelRecord = {
+    field: request.field,
+    values: request.values,
+  }
+  if (request.recordId != null) {
+    body.record_id = request.recordId
+  }
+
+  const data = await dedupedFetchJson<ModelOnchangeResponse>(
+    `/api/models/${modelName}/onchange/`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    },
+    parseApiError,
+  )
+  return data.values ?? {}
 }
 
 export { dedupedFetchJson }

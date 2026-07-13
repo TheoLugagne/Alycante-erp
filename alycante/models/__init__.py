@@ -1,3 +1,4 @@
+from alycante.decorators import depends, onchange
 from alycante.orm import (
     Model,
     ModelRegistry,
@@ -10,6 +11,8 @@ __all__ = [
     "Model",
     "ModelRegistry",
     "registry",
+    "depends",
     "fields",
     "MetaModel",
+    "onchange",
 ]

@@ -93,6 +93,8 @@ During `load_addon(slug)`, each model class is classified by `classify_model()`:
 2. **Classical** — merge parent `_fields` and methods onto each child (child overrides win); set `child._inherit_parents`. Resolves in dependency order; circular chains raise `AlycanteError`.
 3. **Delegation** — validate FK fields; inject parent fields as proxies with `inherited`, `inherited_from`, `delegate_via`; set `child._inherits_map` and `child._delegation_parents`.
 4. **Relational fields** — `validate_relational_fields()` in `alycante/orm/fields_relational.py` checks every `One2Many` and `Many2Many` definition (see [Relational fields](#relational-fields)).
+5. **Computed fields** — `validate_computed_fields()` in `alycante/orm/compute.py` validates compute methods, `@depends` paths, and builds the compute graph (see [Computed fields](#computed-fields)).
+6. **Onchange handlers** — `validate_onchange_handlers()` in `alycante/orm/onchange.py` registers `@onchange` metadata.
 
 Before each merge, `restore_model_inheritance_state()` resets the class to its pre-merge snapshot so resolve is idempotent across reloads.
 
@@ -203,6 +205,132 @@ Both x2many types are included in default readable field names when requested in
 
 See [Models guide — Relational fields](../guides/models.md#relational-fields) for declaration examples.
 
+## Computed fields
+
+Implementation: `alycante/orm/compute.py` (validation, dependency paths, recompute, persist) + field declaration in `alycante/orm/fields.py` + hooks in `alycante/orm/commands.py` + columns via `TableManager._is_physical_column()` in `alycante/orm/tables.py`.
+
+`@depends` and `@onchange` decorators live in `alycante/decorators/` and store metadata only; the ORM parses paths and runs compute/onchange logic.
+
+### Field declaration
+
+When `compute="method_name"` is set on a field descriptor:
+
+- `readonly` is forced to `True`
+- `store` defaults to `False` unless `store=True` is passed explicitly
+
+Stored computed fields (`store=True`) get a PostgreSQL column like any other stored scalar field. Non-stored computed fields have no column.
+
+### Dependency path parsing
+
+`parse_depends_path(model, path)` turns each `@depends` string into a `DependsPath`:
+
+| Attribute | Meaning |
+|-----------|---------|
+| `raw` | Original string (e.g. `"partner_id.name"`) |
+| `local_field` | First segment — trigger field on the owner model (e.g. `partner_id`) |
+| `remote_field` | Second segment after one dot, or `None` for flat deps (e.g. `name`) |
+| `comodel` | Resolved model name for dotted paths, or `None` |
+
+Rules:
+
+- **Flat** `"quantity"` — local field on the owner model.
+- **Dotted** `"partner_id.name"` — `partner_id` must be `Many2One`; `name` must exist on the comodel. **Single hop only** — paths with more than one dot (e.g. `a.b.c`) raise `AlycanteError`.
+- Mixed flat and dotted deps on one method are supported.
+
+### Compute graph metadata
+
+`validate_computed_fields(registry)` runs at the end of `resolve_inheritance()` and builds per-model metadata:
+
+| Attribute | Purpose |
+|-----------|---------|
+| `_field_computed_by` | Computed field name → compute method name |
+| `_compute_methods` | Compute method name → unwrapped function |
+| `_compute_depends_paths` | Computed field name → list of parsed `DependsPath` |
+| `_depends_inverse` | **Local trigger field** → set of computed field names |
+
+For `_depends_inverse`, dotted paths register under their `local_field`. For example, `partner_id.name` registers under `partner_id`, so a change to `partner_id` on the owner triggers recomputation.
+
+Cross-model triggers are registered on comodels:
+
+| Attribute | Purpose |
+|-----------|---------|
+| `_remote_compute_triggers` | Comodel field name → list of `RemoteComputeSpec` |
+
+Each `RemoteComputeSpec` holds `(owner_model, owner_fk, computed_field, compute_method)`. When `name` is written on `res.partner`, the ORM looks up `_remote_compute_triggers["name"]`, finds owner rows where `partner_id` matches, and recomputes the stored computed field on those owners.
+
+Cycle detection runs over computed-field dependencies (local segments that are themselves computed) and raises `AlycanteError` on cycles.
+
+### Recordset assignment
+
+`Recordset.__setattr__` routes field assignments from compute methods:
+
+| Context | Assignment target |
+|---------|---------------------|
+| Draft recordset (`draft=True`, onchange) | Cache only |
+| Non-stored computed (`compute` + `store=False`) | Cache only |
+| Stored computed (`compute` + `store=True`) | Cache during compute; `persist_stored_computed()` flushes to SQL after the batch |
+
+Direct assignment to non-computed stored fields outside `write()` raises `AlycanteError`.
+
+### Recompute pipeline
+
+```mermaid
+flowchart TB
+  subgraph triggers [Recompute triggers]
+    READ[read non-stored computed]
+    CW[create/write local deps]
+    REM[comodel write remote dep]
+    ONC[onchange draft]
+  end
+  subgraph engine [alycante.orm.compute]
+    REC[recompute_fields]
+    PERSIST[persist_stored_computed]
+    RAP[recompute_and_persist]
+  end
+  READ --> REC
+  CW --> RAP
+  RAP --> REC --> PERSIST
+  REM --> RAP
+  ONC --> REC
+```
+
+Core functions:
+
+| Function | Role |
+|----------|------|
+| `recompute_fields(recordset, field_names)` | Topological order over compute deps; call compute methods; write results to cache |
+| `persist_stored_computed(recordset, field_names)` | `UPDATE` stored computed columns from cache |
+| `recompute_and_persist(recordset, field_names)` | `recompute_fields` then `persist_stored_computed` for `store=True` fields |
+| `triggered_computed_fields(model, written_field_names)` | Lookup `_depends_inverse` for fields to recompute after a write |
+| `recompute_remote_triggers(recordset, written_field_names)` | On comodel write, find owners via FK and call `recompute_and_persist` |
+| `recompute_onchange_fields(recordset, field_names)` | Cache-only recompute for draft form recordsets |
+
+### When recomputation runs
+
+| Event | Action |
+|-------|--------|
+| `read()` requests non-stored computed | `recompute_fields` only; values merged into read result from cache |
+| `read()` requests stored computed | Value read from SQL column (no recompute in v1) |
+| `create()` / `write()` after stored columns | If any written field ∈ `_depends_inverse` → `recompute_and_persist` for affected records |
+| Comodel `write()` (e.g. `Partner.name`) | `recompute_remote_triggers` → find owners via FK → `recompute_and_persist` |
+| `run_onchange()` after handlers | `recompute_onchange_fields`; stored computed values included in form patch from cache |
+
+Hooks live in `alycante/orm/commands.py`:
+
+- `_recompute_stored_after_write()` — after create/write on the owner model
+- `_recompute_remote_after_comodel_write()` — after write on a model that has `_remote_compute_triggers`
+- Non-stored computed fields are recomputed inside `read()` when requested
+
+Onchange integration is in `alycante/orm/onchange.py`: after `@onchange` handlers run, `recompute_onchange_fields(draft, None)` refreshes all computed fields on the draft recordset.
+
+### Limitations (v1)
+
+- Multi-hop dotted depends (`partner_id.country_id.code`) — single dot only.
+- Search/domain on **non-stored** computed fields — not supported.
+- Stored computed `read()` does not detect stale values; the database column is the source of truth until a dependency write triggers recompute.
+
+See [Models guide — Computed fields](../guides/models.md#computed-fields) for declaration examples.
+
 ## Search domains
 
 Domains are lists of conditions passed to `search()`:
@@ -233,6 +361,7 @@ Handled by `TableManager` in `alycante/orm/tables.py`:
 
 - No automatic column drop or type change on upgrade
 - `One2Many` and `Many2Many` have no column on the owner table (links live on the comodel FK or in association tables)
+- Non-stored computed fields have no column; stored computed fields (`compute` + `store=True`) are included in schema sync like other stored scalars
 
 ### Audit columns
 

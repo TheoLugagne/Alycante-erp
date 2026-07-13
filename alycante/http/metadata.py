@@ -81,6 +81,9 @@ def introspect_model_fields(model_cls: type[Model]) -> list[dict[str, Any]]:
             "related_model": _related_model_name(field),
             "selection": _selection_payload(field),
         }
+        compute = getattr(field, "compute", None)
+        if compute:
+            payload["compute"] = compute
         if getattr(field, "password", False):
             payload["password"] = True
         fields.append(payload)

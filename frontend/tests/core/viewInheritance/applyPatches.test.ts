@@ -5,8 +5,8 @@ import {
   applyPatches,
   createDefaultPatchVisibility,
   resolveExtensionPatches,
-} from './applyPatches'
-import type { PageExtensionModule, ResolvedViewPatch } from './types'
+} from '@/core/viewInheritance/applyPatches'
+import type { PageExtensionModule, ResolvedViewPatch } from '@/core/viewInheritance/types'
 
 function ActionBar() {
   return createElement('div', { className: 'action-bar' }, 'Actions')

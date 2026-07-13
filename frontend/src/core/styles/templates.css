@@ -85,3 +85,38 @@
 .model-form__control {
   min-width: 0;
 }
+
+.model-form__required {
+  color: var(--color-error);
+  font-weight: 700;
+}
+
+.model-form__error {
+  color: var(--color-error);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  margin: 0.25rem 0 0;
+}
+
+.model-form__control[aria-invalid='true'] .field-input {
+  border-color: var(--color-error);
+}
+
+.model-form__control[aria-invalid='true'] .field-input:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-error) 20%, transparent);
+  outline: none;
+}
+
+.model-form__row--readonly {
+  border-left: 3px solid var(--color-border);
+  padding-left: 0.65rem;
+}
+
+.model-form__row--readonly .model-form__label {
+  color: var(--color-text-subtle);
+  font-weight: 500;
+}
+
+.model-form__row--readonly .model-form__control {
+  color: var(--color-text-muted);
+}

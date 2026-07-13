@@ -81,6 +81,7 @@ class Char(Field):
             "default": self.default,
             "index": self.index,
             "store": self.store,
+            "compute": getattr(self, "compute", None),
             "unique": self.unique,
             "rules": list(self.rules),
             "inherited": self.inherited,

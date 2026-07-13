@@ -220,6 +220,62 @@ class ModelFieldsView(PublicAPIView):
         return Response(introspect_model_fields(model_cls))
 
 
+class ModelOnchangeView(PublicAPIView):
+    def post(self, request: Request, model_name: str) -> Response:
+        env = get_env()
+        try:
+            model_cls = get_model_class(env.registry, model_name)
+        except MissingError as exc:
+            return orm_error_response(exc)
+
+        field_name = request.data.get("field")
+        if not isinstance(field_name, str) or not field_name:
+            return Response(
+                {"error": "Request body must include a non-empty 'field' string."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        values_payload = request.data.get("values")
+        if not isinstance(values_payload, dict):
+            return Response(
+                {"error": "Request body must include a 'values' object."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        record_id_payload = request.data.get("record_id")
+        record_id: int | None
+        if record_id_payload is None:
+            record_id = None
+        else:
+            try:
+                record_id = int(record_id_payload)
+            except (TypeError, ValueError):
+                return Response(
+                    {"error": "'record_id' must be an integer when provided."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        if field_name not in model_cls._fields:
+            return Response(
+                {"error": f"Unknown field {field_name!r} on model {model_name!r}."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            from alycante.orm.onchange import run_onchange
+
+            patch = run_onchange(
+                env,
+                model_name,
+                field_name,
+                values_payload,
+                record_id=record_id,
+            )
+            return Response({"values": patch})
+        except (ValidationError, MissingError, AlycanteError) as exc:
+            return orm_error_response(exc)
+
+
 class ModelNameGetView(PublicAPIView):
     def post(self, request: Request, model_name: str) -> Response:
         env = get_env()

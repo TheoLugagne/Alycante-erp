@@ -46,6 +46,7 @@ class Selection(Field):
             "default": self.default,
             "index": self.index,
             "store": self.store,
+            "compute": getattr(self, "compute", None),
             "rules": list(self.rules),
         }
         params.update(overrides)

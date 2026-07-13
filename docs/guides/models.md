@@ -47,7 +47,158 @@ Common options:
 
 - `required=True` — validation on create/write
 - `readonly=True` — skipped on write
-- `store=True` / `store=False` — persisted vs computed-only
+- `store=True` / `store=False` — whether the field has a PostgreSQL column (see [Computed fields](#computed-fields))
+
+## Computed fields
+
+Computed fields derive their value from a model method. Import `@depends` from `alycante.decorators`:
+
+```python
+from alycante.decorators import depends
+from alycante.orm import Model, fields
+```
+
+Declare a field with `compute="method_name"`. The method must be an instance method that accepts only `self` and is decorated with `@depends`:
+
+```python
+class Order(Model):
+    _name = "sale.order"
+
+    quantity = fields.Integer()
+    unit_price = fields.Float()
+    amount = fields.Float(compute="_compute_amount")
+
+    @depends("quantity", "unit_price")
+    def _compute_amount(self):
+        for order in self:
+            order.amount = (order.quantity or 0) * (order.unit_price or 0)
+```
+
+### Readonly and storage
+
+Computed fields are **always readonly**. They cannot appear in `create()` / `write()` payloads and are not editable in forms.
+
+| Declaration | SQL column | When recomputed | Writable |
+|-------------|------------|-----------------|----------|
+| `compute="…"` (default) | No (`store=False`) | Every `read()` that requests the field | No |
+| `compute="…", store=True` | Yes | After create/write when dependencies change; comodel write for dotted deps | No |
+| No `compute` | Per `store` | — | Per `readonly` |
+
+When `compute` is set, `store` defaults to `False` — the value lives only in the ORM cache and is recalculated on read. Pass `store=True` explicitly to persist the value in PostgreSQL. Stored computed fields can be used in `search()` domains because they have a real column.
+
+### `@depends` and dependency paths
+
+`@depends` lists the fields that trigger recomputation. Flat names refer to fields on the same model:
+
+```python
+@depends("quantity", "unit_price")
+```
+
+Dotted paths follow a `Many2One` relation to a field on the comodel (single hop only — one dot):
+
+```python
+@depends("partner_id", "partner_id.name")
+```
+
+| Path form | Example | Triggers when |
+|-----------|---------|---------------|
+| Flat | `"quantity"` | `quantity` changes on this model |
+| Dotted | `"partner_id.name"` | `partner_id` changes **or** `name` is written on the related partner |
+
+Mixed dependencies are allowed: `@depends("quantity", "partner_id", "partner_id.name")`.
+
+Multi-hop paths such as `partner_id.country_id.code` raise `AlycanteError` at resolve time.
+
+### Non-stored computed field
+
+No database column. Values are recomputed when `read()` includes the field:
+
+```python
+class Order(Model):
+    _name = "sale.order"
+
+    quantity = fields.Integer()
+    unit_price = fields.Float()
+    amount = fields.Float(compute="_compute_amount")
+
+    @depends("quantity", "unit_price")
+    def _compute_amount(self):
+        for order in self:
+            order.amount = (order.quantity or 0) * (order.unit_price or 0)
+```
+
+```python
+order.read(["quantity", "unit_price", "amount"])
+# amount is calculated from quantity × unit_price
+```
+
+Search domains on non-stored computed fields are not supported.
+
+### Stored computed field (`store=True`)
+
+The ORM creates a column and keeps it in sync when dependencies change:
+
+```python
+class Order(Model):
+    _name = "sale.order"
+
+    quantity = fields.Integer()
+    unit_price = fields.Float()
+    amount = fields.Float(compute="_compute_amount", store=True)
+
+    @depends("quantity", "unit_price")
+    def _compute_amount(self):
+        for order in self:
+            order.amount = (order.quantity or 0) * (order.unit_price or 0)
+```
+
+After `create()` or `write()` updates `quantity` or `unit_price`, the ORM recomputes `amount` and runs an `UPDATE` on the row. `read()` returns the value from the database column.
+
+### Dotted `@depends` (related field changes)
+
+Use dotted paths when a computed field depends on a value stored on a related record:
+
+```python
+class Order(Model):
+    _name = "sale.order"
+
+    partner_id = fields.Many2One("res.partner")
+    partner_label = fields.Char(compute="_compute_partner_label", store=True)
+
+    @depends("partner_id", "partner_id.name")
+    def _compute_partner_label(self):
+        for order in self:
+            partner = order.partner_id
+            if not partner:
+                order.partner_label = ""
+                continue
+            rows = order.env["res.partner"].browse(partner).read(["name"])
+            order.partner_label = rows[0]["name"] if rows else ""
+```
+
+Recomputation runs when:
+
+- `partner_id` changes on the order (local dependency).
+- `name` is written on a `res.partner` record — the ORM finds owner rows via the foreign key and recomputes their `partner_label`.
+
+### Validation
+
+`validate_computed_fields()` runs at `resolve_inheritance()` (after addons load). Common errors:
+
+| Condition | Error |
+|-----------|-------|
+| `compute` method missing | `AlycanteError` |
+| Method is not a function or has extra parameters | `AlycanteError` |
+| Missing `@depends` | `AlycanteError` |
+| Flat dep names unknown field on model | `AlycanteError` |
+| Dotted dep: first segment not `Many2One` | `AlycanteError` |
+| Dotted dep: remote field missing on comodel | `AlycanteError` |
+| Multi-hop dotted path (`a.b.c`) | `AlycanteError` |
+| Cyclic compute dependencies | `AlycanteError` |
+
+Inside compute methods, assign values with attribute assignment (`order.amount = …`). Assignments update the record cache; stored fields are flushed to SQL by the ORM after the recompute batch.
+
+See [ORM architecture — Computed fields](../architecture/orm.md#computed-fields) for the dependency graph, recompute pipeline, and cross-model triggers.
 
 ## Relational fields
 

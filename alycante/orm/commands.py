@@ -111,11 +111,19 @@ def _stored_field_names(recordset: Recordset) -> list[str]:
     ]
 
 
+def _is_computed_field(field: Any) -> bool:
+    return bool(getattr(field, "compute", None))
+
+
+def _is_non_stored_computed_field(field: Any) -> bool:
+    return _is_computed_field(field) and not field.store
+
+
 def _all_readable_field_names(recordset: Recordset) -> list[str]:
     return [
         name
         for name, field in recordset._model._fields.items()
-        if name != "id" and field.store
+        if name != "id" and (field.store or _is_computed_field(field))
     ]
 
 
@@ -135,7 +143,14 @@ def _resolve_read_field_names(
         and field.store
         and field._type in _NON_COLUMN_FIELD_TYPES
     ]
-    return [*resolved, *x2many]
+    non_stored_computed = [
+        name
+        for name in requested
+        if name not in resolved
+        and (field := model._fields.get(name)) is not None
+        and _is_non_stored_computed_field(field)
+    ]
+    return [*resolved, *x2many, *non_stored_computed]
 
 
 def _invoke_hooks(
@@ -148,6 +163,28 @@ def _invoke_hooks(
     hook = getattr(model, hook_name, None)
     if hook is not None:
         hook(*args, **kwargs)
+
+
+def _recompute_stored_after_write(
+    recordset: Recordset,
+    written_field_names: set[str],
+) -> None:
+    """Recompute and persist stored computed fields triggered by a write."""
+    from alycante.orm.compute import recompute_and_persist, triggered_computed_fields
+
+    triggered = triggered_computed_fields(recordset._model, written_field_names)
+    if triggered:
+        recompute_and_persist(recordset, triggered)
+
+
+def _recompute_remote_after_comodel_write(
+    recordset: Recordset,
+    written_field_names: set[str],
+) -> None:
+    """Recompute owner-model stored computed fields after a comodel write."""
+    from alycante.orm.compute import recompute_remote_triggers
+
+    recompute_remote_triggers(recordset, written_field_names)
 
 
 def _prepare_values(recordset: Recordset, vals: dict[str, Any]) -> dict[str, Any]:
@@ -523,10 +560,16 @@ def create(
                 _cache_vals_with_x2many(vals, x2many_resolved.get(record_id, {})),
             )
 
-    env.cr.commit()
     from alycante.orm.models import Recordset as RecordsetCls
 
     created = RecordsetCls(env, model, created_ids)
+    written_fields: set[str] = set()
+    for vals in vals_list:
+        local_vals, _, _ = _split_values(model, vals)
+        written_fields |= local_vals.keys()
+    _recompute_stored_after_write(created, written_fields)
+
+    env.cr.commit()
     _invoke_hooks(model, "_on_create", created, vals_list)
     return created
 
@@ -898,6 +941,23 @@ def read(
 
     if expand_relational:
         _expand_relational_values(env, model, merged_result, field_names)
+
+    non_stored_computed_field_names = [
+        name
+        for name in field_names
+        if _is_non_stored_computed_field(model._fields[name])
+    ]
+    if non_stored_computed_field_names:
+        from alycante.orm.compute import recompute_fields
+
+        recompute_fields(recordset, non_stored_computed_field_names)
+        model_cache = recordset._cache().get(model._name, {})
+        for row in merged_result:
+            record_id = int(row["id"])
+            record_cache = model_cache.get(record_id, {})
+            for name in non_stored_computed_field_names:
+                row[name] = record_cache.get(name)
+
     return merged_result
 
 
@@ -970,6 +1030,12 @@ def write(recordset: Recordset, vals: dict[str, Any]) -> bool:
             record_id,
             _cache_vals_with_x2many(vals, x2many_resolved.get(record_id, {})),
         )
+
+    written_fields = set(prepared.keys()) if prepared else set()
+    if written_fields:
+        _recompute_stored_after_write(recordset, written_fields)
+        _recompute_remote_after_comodel_write(recordset, written_fields)
+
     env.cr.commit()
 
     _invoke_hooks(model, "_on_write", recordset, vals)

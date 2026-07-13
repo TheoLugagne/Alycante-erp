@@ -131,9 +131,10 @@ class Field:
         readonly: bool = False,
         default: Any | DefaultFactory | None = None,
         index: bool = False,
-        store: bool = True,
+        store: bool | None = None,
         rules: Sequence[Rule] | None = None,
         *,
+        compute: str | None = None,
         unique: bool = False,
         inherited: bool = False,
         inherited_from: str | None = None,
@@ -142,6 +143,13 @@ class Field:
         self.name: str | None = None
         self.string = string
         self.required = required
+        self.compute = compute
+        if compute is not None:
+            readonly = True
+            if store is None:
+                store = False
+        if store is None:
+            store = True
         self.readonly = readonly
         self.default = default
         self.index = index
@@ -197,6 +205,7 @@ class Field:
             "default": self.default,
             "index": self.index,
             "store": self.store,
+            "compute": self.compute,
             "unique": self.unique,
             "rules": list(self.rules),
             "inherited": self.inherited,

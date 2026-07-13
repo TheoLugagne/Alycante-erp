@@ -1,0 +1,312 @@
+import { describe, expect, it } from 'vitest'
+import type { FieldMeta } from '@/core/fields/types'
+import {
+  applyFormUpdates,
+  detailPathForFormPage,
+  isCreateFormPage,
+  listApiRouteForPage,
+  listPathForFormPage,
+  parseFieldErrorMessage,
+  pickFormValues,
+  serializeOnchangePayload,
+  serializeRecordPayload,
+  validateFormRecord,
+} from '@/core/formValues'
+
+function field(
+  name: string,
+  overrides: Partial<FieldMeta> = {},
+): FieldMeta {
+  return {
+    name,
+    type: 'char',
+    string: name,
+    required: false,
+    readonly: false,
+    store: true,
+    related_model: null,
+    selection: null,
+    ...overrides,
+  }
+}
+
+function fieldsMap(entries: [string, Partial<FieldMeta>][]): Map<string, FieldMeta> {
+  return new Map(entries.map(([name, overrides]) => [name, field(name, overrides)]))
+}
+
+describe('validateFormRecord', () => {
+  it('flags empty required fields', () => {
+    const fieldsByName = fieldsMap([['name', { required: true, string: 'Name' }]])
+    const errors = validateFormRecord({ name: '' }, ['name'], fieldsByName)
+
+    expect(errors).toEqual({ name: 'Name is required.' })
+  })
+
+  it('skips readonly required fields', () => {
+    const fieldsByName = fieldsMap([
+      ['code', { required: true, readonly: true, string: 'Code' }],
+    ])
+    const errors = validateFormRecord({ code: '' }, ['code'], fieldsByName)
+
+    expect(errors).toEqual({})
+  })
+
+  it('skips computed readonly required fields', () => {
+    const fieldsByName = fieldsMap([
+      ['amount', { required: true, readonly: true, compute: '_compute_amount', type: 'float' }],
+    ])
+    const errors = validateFormRecord({ amount: null }, ['amount'], fieldsByName)
+
+    expect(errors).toEqual({})
+  })
+
+  it('allows empty password fields on edit', () => {
+    const fieldsByName = fieldsMap([
+      ['password', { required: true, password: true, string: 'Password' }],
+    ])
+    const errors = validateFormRecord({ password: '' }, ['password'], fieldsByName, {
+      isCreate: false,
+    })
+
+    expect(errors).toEqual({})
+  })
+
+  it('requires password fields on create', () => {
+    const fieldsByName = fieldsMap([
+      ['password', { required: true, password: true, string: 'Password' }],
+    ])
+    const errors = validateFormRecord({ password: '' }, ['password'], fieldsByName, {
+      isCreate: true,
+    })
+
+    expect(errors).toEqual({ password: 'Password is required.' })
+  })
+
+  it('validates relational and numeric required fields', () => {
+    const fieldsByName = fieldsMap([
+      ['partner_id', { required: true, type: 'many2one', string: 'Partner' }],
+      ['quantity', { required: true, type: 'integer', string: 'Quantity' }],
+    ])
+    const errors = validateFormRecord(
+      { partner_id: null, quantity: '' },
+      ['partner_id', 'quantity'],
+      fieldsByName,
+    )
+
+    expect(errors).toEqual({
+      partner_id: 'Partner is required.',
+      quantity: 'Quantity is required.',
+    })
+  })
+})
+
+describe('applyFormUpdates', () => {
+  it('merges writable field updates', () => {
+    const fieldsByName = fieldsMap([
+      ['quantity', { type: 'integer' }],
+      ['note', { type: 'text' }],
+    ])
+
+    const result = applyFormUpdates(
+      { quantity: 1, note: 'old' },
+      { quantity: 3, note: 'new' },
+      fieldsByName,
+    )
+
+    expect(result).toEqual({
+      values: { quantity: 3, note: 'new' },
+    })
+  })
+
+  it('rejects readonly non-computed field changes from onchange', () => {
+    const fieldsByName = fieldsMap([['code', { readonly: true }]])
+
+    const result = applyFormUpdates({ code: 'A' }, { code: 'B' }, fieldsByName)
+
+    expect(result).toEqual({
+      error: {
+        fieldName: 'code',
+        message: "Cannot update readonly field 'code' via onchange.",
+      },
+    })
+  })
+
+  it('allows computed readonly field updates from onchange', () => {
+    const fieldsByName = fieldsMap([
+      ['quantity', { type: 'integer' }],
+      ['amount', { readonly: true, compute: '_compute_amount', type: 'float' }],
+    ])
+
+    const result = applyFormUpdates(
+      { quantity: 2, amount: 0 },
+      { amount: 20 },
+      fieldsByName,
+    )
+
+    expect(result).toEqual({
+      values: { quantity: 2, amount: 20 },
+    })
+  })
+
+  it('allows stored computed readonly updates from onchange', () => {
+    const fieldsByName = fieldsMap([
+      ['partner_id', { type: 'many2one' }],
+      ['partner_label', { readonly: true, compute: '_compute_partner_label', store: true }],
+    ])
+
+    const result = applyFormUpdates(
+      { partner_id: 10, partner_label: 'Acme' },
+      { partner_label: 'Acme Corp' },
+      fieldsByName,
+    )
+
+    expect(result).toEqual({
+      values: { partner_id: 10, partner_label: 'Acme Corp' },
+    })
+  })
+
+  it('allows no-op updates on readonly fields', () => {
+    const fieldsByName = fieldsMap([['code', { readonly: true }]])
+
+    const result = applyFormUpdates({ code: 'A' }, { code: 'A' }, fieldsByName)
+
+    expect(result).toEqual({
+      values: { code: 'A' },
+    })
+  })
+})
+
+describe('serializeRecordPayload', () => {
+  it('omits readonly and computed fields from create/write payloads', () => {
+    const fieldsByName = fieldsMap([
+      ['quantity', { type: 'integer' }],
+      ['code', { readonly: true }],
+      ['amount', { readonly: true, compute: '_compute_amount', type: 'float' }],
+      ['partner_label', { readonly: true, compute: '_compute_partner_label', store: true }],
+    ])
+
+    const payload = serializeRecordPayload(
+      {
+        quantity: 2,
+        code: 'AUTO',
+        amount: 20,
+        partner_label: 'Acme',
+      },
+      ['quantity', 'code', 'amount', 'partner_label'],
+      fieldsByName,
+    )
+
+    expect(payload).toEqual({ quantity: 2 })
+  })
+
+  it('serializes relational refs and numeric values', () => {
+    const fieldsByName = fieldsMap([
+      ['partner_id', { type: 'many2one' }],
+      ['quantity', { type: 'integer' }],
+      ['unit_price', { type: 'float' }],
+      ['active', { type: 'boolean' }],
+    ])
+
+    const payload = serializeRecordPayload(
+      {
+        partner_id: { id: 7, display_name: 'Acme' },
+        quantity: '4',
+        unit_price: '12.5',
+        active: true,
+      },
+      ['partner_id', 'quantity', 'unit_price', 'active'],
+      fieldsByName,
+    )
+
+    expect(payload).toEqual({
+      partner_id: 7,
+      quantity: 4,
+      unit_price: 12.5,
+      active: true,
+    })
+  })
+})
+
+describe('serializeOnchangePayload', () => {
+  it('includes computed fields for onchange requests', () => {
+    const fieldsByName = fieldsMap([
+      ['quantity', { type: 'integer' }],
+      ['amount', { readonly: true, compute: '_compute_amount', type: 'float' }],
+    ])
+
+    const payload = serializeOnchangePayload(
+      { quantity: 3, amount: 0 },
+      ['quantity', 'amount'],
+      fieldsByName,
+    )
+
+    expect(payload).toEqual({ quantity: 3, amount: 0 })
+  })
+
+  it('skips x2many fields from onchange payloads', () => {
+    const fieldsByName = fieldsMap([
+      ['name', {}],
+      ['line_ids', { type: 'one2many' }],
+      ['tag_ids', { type: 'many2many' }],
+    ])
+
+    const payload = serializeOnchangePayload(
+      {
+        name: 'Order',
+        line_ids: { ids: [1, 2], count: 2 },
+        tag_ids: { ids: [3], count: 1 },
+      },
+      ['name', 'line_ids', 'tag_ids'],
+      fieldsByName,
+    )
+
+    expect(payload).toEqual({ name: 'Order' })
+  })
+})
+
+describe('parseFieldErrorMessage', () => {
+  it('maps readonly onchange errors to field names', () => {
+    const fieldsByName = fieldsMap([['code', { readonly: true }]])
+
+    expect(
+      parseFieldErrorMessage("Cannot update readonly field 'code' via onchange.", fieldsByName),
+    ).toEqual({
+      fieldName: 'code',
+      message: "Cannot update readonly field 'code' via onchange.",
+    })
+  })
+
+  it('maps required field errors by label', () => {
+    const fieldsByName = fieldsMap([['name', { required: true, string: 'Display Name' }]])
+
+    expect(parseFieldErrorMessage('Display Name is required.', fieldsByName)).toEqual({
+      fieldName: 'name',
+      message: 'Display Name is required.',
+    })
+  })
+})
+
+describe('form page helpers', () => {
+  it('derives list and detail paths from form routes', () => {
+    expect(listPathForFormPage('/orders/new')).toBe('/orders')
+    expect(listPathForFormPage('/orders/:id/edit')).toBe('/orders')
+    expect(detailPathForFormPage('/orders/new')).toBe('/orders/:id')
+    expect(isCreateFormPage('/orders/new', undefined)).toBe(true)
+    expect(isCreateFormPage('/orders/42/edit', '42')).toBe(false)
+  })
+
+  it('resolves list API routes from page metadata', () => {
+    expect(listApiRouteForPage('/api/orders/<id>/', undefined)).toBe('/api/orders/')
+    expect(listApiRouteForPage(undefined, 'orders')).toBe('/api/orders/')
+    expect(listApiRouteForPage(undefined, undefined)).toBeNull()
+  })
+
+  it('picks configured form values from a record', () => {
+    expect(
+      pickFormValues({ id: 1, name: 'Acme', amount: 12 }, ['name', 'amount']),
+    ).toEqual({
+      name: 'Acme',
+      amount: 12,
+    })
+  })
+})

@@ -181,9 +181,13 @@ class ModelRegistry:
         self._resolve_classical_models()
         self._resolve_delegation_models()
 
+        from alycante.orm.compute import validate_computed_fields
         from alycante.orm.fields_relational import validate_relational_fields
+        from alycante.orm.onchange import validate_onchange_handlers
 
         validate_relational_fields(self)
+        validate_computed_fields(self)
+        validate_onchange_handlers(self)
 
     def get(self, name: str) -> type[Model]:
         try:
@@ -319,22 +323,26 @@ class MetaModel(type):
 class Recordset:
     """Immutable container ``(env, model, ids)`` exposing CRUD and field access."""
 
-    __slots__ = ("env", "_model", "_ids")
+    __slots__ = ("env", "_model", "_ids", "_draft")
 
     def __init__(
         self,
         env: Any,
         model: type[Model],
         ids: Iterable[int] | int | None = None,
+        *,
+        draft: bool = False,
     ) -> None:
-        self.env = env
-        self._model = model
+        object.__setattr__(self, "env", env)
+        object.__setattr__(self, "_model", model)
+        object.__setattr__(self, "_draft", draft)
         if ids is None:
-            self._ids: tuple[int, ...] = ()
+            ids_tuple: tuple[int, ...] = ()
         elif isinstance(ids, int):
-            self._ids = (ids,)
+            ids_tuple = (ids,)
         else:
-            self._ids = tuple(int(record_id) for record_id in ids)
+            ids_tuple = tuple(int(record_id) for record_id in ids)
+        object.__setattr__(self, "_ids", ids_tuple)
 
     @property
     def id(self) -> int:
@@ -353,12 +361,22 @@ class Recordset:
 
     def __iter__(self) -> Iterator[Recordset]:
         for record_id in self._ids:
-            yield Recordset(self.env, self._model, (record_id,))
+            yield Recordset(self.env, self._model, (record_id,), draft=self._draft)
 
     def __getitem__(self, index: int | slice) -> Recordset:
         if isinstance(index, slice):
-            return Recordset(self.env, self._model, self._ids[index])
-        return Recordset(self.env, self._model, (self._ids[index],))
+            return Recordset(
+                self.env,
+                self._model,
+                self._ids[index],
+                draft=self._draft,
+            )
+        return Recordset(
+            self.env,
+            self._model,
+            (self._ids[index],),
+            draft=self._draft,
+        )
 
     def __repr__(self) -> str:
         return f"{self._model.__name__}({list(self._ids)})"
@@ -376,6 +394,37 @@ class Recordset:
         if isinstance(ids, int):
             return Recordset(self.env, self._model, (ids,))
         return Recordset(self.env, self._model, ids)
+
+    def _field_writes_to_cache_only(self, field: Field) -> bool:
+        """Return whether field assignment should update the cache only."""
+        if self._draft:
+            return True
+        if getattr(field, "compute", None):
+            return True
+        return not field.store
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        if name in self.__slots__:
+            object.__setattr__(self, name, value)
+            return
+
+        field = self._model._fields.get(name)
+        if field is None:
+            raise AttributeError(
+                f"{self._model.__name__!r} object has no attribute {name!r}"
+            )
+        if name == "id":
+            raise AlycanteError("The id field cannot be assigned.")
+
+        self.ensure_one()
+        converted = field.convert(value)
+        if self._field_writes_to_cache_only(field):
+            self._cache_set(self._ids[0], name, converted)
+            return
+
+        raise AlycanteError(
+            f"Direct assignment to stored field {name!r} is not allowed; use write()."
+        )
 
     def exists(self) -> Recordset:
         return commands.exists(self)

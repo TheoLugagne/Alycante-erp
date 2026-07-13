@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type SubmitEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '@/core/AuthContext'
 import type { AddonPageProps } from '@/core/types'
@@ -36,7 +36,7 @@ export default function Profile({ page }: AddonPageProps) {
     return <Navigate to="/login" replace />
   }
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: SubmitEvent) => {
     event.preventDefault()
     setSubmitting(true)
     setError(null)
