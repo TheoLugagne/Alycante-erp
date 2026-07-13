@@ -92,6 +92,7 @@ During `load_addon(slug)`, each model class is classified by `classify_model()`:
 1. **Extensions** — validate each target exists; sort by `(sequence, addon, class name)`; merge fields and methods onto the base class; store `base._extension_classes`.
 2. **Classical** — merge parent `_fields` and methods onto each child (child overrides win); set `child._inherit_parents`. Resolves in dependency order; circular chains raise `AlycanteError`.
 3. **Delegation** — validate FK fields; inject parent fields as proxies with `inherited`, `inherited_from`, `delegate_via`; set `child._inherits_map` and `child._delegation_parents`.
+4. **Relational fields** — `validate_relational_fields()` in `alycante/orm/fields_relational.py` checks every `One2Many` and `Many2Many` definition (see [Relational fields](#relational-fields)).
 
 Before each merge, `restore_model_inheritance_state()` resets the class to its pre-merge snapshot so resolve is idempotent across reloads.
 
@@ -125,6 +126,83 @@ Delegation models split values in `_split_values()` (`commands.py`):
 
 See [Models guide — Model inheritance](../guides/models.md#model-inheritance) for declaration examples.
 
+## Relational fields
+
+Implementation: `alycante/orm/fields_relational.py` (field classes, `RelationTableSpec`, validation) + CRUD in `alycante/orm/commands.py` + schema in `alycante/orm/tables.py`.
+
+### Storage model
+
+```mermaid
+flowchart LR
+    subgraph parent [ParentModel_table]
+        o2m["One2Many child_ids\n(no SQL column)"]
+    end
+    subgraph child [ChildModel_table]
+        m2o["Many2One parent_id\nINTEGER FK column"]
+    end
+    subgraph rel [association_table]
+        m2m["Many2Many tags\njunction rows"]
+    end
+    o2m -->|"reads via inverse FK"| m2o
+    m2m --> parent
+    m2m --> child
+```
+
+| Type | Owner table column | Where data lives |
+|------|-------------------|------------------|
+| `Many2One` | `INTEGER REFERENCES …` | FK column on the owning model |
+| `One2Many` | none (virtual) | Comodel rows where `inverse` FK = parent id |
+| `Many2Many` | none (virtual) | Rows in `{owner_table}_{field}_rel` |
+
+`Many2One` owns the FK and has no `inverse` parameter. `One2Many` never auto-creates a FK — `inverse` must name an existing comodel `Many2One` that points back to the owner model. Validation errors are raised at `resolve_inheritance()`.
+
+### Many2Many association tables
+
+`relation_table_spec(field, owner_model)` returns the effective table and column names (explicit or auto-generated). `TableManager.init_relation_table()` creates:
+
+- `{column1} INTEGER NOT NULL REFERENCES "{owner_table}"(id) ON DELETE CASCADE`
+- `{column2} INTEGER NOT NULL REFERENCES "{comodel_table}"(id) ON DELETE CASCADE`
+- `UNIQUE (column1, column2)` plus indexes on both columns
+
+`init_registry()` and `sync_registry()` create model tables first, then association tables. `drop_addon()` drops relation tables registered via specs and any `{slug}_%_rel` tables found in `pg_tables`.
+
+### Read expansion
+
+After loading parent rows, `_load_x2many_values()` batch-fetches links:
+
+- **One2Many** — `SELECT id, "{inverse}" FROM "{comodel_table}" WHERE "{inverse}" IN %s`, grouped by FK value
+- **Many2Many** — `SELECT "{column1}", "{column2}" FROM "{relation_table}" WHERE "{column1}" IN %s`
+
+`_expand_relational_values()` formats results:
+
+- `many2one` / `one2one` → `{id, display_name}`
+- `one2many` / `many2many` → `{ids, count}` (when `expand_relational=True`; otherwise a plain list of ids)
+
+Both x2many types are included in default readable field names when requested in `read()`.
+
+### Write support
+
+`_split_values()` separates x2many fields from column values. After the main row insert/update, `_apply_x2many_writes()` processes link commands:
+
+| Input | Behavior |
+|-------|----------|
+| `[1, 2, 3]` or `Command.set([1, 2, 3])` | Replace links |
+| `Command.link([4, 5])` | Add links |
+| `Command.clear()` | Remove all links |
+| `Command.unlink([2])` | Remove specific links |
+
+- **One2Many** — `UPDATE` comodel FK: set `inverse` for linked ids, `NULL` for unlinked ids
+- **Many2Many** — `INSERT` / `DELETE` rows in the association table
+
+`Command` is defined in `alycante/orm/commands.py`. Nested create/update/delete commands on x2many fields are not supported in v1.
+
+### Unlink cleanup
+
+- **Many2Many** — junction rows removed by PostgreSQL `CASCADE` on association-table FKs; no extra application logic
+- **One2Many** — child FK behavior follows the comodel `Many2One` `ondelete` (`cascade`, `restrict`, `set null`)
+
+See [Models guide — Relational fields](../guides/models.md#relational-fields) for declaration examples.
+
 ## Search domains
 
 Domains are lists of conditions passed to `search()`:
@@ -147,14 +225,14 @@ Handled by `TableManager` in `alycante/orm/tables.py`:
 
 | Function | When | Behavior |
 |----------|------|----------|
-| `init_registry()` | Install | `CREATE TABLE IF NOT EXISTS` + indexes |
-| `sync_registry()` | Bootstrap, upgrade | Create missing tables; **add nullable columns** |
-| `drop_addon_tables()` | Uninstall | Drop all tables for addon prefix |
+| `init_registry()` | Install | `CREATE TABLE IF NOT EXISTS` for models + Many2Many association tables + indexes |
+| `sync_registry()` | Bootstrap, upgrade | Create missing model and association tables; **add nullable columns** |
+| `drop_addon_tables()` | Uninstall | Drop model tables and `{slug}_%_rel` association tables for addon prefix |
 
 **Limitations today:**
 
 - No automatic column drop or type change on upgrade
-- `one2many` / `many2many` not stored as SQL columns
+- `One2Many` and `Many2Many` have no column on the owner table (links live on the comodel FK or in association tables)
 
 ### Audit columns
 

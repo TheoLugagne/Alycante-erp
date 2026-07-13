@@ -49,7 +49,124 @@ Common options:
 - `readonly=True` — skipped on write
 - `store=True` / `store=False` — persisted vs computed-only
 
-**Note:** `one2many` and `many2many` are not stored as SQL columns in the current version.
+## Relational fields
+
+Relational fields link models together. Each type has a distinct storage role:
+
+| Type | Storage on owner table | Role |
+|------|------------------------|------|
+| `Many2One` | Real `INTEGER REFERENCES …` column | Owns the foreign key |
+| `One2Many` | No column (virtual) | Python view over the comodel's `Many2One` FK |
+| `Many2Many` | No column (virtual) | Junction rows in a separate association table |
+
+### Many2One
+
+`Many2One` is a plain foreign-key field. It owns the SQL column and does not take an `inverse` parameter. A `Many2One` can exist without any `One2Many` on the related model (delegation, metadata, or standalone FKs).
+
+```python
+class OrderLine(Model):
+    _name = "sale.order.line"
+
+    order_id = fields.Many2One("sale.order", required=True, ondelete="cascade")
+```
+
+`ondelete` controls PostgreSQL referential action: `"restrict"` (default), `"cascade"`, or `"set null"`.
+
+### One2Many
+
+`One2Many` is a virtual field on the “one” side of a one-to-many relation. It does **not** create a FK column — it reads and writes through an **existing** `Many2One` on the comodel.
+
+The `inverse` parameter is **required** and must name that comodel FK field:
+
+```python
+class Order(Model):
+    _name = "sale.order"
+
+    line_ids = fields.One2Many("sale.order.line", inverse="order_id")
+
+
+class OrderLine(Model):
+    _name = "sale.order.line"
+
+    order_id = fields.Many2One("sale.order", required=True)
+```
+
+Validation runs at `resolve_inheritance()`:
+
+| Condition | Error |
+|-----------|-------|
+| `inverse` omitted | `TypeError` at field construction |
+| `inverse` names a missing field on the comodel | `AlycanteError` |
+| `inverse` is not a `Many2One` | `AlycanteError` |
+| comodel `Many2One` does not point to the owner model | `AlycanteError` |
+| comodel cannot be resolved | `AlycanteError` |
+
+**Read** — returns a list of linked record ids (or `{ids, count}` when `expand_relational=True`):
+
+```python
+order.read(["line_ids"])
+# [{"id": 1, "line_ids": [101, 102]}]
+
+order.read(["line_ids"], expand_relational=True)
+# [{"id": 1, "line_ids": {"ids": [101, 102], "count": 2}}]
+```
+
+**Write** — pass a list of ids or `Command` tuples. Lists are treated as `Command.set()` (replace all links):
+
+```python
+from alycante.orm.commands import Command
+
+Order.create({"name": "SO001", "line_ids": [101, 102]})
+order.write({"line_ids": Command.link([103])})
+order.write({"line_ids": Command.unlink([101])})
+order.write({"line_ids": Command.clear()})
+order.write({"line_ids": Command.set([102, 103])})
+```
+
+One2Many writes update the comodel FK column: linked ids get the parent id; unlinked ids are set to `NULL`.
+
+### Many2Many
+
+`Many2Many` stores links in a separate association table. The owner model has no SQL column for the field.
+
+```python
+class Group(Model):
+    _name = "core.groups"
+
+    users = fields.Many2Many("core.users")
+```
+
+When table and column names are omitted, they are auto-generated:
+
+- table: `{owner_table}_{field_name}_rel` (e.g. `core_groups_users_rel`)
+- columns: `{owner_table_singular}_id`, `{comodel_singular}_id` (e.g. `group_id`, `user_id`)
+
+Override explicitly when needed:
+
+```python
+tag_ids = fields.Many2Many(
+    "blog.tag",
+    relation="blog_article_tag_rel",
+    column1="article_id",
+    column2="tag_id",
+)
+```
+
+Association tables are created by `init_registry()` / `sync_registry()` with `ON DELETE CASCADE` on both FKs and a `UNIQUE (column1, column2)` constraint.
+
+**Read** — same shape as One2Many (list of ids, or `{ids, count}` with `expand_relational=True`).
+
+**Write** — same `Command` API as One2Many; writes insert or delete junction rows:
+
+```python
+group.write({"users": [1, 2, 3]})                    # replace
+group.write({"users": Command.set([4, 5])})            # replace
+group.write({"users": Command.link([6])})              # add
+group.write({"users": Command.unlink([2])})            # remove specific
+group.write({"users": Command.clear()})                # remove all
+```
+
+When a parent or linked record is deleted, junction rows are removed by PostgreSQL `CASCADE` on the association table FKs.
 
 ## Model inheritance
 
@@ -251,9 +368,9 @@ Domain operators (`=`, `ilike`, `in`, …) are parsed in `alycante/orm/domains.p
 
 | Event | Schema action |
 |-------|---------------|
-| **Install** | `init_registry()` — `CREATE TABLE IF NOT EXISTS` for new models |
-| **Upgrade** | `sync_registry()` — add new tables and **nullable** columns |
-| **Uninstall** | `drop_addon_tables()` — drop all tables for the addon prefix |
+| **Install** | `init_registry()` — `CREATE TABLE IF NOT EXISTS` for new models and Many2Many association tables |
+| **Upgrade** | `sync_registry()` — add new tables, association tables, and **nullable** columns |
+| **Uninstall** | `drop_addon_tables()` — drop all model tables and `{slug}_%_rel` association tables for the addon prefix |
 
 Column type changes and drops are **not** supported automatically on upgrade.
 

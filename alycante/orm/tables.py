@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 from alycante.exceptions import AlycanteError
 
 if TYPE_CHECKING:
+    from alycante.orm.fields_relational import RelationTableSpec
     from alycante.orm.models import Model, ModelRegistry
     from alycante.sql_db import Connection
 
@@ -64,6 +65,24 @@ class TableManager:
         with cr.cursor() as cursor:
             cursor.execute(query)
 
+    def init_relation_table(self, spec: RelationTableSpec, cr: Connection) -> None:
+        """Create a Many2Many association table if it does not exist."""
+        col1 = _quote_ident(spec.column1)
+        col2 = _quote_ident(spec.column2)
+        owner = _quote_ident(spec.owner_table)
+        comodel = _quote_ident(spec.comodel_table)
+        body = (
+            f"{col1} INTEGER NOT NULL REFERENCES {owner}(id) ON DELETE CASCADE, "
+            f"{col2} INTEGER NOT NULL REFERENCES {comodel}(id) ON DELETE CASCADE, "
+            f"UNIQUE ({col1}, {col2})"
+        )
+        query = (
+            f"CREATE TABLE IF NOT EXISTS {_quote_ident(spec.table)} ({body})"
+        )
+        with cr.cursor() as cursor:
+            cursor.execute(query)
+            self._ensure_relation_indexes(spec, cursor)
+
     def init_registry(self, registry: ModelRegistry, cr: Connection) -> None:
         """Create tables for every model in *registry*."""
         from alycante.orm.models import Model
@@ -75,6 +94,8 @@ class TableManager:
                 self.init_model(model, cr)
                 with cr.cursor() as cursor:
                     self._ensure_indexes(model, cursor)
+            for spec in self._collect_relation_specs(registry):
+                self.init_relation_table(spec, cr)
             cr.commit()
         except Exception:
             cr.rollback()
@@ -124,6 +145,8 @@ class TableManager:
             for model in registry:
                 self.init_model(model, cr)
                 self.sync_model_schema(model, cr)
+            for spec in self._collect_relation_specs(registry):
+                self.init_relation_table(spec, cr)
             cr.commit()
         except Exception:
             cr.rollback()
@@ -145,6 +168,8 @@ class TableManager:
 
     def drop_addon(self, registry: ModelRegistry, cr: Connection, slug: str) -> None:
         """Drop tables for every model whose name starts with ``{slug}.``."""
+        from alycante.orm.fields_relational import Many2Many, relation_table_spec
+
         prefix = f"{slug}."
         models = [
             model
@@ -157,9 +182,14 @@ class TableManager:
             table = model._table
             if table:
                 tables.add(table)
+            for field in model._fields.values():
+                if isinstance(field, Many2Many):
+                    tables.add(relation_table_spec(field, model).table)
 
         if not tables:
             tables.update(self._discover_addon_tables(cr, slug))
+        else:
+            tables.update(self._discover_addon_relation_tables(cr, slug))
 
         if not tables:
             return
@@ -198,6 +228,59 @@ class TableManager:
             if isinstance(name, str) and _IDENTIFIER_RE.match(name):
                 tables.add(name)
         return tables
+
+    def _discover_addon_relation_tables(self, cr: Connection, slug: str) -> set[str]:
+        """Return Many2Many association tables for *slug* (``{slug}_%_rel``)."""
+        if not _IDENTIFIER_RE.match(slug):
+            return set()
+
+        pattern = f"{slug}_%_rel"
+        with cr.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT tablename
+                FROM pg_tables
+                WHERE schemaname = 'public' AND tablename LIKE %s
+                """,
+                (pattern,),
+            )
+            rows = cursor.fetchall()
+
+        tables: set[str] = set()
+        for row in rows:
+            name = row["tablename"]
+            if isinstance(name, str) and _IDENTIFIER_RE.match(name):
+                tables.add(name)
+        return tables
+
+    def _collect_relation_specs(
+        self, registry: ModelRegistry
+    ) -> list[RelationTableSpec]:
+        """Return deduplicated Many2Many association table specs for *registry*."""
+        from alycante.orm.fields_relational import Many2Many, relation_table_spec
+
+        seen_tables: set[str] = set()
+        specs: list[RelationTableSpec] = []
+        for model in registry:
+            for field in model._fields.values():
+                if not isinstance(field, Many2Many):
+                    continue
+                spec = relation_table_spec(field, model)
+                if spec.table in seen_tables:
+                    continue
+                seen_tables.add(spec.table)
+                specs.append(spec)
+        return specs
+
+    def _ensure_relation_indexes(self, spec: RelationTableSpec, cursor: Any) -> None:
+        table = _quote_ident(spec.table)
+        for column in (spec.column1, spec.column2):
+            index_name = f"{spec.table}_{column}_index"
+            query = (
+                f"CREATE INDEX IF NOT EXISTS {_quote_ident(index_name)} "
+                f"ON {table} ({_quote_ident(column)})"
+            )
+            cursor.execute(query)
 
     def _column_definitions(self, model: type[Model]) -> list[str]:
         columns: list[str] = []

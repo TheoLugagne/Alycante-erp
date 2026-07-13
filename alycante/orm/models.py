@@ -181,6 +181,10 @@ class ModelRegistry:
         self._resolve_classical_models()
         self._resolve_delegation_models()
 
+        from alycante.orm.fields_relational import validate_relational_fields
+
+        validate_relational_fields(self)
+
     def get(self, name: str) -> type[Model]:
         try:
             return self._models[name]

@@ -20,7 +20,7 @@ class CoreUsers(Model):
     email = fields.Char(string="Email", required=True, index=True, unique=True)
     password = fields.Char(string="Password", password=True)
     is_active = fields.Boolean(string="Is Active")
-    is_superuser = fields.Boolean(string="Is Superuser")
+    is_superuser = fields.Boolean(string="Is Superuser", readonly=True)
 
     def _get_stored_password(self) -> str | None:
         self.ensure_one()
@@ -83,3 +83,7 @@ class CoreUsers(Model):
             return env[cls._name]
         user._upgrade_legacy_password(password, stored)
         return user
+
+    def is_admin(self) -> bool:
+        self.ensure_one()
+        return self.is_superuser

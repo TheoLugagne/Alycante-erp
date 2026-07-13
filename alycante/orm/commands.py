@@ -14,7 +14,47 @@ if TYPE_CHECKING:
     from alycante.orm.models import Model, Recordset
     from .types import ValuesType
 
+    CommandValue = tuple[Command, int, ValuesType | Collection[int]]
+
 _NON_COLUMN_FIELD_TYPES = frozenset({"one2many", "many2many"})
+
+
+class Command(enum.IntEnum):
+    CREATE = 1
+    UPDATE = 2
+    DELETE = 3
+    UNLINK = 4
+    LINK = 5
+    CLEAR = 6
+    SET = 7
+
+    @classmethod
+    def create(cls, values: ValuesType) -> CommandValue:
+        return cls.CREATE, 0, values
+
+    @classmethod
+    def update(cls, values: ValuesType) -> CommandValue:
+        return cls.UPDATE, 0, values
+
+    @classmethod
+    def delete(cls, ids: Collection[int]) -> CommandValue:
+        return cls.DELETE, 0, ids
+
+    @classmethod
+    def unlink(cls, ids: Collection[int]) -> CommandValue:
+        return cls.UNLINK, 0, ids
+
+    @classmethod
+    def link(cls, ids: Collection[int]) -> CommandValue:
+        return cls.LINK, 0, ids
+
+    @classmethod
+    def clear(cls) -> CommandValue:
+        return cls.CLEAR, 0, ()
+
+    @classmethod
+    def set(cls, values: ValuesType) -> CommandValue:
+        return cls.SET, 0, values
 
 
 def _is_local_column_field(field: Any) -> bool:
@@ -33,10 +73,11 @@ def _inherits_map(model: type[Model]) -> dict[str, str]:
 def _split_values(
     model: type[Model],
     vals: dict[str, Any],
-) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
-    """Split *vals* into local child columns and per-parent delegated values."""
+) -> tuple[dict[str, Any], dict[str, dict[str, Any]], dict[str, Any]]:
+    """Split *vals* into local columns, delegated values, and x2many writes."""
     local: dict[str, Any] = {}
     delegated: dict[str, dict[str, Any]] = {}
+    x2many: dict[str, Any] = {}
     for name, value in vals.items():
         field = model._fields.get(name)
         if field is None:
@@ -46,12 +87,16 @@ def _split_values(
             if parent_name:
                 delegated.setdefault(parent_name, {})[name] = value
             continue
-        if not field.store or field._type in _NON_COLUMN_FIELD_TYPES:
+        if field._type in _NON_COLUMN_FIELD_TYPES:
+            if field.store and not field.readonly:
+                x2many[name] = value
+            continue
+        if not field.store:
             continue
         if field.readonly:
             continue
         local[name] = value
-    return local, delegated
+    return local, delegated, x2many
 
 
 def _utcnow() -> datetime:
@@ -70,10 +115,27 @@ def _all_readable_field_names(recordset: Recordset) -> list[str]:
     return [
         name
         for name, field in recordset._model._fields.items()
-        if name != "id"
-        and field.store
-        and field._type not in _NON_COLUMN_FIELD_TYPES
+        if name != "id" and field.store
     ]
+
+
+def _resolve_read_field_names(
+    model: type[Model],
+    fields: Sequence[str],
+) -> list[str]:
+    from alycante.http.metadata import resolve_model_read_fields
+
+    requested = [name for name in fields if name != "id"]
+    resolved = resolve_model_read_fields(model, requested)
+    x2many = [
+        name
+        for name in requested
+        if name not in resolved
+        and (field := model._fields.get(name)) is not None
+        and field.store
+        and field._type in _NON_COLUMN_FIELD_TYPES
+    ]
+    return [*resolved, *x2many]
 
 
 def _invoke_hooks(
@@ -118,6 +180,258 @@ def _prepare_parent_values(
     return _prepare_values(parent_recordset, vals)
 
 
+def _is_command_value(value: Any) -> bool:
+    if not isinstance(value, tuple) or len(value) != 3:
+        return False
+    cmd, record_id, _payload = value
+    if not isinstance(record_id, int):
+        return False
+    if isinstance(cmd, Command):
+        return True
+    return isinstance(cmd, int) and cmd in Command._value2member_map_
+
+
+def _coerce_ids(value: Any) -> list[int]:
+    if value is None:
+        return []
+    if isinstance(value, int):
+        return [value]
+    if isinstance(value, (list, tuple, set)):
+        if not value:
+            return []
+        if _is_command_value(value):
+            return _coerce_ids(value[2] if len(value) > 2 else ())
+        return [int(item) for item in value]
+    return [int(value)]
+
+
+def _parse_single_x2many_command(value: tuple[Any, ...]) -> tuple[Command, list[int]]:
+    cmd = value[0]
+    if not isinstance(cmd, Command):
+        cmd = Command(int(cmd))
+    payload = value[2] if len(value) > 2 else ()
+    if cmd is Command.CLEAR:
+        return cmd, []
+    return cmd, _coerce_ids(payload)
+
+
+def _parse_x2many_write_value(value: Any) -> list[tuple[Command, list[int]]]:
+    if value is None or value == "":
+        return []
+
+    if _is_command_value(value):
+        return [_parse_single_x2many_command(tuple(value))]
+
+    if isinstance(value, (list, tuple)):
+        if not value:
+            return [(Command.SET, [])]
+        if isinstance(value[0], tuple) and _is_command_value(value[0]):
+            return [_parse_single_x2many_command(tuple(item)) for item in value]
+        return [(Command.SET, _coerce_ids(value))]
+
+    raise ValueError(f"Unsupported x2many write value: {value!r}.")
+
+
+def _fetch_one2many_linked_ids(
+    cursor: Any,
+    comodel_table: str,
+    inverse: str,
+    parent_id: int,
+) -> set[int]:
+    cursor.execute(
+        f'SELECT id FROM "{comodel_table}" WHERE "{inverse}" = %s',
+        [parent_id],
+    )
+    return {int(row["id"]) for row in cursor.fetchall()}
+
+
+def _fetch_many2many_linked_ids(
+    cursor: Any,
+    spec: Any,
+    parent_id: int,
+) -> set[int]:
+    cursor.execute(
+        f'SELECT "{spec.column2}" FROM "{spec.table}" WHERE "{spec.column1}" = %s',
+        [parent_id],
+    )
+    return {int(row[spec.column2]) for row in cursor.fetchall()}
+
+
+def _resolve_x2many_target_ids(
+    current_ids: set[int],
+    commands: list[tuple[Command, list[int]]],
+) -> set[int]:
+    linked = set(current_ids)
+    for cmd, ids in commands:
+        if cmd is Command.SET:
+            linked = set(ids)
+        elif cmd is Command.LINK:
+            linked.update(ids)
+        elif cmd is Command.UNLINK:
+            linked.difference_update(ids)
+        elif cmd is Command.CLEAR:
+            linked.clear()
+        else:
+            raise ValueError(
+                f"Unsupported x2many command {cmd!r}; "
+                "expected SET, LINK, UNLINK, or CLEAR."
+            )
+    return linked
+
+
+def _write_one2many_links(
+    cursor: Any,
+    env: Any,
+    model: type[Model],
+    parent_id: int,
+    field: Any,
+    target_ids: set[int],
+) -> None:
+    related_model = _related_model_name(field)
+    if related_model is None:
+        return
+
+    comodel = env.registry[related_model]
+    comodel_table = comodel._table
+    if comodel_table is None:
+        return
+
+    inverse = field.inverse
+    current_ids = _fetch_one2many_linked_ids(
+        cursor,
+        comodel_table,
+        inverse,
+        parent_id,
+    )
+    to_unlink = current_ids - target_ids
+    to_link = target_ids - current_ids
+
+    if to_unlink:
+        placeholders = ", ".join("%s" for _ in to_unlink)
+        cursor.execute(
+            f'UPDATE "{comodel_table}" SET "{inverse}" = NULL '
+            f'WHERE "{inverse}" = %s AND id IN ({placeholders})',
+            [parent_id, *to_unlink],
+        )
+    if to_link:
+        placeholders = ", ".join("%s" for _ in to_link)
+        cursor.execute(
+            f'UPDATE "{comodel_table}" SET "{inverse}" = %s '
+            f"WHERE id IN ({placeholders})",
+            [parent_id, *to_link],
+        )
+
+
+def _write_many2many_links(
+    cursor: Any,
+    model: type[Model],
+    parent_id: int,
+    field: Any,
+    target_ids: set[int],
+) -> None:
+    from alycante.orm.fields_relational import relation_table_spec
+
+    spec = relation_table_spec(field, model)
+    current_ids = _fetch_many2many_linked_ids(cursor, spec, parent_id)
+    to_unlink = current_ids - target_ids
+    to_link = target_ids - current_ids
+
+    if to_unlink:
+        placeholders = ", ".join("%s" for _ in to_unlink)
+        cursor.execute(
+            f'DELETE FROM "{spec.table}" '
+            f'WHERE "{spec.column1}" = %s AND "{spec.column2}" IN ({placeholders})',
+            [parent_id, *to_unlink],
+        )
+    for comodel_id in sorted(to_link):
+        cursor.execute(
+            f'INSERT INTO "{spec.table}" ("{spec.column1}", "{spec.column2}") '
+            f"VALUES (%s, %s)",
+            [parent_id, comodel_id],
+        )
+
+
+def _apply_x2many_writes(
+    cursor: Any,
+    env: Any,
+    model: type[Model],
+    parent_ids: Sequence[int],
+    x2many_vals: dict[str, Any],
+    *,
+    create: bool = False,
+) -> dict[int, dict[str, list[int]]]:
+    resolved: dict[int, dict[str, list[int]]] = {
+        int(parent_id): {} for parent_id in parent_ids
+    }
+    if not x2many_vals or not parent_ids:
+        return resolved
+
+    for field_name, raw_value in x2many_vals.items():
+        field = model._fields.get(field_name)
+        if field is None or field._type not in _NON_COLUMN_FIELD_TYPES:
+            continue
+
+        commands = _parse_x2many_write_value(raw_value)
+
+        for parent_id in parent_ids:
+            parent_id = int(parent_id)
+            if create and not commands:
+                target_ids: set[int] = set()
+            elif create:
+                target_ids = _resolve_x2many_target_ids(set(), commands)
+            else:
+                if field._type == "one2many":
+                    related_model = _related_model_name(field)
+                    if related_model is None:
+                        continue
+                    comodel = env.registry[related_model]
+                    comodel_table = comodel._table
+                    if comodel_table is None:
+                        continue
+                    current_ids = _fetch_one2many_linked_ids(
+                        cursor,
+                        comodel_table,
+                        field.inverse,
+                        parent_id,
+                    )
+                else:
+                    from alycante.orm.fields_relational import relation_table_spec
+
+                    spec = relation_table_spec(field, model)
+                    current_ids = _fetch_many2many_linked_ids(cursor, spec, parent_id)
+                target_ids = _resolve_x2many_target_ids(current_ids, commands)
+
+            if field._type == "one2many":
+                _write_one2many_links(
+                    cursor,
+                    env,
+                    model,
+                    parent_id,
+                    field,
+                    target_ids,
+                )
+            else:
+                _write_many2many_links(
+                    cursor,
+                    model,
+                    parent_id,
+                    field,
+                    target_ids,
+                )
+            resolved[parent_id][field_name] = sorted(target_ids)
+
+    return resolved
+
+
+def _cache_vals_with_x2many(
+    vals: dict[str, Any],
+    x2many_resolved: dict[str, list[int]],
+) -> dict[str, Any]:
+    cache_vals = dict(vals)
+    cache_vals.update(x2many_resolved)
+    return cache_vals
+
+
 def create(
     recordset: Recordset,
     vals_list: dict[str, Any] | Sequence[dict[str, Any]],
@@ -139,7 +453,7 @@ def create(
 
     with env.cr.cursor() as cursor:
         for vals in vals_list:
-            local_vals, delegated_vals = _split_values(model, vals)
+            local_vals, delegated_vals, x2many_vals = _split_values(model, vals)
             inherits = _inherits_map(model)
 
             for parent_name, parent_field_vals in delegated_vals.items():
@@ -196,7 +510,18 @@ def create(
             assert row is not None
             record_id = int(row["id"])
             created_ids.append(record_id)
-            recordset._cache_update(record_id, vals)
+            x2many_resolved = _apply_x2many_writes(
+                cursor,
+                env,
+                model,
+                [record_id],
+                x2many_vals,
+                create=True,
+            )
+            recordset._cache_update(
+                record_id,
+                _cache_vals_with_x2many(vals, x2many_resolved.get(record_id, {})),
+            )
 
     env.cr.commit()
     from alycante.orm.models import Recordset as RecordsetCls
@@ -301,6 +626,89 @@ def name_get(recordset: Recordset) -> list[dict[str, Any]]:
     ]
 
 
+def _batch_fetch_one2many(
+    env: Any,
+    model: type[Model],
+    parent_ids: Sequence[int],
+    field: Any,
+) -> dict[int, list[int]]:
+    related_model = _related_model_name(field)
+    if related_model is None or not parent_ids:
+        return {int(parent_id): [] for parent_id in parent_ids}
+
+    comodel = env.registry[related_model]
+    comodel_table = comodel._table
+    if comodel_table is None:
+        return {int(parent_id): [] for parent_id in parent_ids}
+
+    inverse = field.inverse
+    placeholders = ", ".join("%s" for _ in parent_ids)
+    query = (
+        f'SELECT id, "{inverse}" FROM "{comodel_table}" '
+        f'WHERE "{inverse}" IN ({placeholders}) ORDER BY id'
+    )
+
+    grouped: dict[int, list[int]] = {int(parent_id): [] for parent_id in parent_ids}
+    with env.cr.cursor() as cursor:
+        cursor.execute(query, list(parent_ids))
+        for row in cursor.fetchall():
+            parent_id = row[inverse]
+            if parent_id is None:
+                continue
+            grouped[int(parent_id)].append(int(row["id"]))
+    return grouped
+
+
+def _batch_fetch_many2many(
+    env: Any,
+    model: type[Model],
+    parent_ids: Sequence[int],
+    field: Any,
+) -> dict[int, list[int]]:
+    from alycante.orm.fields_relational import relation_table_spec
+
+    if not parent_ids:
+        return {int(parent_id): [] for parent_id in parent_ids}
+
+    spec = relation_table_spec(field, model)
+    placeholders = ", ".join("%s" for _ in parent_ids)
+    query = (
+        f'SELECT "{spec.column1}", "{spec.column2}" FROM "{spec.table}" '
+        f'WHERE "{spec.column1}" IN ({placeholders}) ORDER BY "{spec.column2}"'
+    )
+
+    grouped: dict[int, list[int]] = {int(parent_id): [] for parent_id in parent_ids}
+    with env.cr.cursor() as cursor:
+        cursor.execute(query, list(parent_ids))
+        for row in cursor.fetchall():
+            grouped[int(row[spec.column1])].append(int(row[spec.column2]))
+    return grouped
+
+
+def _load_x2many_values(
+    env: Any,
+    model: type[Model],
+    rows: list[dict[str, Any]],
+    field_names: Sequence[str],
+) -> None:
+    parent_ids = [int(row["id"]) for row in rows]
+    if not parent_ids:
+        return
+
+    for name in field_names:
+        field = model._fields.get(name)
+        if field is None:
+            continue
+        if field._type == "one2many":
+            grouped = _batch_fetch_one2many(env, model, parent_ids, field)
+        elif field._type == "many2many":
+            grouped = _batch_fetch_many2many(env, model, parent_ids, field)
+        else:
+            continue
+        for row in rows:
+            row[name] = grouped.get(int(row["id"]), [])
+
+
 def _expand_relational_values(
     env: Any,
     model: type[Model],
@@ -377,11 +785,9 @@ def read(
     if fields is None:
         field_names = _all_readable_field_names(recordset)
     else:
-        from alycante.http.metadata import resolve_model_read_fields
-
-        field_names = resolve_model_read_fields(
+        field_names = _resolve_read_field_names(
             model,
-            [name for name in fields if name != "id"],
+            fields,
         )
 
     local_field_names = [
@@ -478,6 +884,18 @@ def read(
                     item[name] = value
                     recordset._cache_set(item["id"], name, value)
 
+    x2many_field_names = [
+        name
+        for name in field_names
+        if (field := model._fields.get(name)) is not None
+        and field._type in _NON_COLUMN_FIELD_TYPES
+    ]
+    if x2many_field_names:
+        _load_x2many_values(env, model, merged_result, x2many_field_names)
+        for row in merged_result:
+            for name in x2many_field_names:
+                recordset._cache_set(row["id"], name, row.get(name, []))
+
     if expand_relational:
         _expand_relational_values(env, model, merged_result, field_names)
     return merged_result
@@ -492,7 +910,7 @@ def write(recordset: Recordset, vals: dict[str, Any]) -> bool:
     table = model._table
     assert table is not None
 
-    local_vals, delegated_vals = _split_values(model, vals)
+    local_vals, delegated_vals, x2many_vals = _split_values(model, vals)
     prepared = _prepare_values(recordset, local_vals)
 
     if delegated_vals:
@@ -517,36 +935,44 @@ def write(recordset: Recordset, vals: dict[str, Any]) -> bool:
             parent_recordset = RecordsetCls(env, parent_model, parent_ids)
             write(parent_recordset, parent_field_vals)
 
-    if not prepared and not delegated_vals:
-        return True
-    if not prepared:
-        for record_id in recordset._ids:
-            recordset._cache_update(record_id, vals)
-        env.cr.commit()
-        _invoke_hooks(model, "_on_write", recordset, vals)
+    if not prepared and not delegated_vals and not x2many_vals:
         return True
 
     now = _utcnow()
     uid = env.uid
-    assignments = [f'"{name}" = %s' for name in prepared]
-    assignments.extend(
-        ['"write_uid" = %s', '"write_date" = %s']
-    )
-    params = [*prepared.values(), uid, now]
-    placeholders = ", ".join("%s" for _ in recordset._ids)
-    query = (
-        f'UPDATE "{table}" SET {", ".join(assignments)} '
-        f"WHERE id IN ({placeholders})"
-    )
 
     with env.cr.cursor() as cursor:
-        cursor.execute(query, [*params, *recordset._ids])
+        if prepared:
+            assignments = [f'"{name}" = %s' for name in prepared]
+            assignments.extend(['"write_uid" = %s', '"write_date" = %s'])
+            params = [*prepared.values(), uid, now]
+            placeholders = ", ".join("%s" for _ in recordset._ids)
+            query = (
+                f'UPDATE "{table}" SET {", ".join(assignments)} '
+                f"WHERE id IN ({placeholders})"
+            )
+            cursor.execute(query, [*params, *recordset._ids])
+
+        x2many_resolved = (
+            _apply_x2many_writes(
+                cursor,
+                env,
+                model,
+                list(recordset._ids),
+                x2many_vals,
+            )
+            if x2many_vals
+            else {}
+        )
 
     for record_id in recordset._ids:
-        recordset._cache_update(record_id, vals)
+        recordset._cache_update(
+            record_id,
+            _cache_vals_with_x2many(vals, x2many_resolved.get(record_id, {})),
+        )
     env.cr.commit()
 
-    _invoke_hooks(model, "_on_write", recordset, prepared)
+    _invoke_hooks(model, "_on_write", recordset, vals)
 
     return True
 
@@ -612,45 +1038,3 @@ def exists(recordset: Recordset) -> Recordset:
     from alycante.orm.models import Recordset as RecordsetCls
 
     return RecordsetCls(recordset.env, recordset._model, existing_ids)
-
-
-class Command(enum.IntEnum):
-    CREATE = 1
-    UPDATE = 2
-    DELETE = 3
-    UNLINK = 4
-    LINK = 5
-    CLEAR = 6
-    SET = 7
-
-    @classmethod
-    def create(cls, values: ValuesType) -> CommandValue:
-        return cls.CREATE, 0, values
-
-    @classmethod
-    def update(cls, values: ValuesType) -> CommandValue:
-        return cls.UPDATE, 0, values
-
-    @classmethod
-    def delete(cls, ids: Collection[int]) -> CommandValue:
-        return cls.DELETE, 0, ids
-
-    @classmethod
-    def unlink(cls, ids: Collection[int]) -> CommandValue:
-        return cls.UNLINK, 0, ids
-
-    @classmethod
-    def link(cls, ids: Collection[int]) -> CommandValue:
-        return cls.LINK, 0, ids
-
-    @classmethod
-    def clear(cls, ids: Collection[int]) -> CommandValue:
-        return cls.CLEAR, 0, ids
-
-    @classmethod
-    def set(cls, values: ValuesType) -> CommandValue:
-        return cls.SET, 0, values
-
-
-if TYPE_CHECKING:
-    CommandValue = tuple[Command, int, ValuesType | Collection[int]]
