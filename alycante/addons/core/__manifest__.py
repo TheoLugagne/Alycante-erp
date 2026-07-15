@@ -25,5 +25,7 @@ manifest = {
     "styles": ["styles/modules.css", "styles/parameters.css", "styles/auth.css"],
     "data": [
         "data/users.yaml",
+        "data/groups.yaml",
+        "data/permissions.yaml",
     ],
 }

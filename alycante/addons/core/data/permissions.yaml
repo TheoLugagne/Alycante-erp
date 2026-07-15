@@ -1,0 +1,82 @@
+- model: core.model.access
+  noupdate: false
+  records:
+    - name: core.administration.permissions.core_module
+      model_name: core.module
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - name: core.administration.permissions.core_module_installation
+      model_name: core.module.installation
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - name: core.administration.permissions.core_model
+      model_name: core.model
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - name: core.administration.permissions.core_field
+      model_name: core.field
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - name: core.administration.permissions.core_users
+      model_name: core.users
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - name: core.administration.permissions.core_groups
+      model_name: core.groups
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - name: core.administration.permissions.core_parameters
+      model_name: core.parameters
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - name: core.administration.permissions.core_module
+      model_name: core.module
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - name: core.administration.permissions.core_page
+      model_name: core.page
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - name: core.administration.permissions.core_menu_entry
+      model_name: core.menu.entry
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true

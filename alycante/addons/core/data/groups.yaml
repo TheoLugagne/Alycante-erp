@@ -1,0 +1,9 @@
+- model: core.groups
+  noupdate: true
+  records:
+    - name: Administration
+      description: Administration group with highest privileges
+      users: [1]
+    - name: Internal
+      description: Internal users group
+      users: [2]

@@ -7,8 +7,7 @@ export const pageDefinition = {
     description: 'Browse model access',
     model: 'core.model.access',
     path: '/core/model/access',
-    fields: ['name', 'model', 'group', 'permission'],
-    search: { name: 'ilike', model: 'ilike', group: 'ilike', permission: 'ilike' },
+    fields: ['model_id', 'group_id', 'perm_read', 'perm_write', 'perm_create', 'perm_unlink'],
     type: 'list',
 } as const
 

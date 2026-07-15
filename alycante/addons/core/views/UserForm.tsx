@@ -7,7 +7,7 @@ export const pageDefinition = {
     description: 'User Form',
     model: 'core.users',
     path: '/core/users/:id',
-    fields: ['name', 'email', 'password', 'is_active', 'is_superuser'],
+    fields: ['name', 'email', 'password', 'is_active', 'is_superuser', 'groups'],
     type: 'form',
 } as const
 

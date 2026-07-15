@@ -7,5 +7,5 @@ class CoreGroups(Model):
 
     name = fields.Char(required=True)
     description = fields.Char(max_length=255)
-    users = fields.Many2Many('core.users')
-    model_access = fields.Many2Many('core.model.access')
+    users = fields.Many2Many(model="core.users", string="Users")
+    model_access = fields.One2Many(model="core.model.access", inverse="group_id", string="Model Access")

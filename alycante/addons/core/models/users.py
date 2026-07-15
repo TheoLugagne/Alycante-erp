@@ -21,6 +21,7 @@ class CoreUsers(Model):
     password = fields.Char(string="Password", password=True)
     is_active = fields.Boolean(string="Is Active")
     is_superuser = fields.Boolean(string="Is Superuser", readonly=True)
+    groups = fields.Many2Many(string="Groups", model="core.groups")
 
     def _get_stored_password(self) -> str | None:
         self.ensure_one()

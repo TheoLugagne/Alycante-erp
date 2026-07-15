@@ -320,6 +320,37 @@ class MetaModel(type):
         return cls
 
 
+_CREATE_WRAPPER_ATTR = "_create_wrapper_cls"
+
+
+class _CreateContext:
+    """Bind an empty recordset to a model instance for cooperative ``create`` overrides."""
+
+    __slots__ = ("_recordset",)
+
+    def __init__(self, recordset: Recordset) -> None:
+        object.__setattr__(self, "_recordset", recordset)
+
+    @property
+    def env(self) -> Any:
+        return self._recordset.env
+
+
+def _create_wrapper_class(model: type[Model]) -> type:
+    """Return a caller class inheriting *model* so ``super().create()`` works."""
+    cached = getattr(model, _CREATE_WRAPPER_ATTR, None)
+    if cached is not None:
+        return cached
+
+    wrapper = type(
+        f"_{model.__name__}CreateCaller",
+        (model, _CreateContext),
+        {},
+    )
+    setattr(model, _CREATE_WRAPPER_ATTR, wrapper)
+    return wrapper
+
+
 class Recordset:
     """Immutable container ``(env, model, ids)`` exposing CRUD and field access."""
 
@@ -439,7 +470,18 @@ class Recordset:
         return commands.search(self, domain, limit, offset, order)
 
     def create(self, vals_list: dict[str, Any] | Sequence[dict[str, Any]]) -> Recordset:
-        return commands.create(self, vals_list)
+        if self._ids:
+            raise ValueError("create() must be called on an empty recordset.")
+
+        caller = _create_wrapper_class(self._model)(self)
+        if isinstance(vals_list, dict):
+            return caller.create(vals_list)
+
+        created_ids: list[int] = []
+        for vals in vals_list:
+            created = caller.create(vals)
+            created_ids.extend(created._ids)
+        return Recordset(self.env, self._model, created_ids)
 
     def read(
         self,
@@ -553,6 +595,12 @@ class Model(metaclass=MetaModel):
     @classmethod
     def _recordset(cls, env: Any, ids: Iterable[int] | int | None = None) -> Recordset:
         return Recordset(env, cls, ids)
+
+    def create(self, vals: dict[str, Any] | Sequence[dict[str, Any]]) -> Recordset:
+        """Create records. Override on subclasses; *self* is a create caller."""
+        from alycante.orm.commands import create as create_command
+
+        return create_command(self._recordset, vals)
 
 
 def resolve_model(name: str) -> type[Model] | None:

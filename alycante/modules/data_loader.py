@@ -112,9 +112,8 @@ def load_manifest_data_file(
                 f"Addon {addon_slug!r} data file {data_path!r} references "
                 f"unknown model {model_name!r}."
             )
-        Model = env[model_name]
         for record in records:
-            Model.create(record)
+            env[model_name].create(record)
 
 
 __all__ = ["load_manifest_data_file"]

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from alycante.exceptions import AlycanteError
 from alycante.models import Model
 from alycante.fields import fields, UniqueRule
 
@@ -151,14 +152,28 @@ class CoreModelAccess(Model):
     _table = "core_model_access"
     _description = "Model Access"
 
-    name = fields.Char(required=True)
+    name = fields.Char(required=True, unique=True)
+    model_name = fields.Char(index=True)
     model_id = fields.Many2One("core.model", required=True, index=True)
-    group_name = fields.Char()
+    group_name = fields.Char(index=True)
+    group_id = fields.Many2One("core.groups", required=True, index=True)
     perm_read = fields.Boolean(default=True)
     perm_write = fields.Boolean(default=False)
     perm_create = fields.Boolean(default=False)
     perm_unlink = fields.Boolean(default=False)
 
+    def create(self, vals: dict[str, Any]) -> Recordset:
+        if "model_name" in vals:
+            model = self.env["core.model"].search([("name", "=", vals["model_name"])], limit=1)
+            if not model:
+                raise AlycanteError(f"Model {vals['model_name']!r} not found.")
+            vals["model_id"] = model.id
+        if "group_name" in vals:
+            groups = self.env["core.groups"].search([("name", "=", vals["group_name"])], limit=1)
+            if not groups:
+                raise AlycanteError(f"Group {vals['group_name']!r} not found.")
+            vals["group_id"] = groups.id
+        return super().create(vals)
 
 __all__ = [
     "CoreField",

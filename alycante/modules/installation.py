@@ -145,6 +145,11 @@ def _load_manifest_data(
     if not isinstance(data_files, list):
         raise AlycanteError(f"Addon {slug!r} manifest 'data' must be a list.")
 
+    if slug == CORE_SLUG:
+        from alycante.modules.metadata_sync import sync_models_and_fields
+
+        sync_models_and_fields(env, [CORE_SLUG])
+
     try:
         from alycante.modules.data_loader import load_manifest_data_file
     except ImportError:
@@ -161,6 +166,22 @@ def _load_manifest_data(
 
 
 def _load_install_data(env: Environment, slug: str, manifest: dict[str, Any]) -> None:
+    _load_manifest_data(env, slug, manifest, upgrade=False)
+
+
+def _core_seed_data_missing(env: Environment) -> bool:
+    """Return whether core default seed records have not been loaded yet."""
+    if "core.users" not in env.registry:
+        return False
+    return not env["core.users"].search([], limit=1)
+
+
+def _prepare_and_load_install_data(
+    env: Environment,
+    slug: str,
+    manifest: dict[str, Any],
+) -> None:
+    """Load manifest seed files during install."""
     _load_manifest_data(env, slug, manifest, upgrade=False)
 
 
@@ -226,11 +247,19 @@ def ensure_core_installed(env: Environment) -> None:
         if row["state"] == STATE_INSTALLED:
             if row.get("installed_version"):
                 _ensure_default_parameters(env)
+                if _core_seed_data_missing(env):
+                    _prepare_and_load_install_data(
+                        env, CORE_SLUG, _read_manifest(CORE_SLUG)
+                    )
                 return
             version = _manifest_version(CORE_SLUG)
             if version:
                 installation.write({"installed_version": version})
             _ensure_default_parameters(env)
+            if _core_seed_data_missing(env):
+                _prepare_and_load_install_data(
+                    env, CORE_SLUG, _read_manifest(CORE_SLUG)
+                )
             return
 
     version = _manifest_version(CORE_SLUG)
@@ -239,6 +268,7 @@ def ensure_core_installed(env: Environment) -> None:
         extra["installed_version"] = version
     _set_module_state(env, CORE_SLUG, STATE_INSTALLED, **extra)
     _ensure_default_parameters(env)
+    _prepare_and_load_install_data(env, CORE_SLUG, _read_manifest(CORE_SLUG))
 
 
 def get_installed_addon_names(env: Environment) -> list[str]:
@@ -274,7 +304,14 @@ def get_startup_addon_names(env: Environment) -> list[str]:
 def install_module(env: Environment, slug: str) -> None:
     """Install *slug*: load code, views, optional data, and mark installed."""
     if slug == CORE_SLUG:
+        manifest = _read_manifest(CORE_SLUG)
+        from alycante.orm.tables import sync_registry
+
+        sync_registry(env.registry, env.cr)
+        if _core_seed_data_missing(env):
+            _prepare_and_load_install_data(env, slug, manifest)
         ensure_core_installed(env)
+        _apply_installed_addon_views(env, slug)
         return
 
     discoverable = _discoverable_addon_names()
@@ -300,7 +337,7 @@ def install_module(env: Environment, slug: str) -> None:
     from alycante.orm.tables import init_registry
 
     init_registry(env.registry, env.cr)
-    _load_install_data(env, slug, manifest)
+    _prepare_and_load_install_data(env, slug, manifest)
     version = manifest.get("version")
     extra: dict[str, Any] = {}
     if isinstance(version, str):
