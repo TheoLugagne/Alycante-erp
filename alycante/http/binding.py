@@ -100,8 +100,20 @@ def _register_model_page_route(
     )
 
 
+def _unregister_bound_model_routes_for_addon(addon_name: str) -> None:
+    """Remove auto-bound CRUD routes for *addon_name*, keeping controller routes."""
+    remaining = [
+        route
+        for route in route_registry.items()
+        if not (route.module == addon_name and _is_bound_model_route(route))
+    ]
+    route_registry.clear()
+    for route in remaining:
+        route_registry.register(route)
+
+
 def _bind_routes_for_addon(addon_name: str) -> None:
-    route_registry.unregister_module(addon_name)
+    _unregister_bound_model_routes_for_addon(addon_name)
     for page in page_registry.items():
         if page.addon != addon_name or not page.model or page.type not in MODEL_PAGE_TYPES:
             continue
@@ -259,7 +271,7 @@ def refresh_addon_pages_and_menus(
 ) -> None:
     """Incrementally (re)register routes and menus for one addon."""
     unregister_addon_from_view_registries(addon_name)
-    route_registry.unregister_module(addon_name)
+    _unregister_bound_model_routes_for_addon(addon_name)
     menu_registry.unregister_module(addon_name)
 
     load_addon_into_view_registries(addon_name, env=env, overlay_db=True)

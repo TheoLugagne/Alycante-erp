@@ -84,8 +84,12 @@ def _apply_installed_addon_views(env: Environment, slug: str) -> None:
 
         refresh_addon_pages_and_menus(slug, env=env)
     else:
-        from alycante.http.pages import load_addon_into_view_registries
+        from alycante.http.pages import (
+            load_addon_into_view_registries,
+            unregister_addon_from_view_registries,
+        )
 
+        unregister_addon_from_view_registries(slug)
         load_addon_into_view_registries(slug, env=env, overlay_db=True)
 
     from alycante.modules.metadata_sync import sync_metadata
