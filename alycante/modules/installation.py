@@ -185,15 +185,6 @@ def _prepare_and_load_install_data(
     _load_manifest_data(env, slug, manifest, upgrade=False)
 
 
-def _run_post_upgrade_hooks(env: Environment, slug: str) -> None:
-    """Run addon-specific logic after schema sync and data reload on upgrade."""
-    if slug != CORE_SLUG:
-        return
-    from alycante.addons.core.models.users import CoreUsers
-
-    CoreUsers.upgrade_plain_text_passwords(env)
-
-
 def sync_available_modules(env: Environment) -> None:
     """Upsert ``core.module`` rows for every addon directory with a manifest."""
     Module = env["core.module"]
@@ -372,7 +363,6 @@ def upgrade_module(env: Environment, slug: str) -> None:
 
     sync_registry(env.registry, env.cr)
     _load_manifest_data(env, slug, manifest, upgrade=True)
-    _run_post_upgrade_hooks(env, slug)
 
     version = manifest.get("version")
     extra: dict[str, Any] = {}

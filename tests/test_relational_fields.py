@@ -499,3 +499,241 @@ def test_unlink_many2many_does_not_delete_junction_rows_in_app() -> None:
     assert len(delete_queries) == 1
     assert '"test_article"' in delete_queries[0]
     assert not any("test_article_tag_ids_rel" in q for q in delete_queries)
+
+
+# ---------------------------------------------------------------------------
+# Reciprocal Many2Many unification
+# ---------------------------------------------------------------------------
+
+
+def _make_reciprocal_read_env(
+    reg: ModelRegistry, executed: list[tuple[str, Any]]
+) -> MagicMock:
+    class MockCursor:
+        def execute(self, query: str, params: Any = None) -> None:
+            executed.append((query, params))
+
+        def fetchall(self) -> list[dict[str, Any]]:
+            query, params = executed[-1]
+            parent_ids = tuple(params) if params is not None else ()
+            if "SELECT" in query and 'FROM "test_group"' in query:
+                rows = [{"id": 1}, {"id": 2}]
+                return [row for row in rows if row["id"] in parent_ids]
+            if "SELECT" in query and 'FROM "test_user"' in query:
+                rows = [{"id": 10}]
+                return [row for row in rows if row["id"] in parent_ids]
+            if "SELECT" in query and '"test_group_test_user_rel"' in query:
+                if 'WHERE "group_id"' in query:
+                    rows = [
+                        {"group_id": 1, "user_id": 10},
+                        {"group_id": 1, "user_id": 11},
+                        {"group_id": 2, "user_id": 12},
+                    ]
+                    return [row for row in rows if row["group_id"] in parent_ids]
+                if 'WHERE "user_id"' in query:
+                    rows = [
+                        {"user_id": 10, "group_id": 1},
+                        {"user_id": 11, "group_id": 1},
+                        {"user_id": 12, "group_id": 2},
+                    ]
+                    return [row for row in rows if row["user_id"] in parent_ids]
+            return []
+
+    mock_cr = MagicMock()
+    mock_cr.cursor.return_value.__enter__.return_value = MockCursor()
+    env = MagicMock()
+    env.cr = mock_cr
+    env.uid = 1
+    env.registry = reg
+    return env
+
+
+def test_reciprocal_many2many_unifies_relation_table_spec() -> None:
+    reg = ModelRegistry()
+
+    class Group(Model):
+        _name = "test.group"
+        _registry = reg
+
+        users = fields.Many2Many("test.user")
+
+    class User(Model):
+        _name = "test.user"
+        _registry = reg
+
+        groups = fields.Many2Many("test.group")
+
+    reg.resolve_inheritance()
+
+    group_spec = relation_table_spec(Group._fields["users"], Group)
+    user_spec = relation_table_spec(User._fields["groups"], User)
+
+    assert group_spec.table == "test_group_test_user_rel"
+    assert user_spec.table == "test_group_test_user_rel"
+    assert group_spec.column1 == "group_id"
+    assert group_spec.column2 == "user_id"
+    assert user_spec.column1 == "user_id"
+    assert user_spec.column2 == "group_id"
+
+
+def test_one_sided_many2many_keeps_owner_field_table_name() -> None:
+    reg = ModelRegistry()
+
+    class Tag(Model):
+        _name = "test.tag"
+        _registry = reg
+
+        name = fields.Char()
+
+    class Article(Model):
+        _name = "test.article"
+        _registry = reg
+
+        tag_ids = fields.Many2Many("test.tag")
+
+    reg.resolve_inheritance()
+
+    spec = relation_table_spec(Article._fields["tag_ids"], Article)
+    assert spec.table == "test_article_tag_ids_rel"
+
+
+def test_explicit_relation_on_one_side_propagates_to_inverse() -> None:
+    reg = ModelRegistry()
+
+    class Group(Model):
+        _name = "test.group"
+        _registry = reg
+
+        users = fields.Many2Many(
+            "test.user",
+            relation="test_group_user_rel",
+            column1="group_id",
+            column2="user_id",
+        )
+
+    class User(Model):
+        _name = "test.user"
+        _registry = reg
+
+        groups = fields.Many2Many("test.group")
+
+    reg.resolve_inheritance()
+
+    group_spec = relation_table_spec(Group._fields["users"], Group)
+    user_spec = relation_table_spec(User._fields["groups"], User)
+
+    assert group_spec.table == "test_group_user_rel"
+    assert user_spec.table == "test_group_user_rel"
+    assert user_spec.column1 == "user_id"
+    assert user_spec.column2 == "group_id"
+
+
+def test_conflicting_explicit_relations_raise() -> None:
+    reg = ModelRegistry()
+
+    class Group(Model):
+        _name = "test.group"
+        _registry = reg
+
+        users = fields.Many2Many("test.user", relation="group_user_a_rel")
+
+    class User(Model):
+        _name = "test.user"
+        _registry = reg
+
+        groups = fields.Many2Many("test.group", relation="group_user_b_rel")
+
+    with pytest.raises(AlycanteError, match="Conflicting Many2Many relation tables"):
+        reg.resolve_inheritance()
+
+
+def test_multiple_many2many_between_same_models_raise() -> None:
+    reg = ModelRegistry()
+
+    class Group(Model):
+        _name = "test.group"
+        _registry = reg
+
+        users = fields.Many2Many("test.user")
+        members = fields.Many2Many("test.user")
+
+    class User(Model):
+        _name = "test.user"
+        _registry = reg
+
+        groups = fields.Many2Many("test.group")
+
+    with pytest.raises(AlycanteError, match="Multiple Many2Many fields between"):
+        reg.resolve_inheritance()
+
+
+def test_self_referential_many2many_fields_do_not_auto_merge() -> None:
+    reg = ModelRegistry()
+
+    class User(Model):
+        _name = "test.user"
+        _registry = reg
+
+        following = fields.Many2Many("test.user")
+        followers = fields.Many2Many("test.user")
+
+    with pytest.raises(AlycanteError, match="pointing to itself"):
+        reg.resolve_inheritance()
+
+
+def test_init_registry_creates_single_reciprocal_relation_table() -> None:
+    reg = ModelRegistry()
+
+    class Group(Model):
+        _name = "test.group"
+        _registry = reg
+
+        users = fields.Many2Many("test.user")
+
+    class User(Model):
+        _name = "test.user"
+        _registry = reg
+
+        groups = fields.Many2Many("test.group")
+
+    reg.resolve_inheritance()
+
+    mock_cr, executed = _mock_cr()
+    TableManager().init_registry(reg, mock_cr)
+
+    rel_queries = [
+        query
+        for query, _ in executed
+        if "CREATE TABLE" in query and "_rel" in query
+    ]
+    assert len(rel_queries) == 1
+    assert '"test_group_test_user_rel"' in rel_queries[0]
+
+
+def test_read_reciprocal_many2many_from_both_sides() -> None:
+    reg = ModelRegistry()
+
+    class Group(Model):
+        _name = "test.group"
+        _registry = reg
+
+        users = fields.Many2Many("test.user")
+
+    class User(Model):
+        _name = "test.user"
+        _registry = reg
+
+        groups = fields.Many2Many("test.group")
+
+    reg.resolve_inheritance()
+    executed: list[tuple[str, Any]] = []
+    env = _make_reciprocal_read_env(reg, executed)
+
+    group_rows = Recordset(env, Group, (1, 2)).read(["users"])
+    user_rows = Recordset(env, User, (10,)).read(["groups"])
+
+    assert group_rows == [
+        {"id": 1, "users": [10, 11]},
+        {"id": 2, "users": [12]},
+    ]
+    assert user_rows == [{"id": 10, "groups": [1]}]

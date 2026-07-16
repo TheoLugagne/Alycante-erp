@@ -289,10 +289,28 @@ class Group(Model):
 
 When table and column names are omitted, they are auto-generated:
 
-- table: `{owner_table}_{field_name}_rel` (e.g. `core_groups_users_rel`)
-- columns: `{owner_table_singular}_id`, `{comodel_singular}_id` (e.g. `group_id`, `user_id`)
+- **One-sided** relation (only one model defines the field):
+  - table: `{owner_table}_{field_name}_rel` (e.g. `core_article_tag_ids_rel`)
+  - columns: `{owner_table_singular}_id`, `{comodel_singular}_id` (e.g. `article_id`, `tag_id`)
+- **Reciprocal** relation (each model defines exactly one `Many2Many` pointing to the other):
+  - table: `{min_table}_{max_table}_rel` (e.g. `core_groups_core_users_rel`)
+  - columns: each side uses its own owner/comodel singular prefixes (e.g. `group_id`/`user_id` on groups, `user_id`/`group_id` on users)
 
-Override explicitly when needed:
+```python
+class Group(Model):
+    _name = "core.groups"
+
+    users = fields.Many2Many("core.users")
+
+class User(Model):
+    _name = "core.users"
+
+    groups = fields.Many2Many("core.groups")
+```
+
+Both fields above share the single junction table `core_groups_core_users_rel`.
+
+Override explicitly when needed (custom table name, multiple relations between the same models, or self-referential links):
 
 ```python
 tag_ids = fields.Many2Many(

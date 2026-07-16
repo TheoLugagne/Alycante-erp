@@ -51,21 +51,6 @@ class CoreUsers(Model):
             self.write({"password": plain})
 
     @classmethod
-    def upgrade_plain_text_passwords(cls, env: Any) -> int:
-        """Re-hash any stored plain-text passwords. Returns the number upgraded."""
-        upgraded = 0
-        for user in env[cls._name].search([]):
-            stored = user._get_stored_password()
-            if not stored:
-                continue
-            try:
-                identify_hasher(stored)
-            except ValueError:
-                user.write({"password": stored})
-                upgraded += 1
-        return upgraded
-
-    @classmethod
     def authenticate(
         cls,
         env: Any,

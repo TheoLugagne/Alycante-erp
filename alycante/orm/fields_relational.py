@@ -280,6 +280,115 @@ def _resolve_comodel(registry: ModelRegistry, field: _RelationalField) -> type[M
     return target
 
 
+def _canonical_relation_table(owner_table: str, comodel_table: str) -> str:
+    """Return a deterministic junction table name for a reciprocal pair."""
+    first, second = sorted([owner_table, comodel_table])
+    return f"{first}_{second}_rel"
+
+
+def _default_relation_columns(
+    owner_table: str, comodel_table: str
+) -> tuple[str, str]:
+    """Return default column1/column2 names for a Many2Many owner/comodel pair."""
+    return (
+        f"{_table_singular_prefix(owner_table)}_id",
+        f"{_table_singular_prefix(comodel_table)}_id",
+    )
+
+
+def _resolve_relation_columns(
+    field: Many2Many,
+    owner_table: str,
+    comodel_table: str,
+) -> tuple[str, str]:
+    """Return effective column names, filling omitted values from defaults."""
+    default_column1, default_column2 = _default_relation_columns(
+        owner_table, comodel_table
+    )
+    return field.column1 or default_column1, field.column2 or default_column2
+
+
+def _unify_reciprocal_many2many_pair(
+    model_a: type[Model],
+    field_a: Many2Many,
+    model_b: type[Model],
+    field_b: Many2Many,
+) -> None:
+    """Resolve two reciprocal Many2Many fields to a single junction table."""
+    table_a = _model_table(model_a)
+    table_b = _model_table(model_b)
+
+    relation_a = field_a.relation
+    relation_b = field_b.relation
+    if relation_a and relation_b and relation_a != relation_b:
+        raise AlycanteError(
+            f"Conflicting Many2Many relation tables between "
+            f"{model_a._name!r} and {model_b._name!r}: "
+            f"{relation_a!r} vs {relation_b!r}."
+        )
+
+    table = relation_a or relation_b or _canonical_relation_table(table_a, table_b)
+    column1_a, column2_a = _resolve_relation_columns(field_a, table_a, table_b)
+    column1_b, column2_b = _resolve_relation_columns(field_b, table_b, table_a)
+
+    field_a.relation = table
+    field_a.column1 = column1_a
+    field_a.column2 = column2_a
+    field_b.relation = table
+    field_b.column1 = column1_b
+    field_b.column2 = column2_b
+
+
+def _resolve_reciprocal_many2many(registry: ModelRegistry) -> None:
+    """Unify reciprocal Many2Many fields that point to each other."""
+    from collections import defaultdict
+
+    by_pair: dict[tuple[str, str], list[tuple[type[Model], str, Many2Many]]] = (
+        defaultdict(list)
+    )
+
+    for model_name, model_cls in registry.items():
+        for field_name, field in model_cls._fields.items():
+            if not isinstance(field, Many2Many):
+                continue
+            comodel_name = _related_model_name(field)
+            if comodel_name is None:
+                continue
+            _resolve_comodel(registry, field)
+            by_pair[(model_name, comodel_name)].append((model_cls, field_name, field))
+
+    seen_pairs: set[tuple[str, str]] = set()
+
+    for (owner_name, comodel_name), forward_links in by_pair.items():
+        pair = tuple(sorted([owner_name, comodel_name]))
+        if pair in seen_pairs:
+            continue
+        seen_pairs.add(pair)
+
+        if owner_name == comodel_name:
+            if len(forward_links) > 1:
+                raise AlycanteError(
+                    f"Multiple Many2Many fields on {owner_name!r} pointing to itself; "
+                    "use explicit relation= on each field to disambiguate."
+                )
+            continue
+
+        backward_links = by_pair.get((comodel_name, owner_name), [])
+        if len(forward_links) > 1 or len(backward_links) > 1:
+            raise AlycanteError(
+                f"Multiple Many2Many fields between {owner_name!r} and "
+                f"{comodel_name!r}; use explicit relation= on each field to "
+                "disambiguate."
+            )
+
+        if len(forward_links) != 1 or len(backward_links) != 1:
+            continue
+
+        model_a, _, field_a = forward_links[0]
+        model_b, _, field_b = backward_links[0]
+        _unify_reciprocal_many2many_pair(model_a, field_a, model_b, field_b)
+
+
 def relation_table_spec(field: Many2Many, owner_model: type[Model]) -> RelationTableSpec:
     """Return the association table specification for a Many2Many field."""
     field_name = field.name
@@ -333,6 +442,8 @@ def _validate_one2many(
 
 def validate_relational_fields(registry: ModelRegistry) -> None:
     """Validate One2Many and Many2Many field definitions across *registry*."""
+    _resolve_reciprocal_many2many(registry)
+
     seen_specs: dict[tuple[str, str, str], str] = {}
 
     for model_name, model_cls in registry.items():

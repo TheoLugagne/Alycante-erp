@@ -154,13 +154,17 @@ flowchart LR
 |------|-------------------|------------------|
 | `Many2One` | `INTEGER REFERENCES …` | FK column on the owning model |
 | `One2Many` | none (virtual) | Comodel rows where `inverse` FK = parent id |
-| `Many2Many` | none (virtual) | Rows in `{owner_table}_{field}_rel` |
+| `Many2Many` | none (virtual) | Rows in association table (`{owner_table}_{field}_rel` one-sided, or `{min_table}_{max_table}_rel` reciprocal) |
 
 `Many2One` owns the FK and has no `inverse` parameter. `One2Many` never auto-creates a FK — `inverse` must name an existing comodel `Many2One` that points back to the owner model. Validation errors are raised at `resolve_inheritance()`.
 
 ### Many2Many association tables
 
-`relation_table_spec(field, owner_model)` returns the effective table and column names (explicit or auto-generated). `TableManager.init_relation_table()` creates:
+`relation_table_spec(field, owner_model)` returns the effective table and column names (explicit or auto-generated).
+
+During `resolve_inheritance()`, reciprocal `Many2Many` pairs (exactly one field on each of two different models pointing to each other) are unified to a single junction table named `{min_table}_{max_table}_rel`, with per-side column assignments (`column1` = owner id, `column2` = comodel id). One-sided fields keep `{owner_table}_{field_name}_rel`. Multiple links between the same model pair, or multiple self-referential fields, require explicit `relation=` overrides.
+
+`TableManager.init_relation_table()` creates:
 
 - `{column1} INTEGER NOT NULL REFERENCES "{owner_table}"(id) ON DELETE CASCADE`
 - `{column2} INTEGER NOT NULL REFERENCES "{comodel_table}"(id) ON DELETE CASCADE`

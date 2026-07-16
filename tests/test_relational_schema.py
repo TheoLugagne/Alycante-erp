@@ -118,6 +118,40 @@ def test_sync_registry_creates_relation_tables() -> None:
     assert any('"test_article_tag_ids_rel"' in q for q in create_queries)
 
 
+def test_init_registry_creates_single_table_for_reciprocal_many2many() -> None:
+    reg = ModelRegistry()
+
+    class Group(Model):
+        _name = "test.group"
+        _registry = reg
+
+        users = fields.Many2Many("test.user")
+
+    class User(Model):
+        _name = "test.user"
+        _registry = reg
+
+        groups = fields.Many2Many("test.group")
+
+    reg.resolve_inheritance()
+
+    mock_cr, executed = _mock_cr()
+    TableManager().init_registry(reg, mock_cr)
+
+    rel_queries = [
+        query
+        for query, _ in executed
+        if "CREATE TABLE" in query and "_rel" in query
+    ]
+    assert len(rel_queries) == 1
+    query = rel_queries[0]
+    assert '"test_group_test_user_rel"' in query
+    assert '"group_id"' in query
+    assert '"user_id"' in query
+    assert 'REFERENCES "test_group"(id) ON DELETE CASCADE' in query
+    assert 'REFERENCES "test_user"(id) ON DELETE CASCADE' in query
+
+
 def test_drop_addon_includes_relation_tables_from_registry() -> None:
     reg = ModelRegistry()
 
