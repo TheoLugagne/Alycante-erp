@@ -189,6 +189,51 @@ class ModelDetailView(PublicAPIView):
             return orm_error_response(exc)
 
 
+class ModelUnlinkView(PublicAPIView):
+    model_name: ClassVar[str]
+
+    def post(self, request: Request) -> Response:
+        ids_payload = request.data.get("ids")
+        if not isinstance(ids_payload, list):
+            return Response(
+                {"error": "Request body must include an 'ids' list."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not ids_payload:
+            return Response(
+                {"error": "Request body must include at least one id."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            ids = [int(record_id) for record_id in ids_payload]
+        except (TypeError, ValueError):
+            return Response(
+                {"error": "Each id in 'ids' must be an integer."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        env = get_env()
+        Model = env[self.model_name]
+        recordset = Model.browse(ids)
+        existing = recordset.exists()
+        existing_ids = list(existing._ids)
+        if len(existing_ids) != len(ids):
+            missing = [record_id for record_id in ids if record_id not in existing_ids]
+            return orm_error_response(
+                MissingError(
+                    f"Records {missing!r} not found on {self.model_name!r}."
+                )
+            )
+
+        try:
+            existing.unlink()
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        except (ValidationError, MissingError) as exc:
+            return orm_error_response(exc)
+
+
 class MenuListView(PublicAPIView):
     def get(self, request: Request) -> Response:
         from alycante.http.menu import menu_registry

@@ -15,6 +15,7 @@ import { FieldCell, fieldLabel, useModelFields } from './fields'
 import type { FieldMeta } from './fields/types'
 import {
   applyFormUpdates,
+  detailApiRouteForPage,
   detailPathForFormPage,
   isCreateFormPage,
   listApiRouteForPage,
@@ -526,13 +527,43 @@ function ModelFormPageContent({
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
   const { saving, save, error, loading } = useModelFormContext()
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const listPath = listPathForFormPage(page.path)
   const detailPath = detailPathForFormPage(page.path)
+  const isCreate = isCreateFormPage(page.path, id)
+  const deleteEnabled = page.delete !== false
+  const detailApiRoute = detailApiRouteForPage(page)
 
   const handleCancel = useCallback(() => {
     navigate(listPath)
   }, [listPath, navigate])
+
+  const handleDelete = useCallback(async () => {
+    if (!detailApiRoute || !id || isCreate) {
+      return
+    }
+
+    setDeleting(true)
+    setDeleteError(null)
+    try {
+      const response = await fetch(apiRouteForRecord(detailApiRoute, id), {
+        method: 'DELETE',
+      })
+
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { error?: string } | null
+        throw new Error(body?.error ?? `${response.status} ${response.statusText}`)
+      }
+
+      navigate(listPath)
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Failed to delete record.')
+    } finally {
+      setDeleting(false)
+    }
+  }, [detailApiRoute, id, isCreate, listPath, navigate])
 
   const handleSave = useCallback(async () => {
     const saved = await save()
@@ -559,8 +590,13 @@ function ModelFormPageContent({
       page={page}
       listPath={listPath}
       loading={loading}
-      error={error}
+      error={error ?? deleteError}
       saving={saving}
+      deleting={deleting}
+      deleteEnabled={deleteEnabled}
+      onDelete={
+        deleteEnabled && !isCreate && detailApiRoute != null ? handleDelete : undefined
+      }
       onSave={() => void handleSave()}
       onCancel={handleCancel}
     >

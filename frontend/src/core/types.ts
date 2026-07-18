@@ -4,7 +4,7 @@ export type ActionType = 'refresh' | 'navigate' | 'api' | 'custom'
 
 export type ActionPlacement = 'toolbar' | 'row' | 'header'
 
-export type ActionVisibility = 'always' | 'single' | 'multi'
+export type ActionVisibility = 'always' | 'single' | 'multi' | 'selected'
 
 export interface ActionDefinition {
   id: string
@@ -46,6 +46,7 @@ export interface PageDefinitionInput {
   search?: Record<string, string>
   actions?: ActionDefinition[]
   create?: boolean
+  delete?: boolean
   api_prefix?: string
   api_route?: string
 }
@@ -63,6 +64,7 @@ export interface PageDefinition {
   search?: Record<string, string>
   actions?: ActionDefinition[]
   create?: boolean
+  delete?: boolean
   api_prefix?: string
   api_route?: string
   extensions?: PageExtension[]

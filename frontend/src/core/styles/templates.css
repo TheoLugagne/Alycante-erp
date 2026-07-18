@@ -30,6 +30,21 @@
   background: transparent;
 }
 
+.action-bar__btn--danger {
+  background: var(--color-error, #b91c1c);
+  border-color: var(--color-error, #b91c1c);
+  color: #fff;
+}
+
+.action-bar__btn--danger:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.action-bar__btn--danger:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
 .form-actions {
   border-top: 1px solid var(--color-border);
   display: flex;
@@ -58,6 +73,22 @@
 
 .form-actions__btn--secondary {
   background: transparent;
+}
+
+.form-actions__btn--danger {
+  background: var(--color-error, #b91c1c);
+  border-color: var(--color-error, #b91c1c);
+  color: #fff;
+  margin-right: auto;
+}
+
+.form-actions__btn--danger:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.form-actions__btn--danger:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
 }
 
 .model-form {

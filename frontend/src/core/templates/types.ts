@@ -25,10 +25,14 @@ export interface ActionBarProps {
   placement?: ActionPlacement
   createPath?: string
   createEnabled?: boolean
+  deleteEnabled?: boolean
   onRefresh?: () => void
+  onDelete?: () => void | Promise<void>
   onCustomAction?: (action: ActionDefinition) => void
   selectedCount?: number
   refreshing?: boolean
+  deleting?: boolean
+  deleteRequiresSelection?: boolean
   disabled?: boolean
 }
 
@@ -41,6 +45,12 @@ export interface ListViewTemplateProps {
   error?: string | null
   onRefresh?: () => void
   detailPath?: string
+  selectable?: boolean
+  selectedIds?: number[]
+  onToggleRow?: (row: ModelRecord) => void
+  onToggleAll?: () => void
+  onDelete?: () => void | Promise<void>
+  deleting?: boolean
   children?: ReactNode
   actionBar?: ReactNode
 }
@@ -66,6 +76,9 @@ export interface FormViewTemplateProps {
   onSave?: () => void
   onCancel?: () => void
   saving?: boolean
+  deleteEnabled?: boolean
+  onDelete?: () => void | Promise<void>
+  deleting?: boolean
   children: ReactNode
   actionBar?: ReactNode
 }

@@ -35,8 +35,9 @@ Registered at addon load when Django is configured.
 3. For each `list`/`detail`/`form` page with a `model`:
    - Create dynamic subclass of `ModelListCreateView` or `ModelDetailView`
    - Register in `route_registry` with methods GET/POST or GET/PATCH/DELETE
+   - For each `list` page, also register `ModelUnlinkView` at `/api/{prefix}/unlink/` (POST)
 
-Example: `demo.contact` list page → `GET/POST /api/demo/contacts/`
+Example: `demo.contact` list page → `GET/POST /api/demo/contacts/` and `POST /api/demo/contacts/unlink/`
 
 ## Generic DRF views
 
@@ -46,6 +47,7 @@ Example: `demo.contact` list page → `GET/POST /api/demo/contacts/`
 |------|------|-----|
 | `ModelListCreateView` | GET list, POST create | `search()` + `create()` |
 | `ModelDetailView` | GET, PATCH, DELETE | `read()` + `write()` + `unlink()` |
+| `ModelUnlinkView` | POST bulk unlink | `browse()` + `unlink()` on `{ "ids": [...] }` |
 | `HealthView` | GET | Registry status |
 | `MenuListView` | GET | Menu tree |
 | `PageListView` | GET | Page registry |
@@ -99,6 +101,7 @@ Model `demo.contact`:
 
 - Prefix: `demo/contacts` (module + pluralized model name)
 - List: `/api/demo/contacts/`
+- Unlink: `/api/demo/contacts/unlink/` (POST body `{ "ids": [1, 2] }` → 204)
 - Detail: `/api/demo/contacts/<id>/`
 
 Pluralization: `alycante/http/pages.py` → `api_prefix_from_model()`.
@@ -125,6 +128,7 @@ Static `@route` controllers persist; auto CRUD routes and menus are cleared and 
 | `GET /api/modules/` | `core` controller |
 | `POST /api/modules/<slug>/install/` | `core` controller |
 | `GET/POST /api/demo/contacts/` | Auto CRUD from demo list page |
+| `POST /api/demo/contacts/unlink/` | Bulk unlink from demo list page |
 | `GET/PATCH/DELETE /api/demo/contacts/<id>/` | Auto CRUD from demo detail page |
 
 ## Related

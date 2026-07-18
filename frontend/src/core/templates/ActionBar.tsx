@@ -10,6 +10,9 @@ function isVisible(action: ActionDefinition, selectedCount: number): boolean {
   if (visibility === 'single') {
     return selectedCount === 1
   }
+  if (visibility === 'selected') {
+    return selectedCount >= 1
+  }
   return selectedCount > 1
 }
 
@@ -29,15 +32,25 @@ function hasCreateAction(actions: ActionDefinition[]): boolean {
   return actions.some((action) => action.id === 'create')
 }
 
+function hasDeleteAction(actions: ActionDefinition[]): boolean {
+  return actions.some((action) => action.id === 'delete')
+}
+
+const DEFAULT_DELETE_CONFIRM = 'Are you sure you want to delete?'
+
 export function ActionBar({
   actions = [],
   placement = 'toolbar',
   createPath,
   createEnabled = true,
+  deleteEnabled = true,
   onRefresh,
+  onDelete,
   onCustomAction,
   selectedCount = 0,
   refreshing = false,
+  deleting = false,
+  deleteRequiresSelection = false,
   disabled = false,
 }: ActionBarProps) {
   const navigate = useNavigate()
@@ -55,6 +68,20 @@ export function ActionBar({
     createEnabled &&
     createPath != null &&
     !hasCreateAction(actions)
+
+  const showDefaultDelete =
+    placement === 'toolbar' &&
+    deleteEnabled &&
+    onDelete != null &&
+    !hasDeleteAction(actions) &&
+    (!deleteRequiresSelection || selectedCount >= 1)
+
+  const handleDelete = useCallback(async () => {
+    if (!window.confirm(DEFAULT_DELETE_CONFIRM)) {
+      return
+    }
+    await onDelete?.()
+  }, [onDelete])
 
   const handleAction = useCallback(
     async (action: ActionDefinition) => {
@@ -101,7 +128,12 @@ export function ActionBar({
     [navigate, onCustomAction, onRefresh],
   )
 
-  if (!showDefaultRefresh && !showDefaultCreate && visibleActions.length === 0) {
+  if (
+    !showDefaultRefresh &&
+    !showDefaultCreate &&
+    !showDefaultDelete &&
+    visibleActions.length === 0
+  ) {
     return null
   }
 
@@ -155,6 +187,17 @@ export function ActionBar({
           </button>
         )
       })}
+
+      {showDefaultDelete && (
+        <button
+          type="button"
+          className="action-bar__btn action-bar__btn--danger"
+          disabled={disabled || deleting}
+          onClick={() => void handleDelete()}
+        >
+          {deleting ? 'Deleting…' : 'Delete'}
+        </button>
+      )}
     </div>
   )
 }

@@ -85,6 +85,7 @@ class PageDefinition:
     search: dict[str, str] = field(default_factory=dict)
     actions: list[dict[str, Any]] = field(default_factory=list)
     create: bool | None = None
+    delete: bool | None = None
     api_prefix: str | None = None
     api_route: str | None = None
     extensions: list[PageExtensionDefinition] = field(default_factory=list)
@@ -116,6 +117,8 @@ class PageDefinition:
             payload["actions"] = list(self.actions)
         if self.create is not None:
             payload["create"] = self.create
+        if self.delete is not None:
+            payload["delete"] = self.delete
         if self.api_prefix is not None:
             payload["api_prefix"] = self.api_prefix
         if self.api_route is not None:
@@ -503,6 +506,12 @@ def _build_page_definition(
             f"{context} {page_id!r} must define boolean 'create' when set."
         )
 
+    delete = raw.get("delete")
+    if delete is not None and not isinstance(delete, bool):
+        raise AlycanteError(
+            f"{context} {page_id!r} must define boolean 'delete' when set."
+        )
+
     resolved_api_prefix = api_prefix.strip() if isinstance(api_prefix, str) else None
     if resolved_api_prefix is None and model:
         resolved_api_prefix = api_prefix_from_model(model.strip())
@@ -529,6 +538,7 @@ def _build_page_definition(
         search=search,
         actions=actions,
         create=create,
+        delete=delete,
         api_prefix=resolved_api_prefix,
         api_route=resolved_api_route,
     )

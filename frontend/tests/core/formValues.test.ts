@@ -4,6 +4,7 @@ import type { PageDefinition } from '@/core/types'
 import {
   applyFormUpdates,
   createPathForListPage,
+  detailApiRouteForPage,
   detailPathForFormPage,
   isCreateFormPage,
   listApiRouteForPage,
@@ -12,6 +13,7 @@ import {
   pickFormValues,
   serializeOnchangePayload,
   serializeRecordPayload,
+  unlinkApiRouteForPage,
   validateFormRecord,
 } from '@/core/formValues'
 
@@ -330,6 +332,40 @@ describe('form page helpers', () => {
     expect(listApiRouteForPage('/api/orders/<id>/', undefined)).toBe('/api/orders/')
     expect(listApiRouteForPage(undefined, 'orders')).toBe('/api/orders/')
     expect(listApiRouteForPage(undefined, undefined)).toBeNull()
+  })
+
+  it('resolves unlink API routes from page metadata', () => {
+    expect(unlinkApiRouteForPage('/api/orders/<id>/', undefined)).toBe('/api/orders/unlink/')
+    expect(unlinkApiRouteForPage(undefined, 'demo/contacts')).toBe('/api/demo/contacts/unlink/')
+    expect(unlinkApiRouteForPage(undefined, undefined)).toBeNull()
+  })
+
+  it('resolves detail API routes from page metadata', () => {
+    const formPage: PageDefinition = {
+      page_id: 'demo.contact.form',
+      type: 'form',
+      path: '/demo/contacts/:id',
+      addon: 'demo',
+      model: 'demo.contact',
+      api_route: '/api/demo/contacts/<id>/',
+    }
+    expect(detailApiRouteForPage(formPage)).toBe('/api/demo/contacts/<id>/')
+
+    expect(
+      detailApiRouteForPage({
+        ...formPage,
+        api_route: undefined,
+        api_prefix: 'demo/contacts',
+      }),
+    ).toBe('/api/demo/contacts/<id>/')
+
+    expect(
+      detailApiRouteForPage({
+        ...formPage,
+        api_route: undefined,
+        api_prefix: undefined,
+      }),
+    ).toBeNull()
   })
 
   it('picks configured form values from a record', () => {

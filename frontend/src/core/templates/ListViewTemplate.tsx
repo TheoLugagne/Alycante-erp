@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { FieldCell, fieldLabel, useModelFields } from '../fields'
 import { createPathForListPage } from '../formValues'
@@ -15,6 +16,12 @@ function detailUrlForRow(detailPath: string, recordId: unknown): string | null {
   return detailPath.replace(':id', String(recordId))
 }
 
+function rowIdsFromRows(rows: ListViewTemplateProps['rows']): number[] {
+  return rows
+    .map((row) => Number(row.id))
+    .filter((id) => !Number.isNaN(id))
+}
+
 export function ListViewTemplate({
   page,
   rows,
@@ -24,6 +31,12 @@ export function ListViewTemplate({
   error = null,
   onRefresh,
   detailPath,
+  selectable = false,
+  selectedIds = [],
+  onToggleRow,
+  onToggleAll,
+  onDelete,
+  deleting = false,
   children,
   actionBar,
 }: ListViewTemplateProps) {
@@ -35,11 +48,18 @@ export function ListViewTemplate({
   const createPathFromRegistry = useCreatePathForModel(page.model)
   const createPath = createPathForListPage(page, createPathFromRegistry)
   const createEnabled = page.create !== false
+  const deleteEnabled = page.delete !== false
   const hasExplicitCreateAction =
     page.actions?.some((action) => action.id === 'create') ?? false
   const showDefaultCreate =
     createEnabled && page.model != null && createPath != null && !hasExplicitCreateAction
-  const showActionBar = onRefresh != null || showDefaultCreate
+  const showActionBar =
+    onRefresh != null || showDefaultCreate || (deleteEnabled && onDelete != null)
+
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds])
+  const allRowIds = useMemo(() => rowIdsFromRows(rows), [rows])
+  const allSelected =
+    allRowIds.length > 0 && allRowIds.every((id) => selectedSet.has(id))
 
   if (loading) {
     return <p className="page-status">Loading…</p>
@@ -57,8 +77,13 @@ export function ListViewTemplate({
         placement="toolbar"
         createPath={createPath}
         createEnabled={createEnabled}
+        deleteEnabled={deleteEnabled}
         onRefresh={onRefresh}
         refreshing={refreshing}
+        onDelete={onDelete}
+        deleting={deleting}
+        selectedCount={selectedIds.length}
+        deleteRequiresSelection
       />
     ) : null)
 
@@ -75,10 +100,24 @@ export function ListViewTemplate({
         <p className="page-status">No records found.</p>
       ) : (
         <div className="model-table-wrap">
-          <table className="model-table">
+          <table className={`model-table${selectable ? ' model-table--selectable' : ''}`}>
             <thead>
               <tr>
-                <th>id</th>
+                {selectable ? (
+                  <th className="model-table__select-heading" aria-label="Select all">
+                    <input
+                      type="checkbox"
+                      checked={allSelected}
+                      readOnly
+                      aria-label="Select all rows"
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        onToggleAll?.()
+                      }}
+                    />
+                  </th>
+                ) : null}
+                <th className="model-table__id-heading">id</th>
                 {columns.map((field) => (
                   <th key={field}>{fieldLabel(field, fieldsByName)}</th>
                 ))}
@@ -88,13 +127,39 @@ export function ListViewTemplate({
             <tbody>
               {rows.map((row) => {
                 const recordId = row.id
+                const numericId = Number(recordId)
+                const checked = !Number.isNaN(numericId) && selectedSet.has(numericId)
                 const detailUrl = detailUrlForRow(resolvedDetailPath, recordId)
 
                 return (
-                  <tr key={String(recordId ?? JSON.stringify(row))}>
-                    <td>
+                  <tr
+                    key={String(recordId ?? JSON.stringify(row))}
+                    className={checked ? 'model-table__row--selected' : undefined}
+                    onClick={
+                      selectable
+                        ? () => {
+                            onToggleRow?.(row)
+                          }
+                        : undefined
+                    }
+                  >
+                    {selectable ? (
+                      <td className="model-table__select-cell">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          readOnly
+                          aria-label={`Select record ${recordId}`}
+                        />
+                      </td>
+                    ) : null}
+                    <td className="model-table__id-cell">
                       {detailUrl ? (
-                        <Link to={detailUrl} state={{ record: row }}>
+                        <Link
+                          to={detailUrl}
+                          state={{ record: row }}
+                          onClick={(event) => event.stopPropagation()}
+                        >
                           {recordId}
                         </Link>
                       ) : (

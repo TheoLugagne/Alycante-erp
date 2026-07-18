@@ -49,6 +49,7 @@ Parsed from TSX by `alycante/http/tsx_pages.py`, validated in `alycante/http/pag
 | `fields` | No | Field names or [field specs](#x2many-field-configuration) exposed in API responses and generic UI |
 | `search` | No | Query param → domain operator map, e.g. `{ name: "ilike" }` |
 | `create` | No | List pages only. Default **enabled** for model-bound lists: toolbar shows a **Create** link to `{listPath}/new` (or an explicit `/new` form page for the same model when registered). Set `false` to hide it. Use explicit `actions` with `id: 'create'` to override label or route. |
+| `delete` | No | List and form pages. Default **enabled** for model-bound pages: list pages show row selection and a **Delete** toolbar button when rows are selected; form pages show a **Delete** button in the form footer with Save/Cancel (not on `/new` create pages). Set `false` to hide delete UI. Use explicit `actions` with `id: 'delete'` to override the built-in button. |
 | `api_prefix` | No | Auto-derived from model if omitted |
 | `api_route` | No | Auto-derived for model pages; required for custom API |
 
@@ -69,10 +70,12 @@ Also export a `viewPatches` array (see [Extending a page](#extending-a-page)).
 
 | Type | Frontend | Auto API | Methods |
 |------|----------|----------|---------|
-| `list` | Table view | `/api/{prefix}/` | GET, POST |
+| `list` | Table view | `/api/{prefix}/`, `/api/{prefix}/unlink/` | GET, POST (list); POST (bulk unlink) |
 | `detail` | Single record | `/api/{prefix}/<id>/` | GET, PATCH, DELETE |
 | `form` | Same as detail | `/api/{prefix}/<id>/` | GET, PATCH, DELETE |
 | `custom` | Your component | None (unless `api_route` set) | — |
+
+List pages with default delete enabled (`delete` unset or `true`) expose row checkboxes and a toolbar **Delete** button. Bulk delete calls `POST /api/{prefix}/unlink/` with body `{ "ids": [1, 2, …] }`. Form pages delete a single record with `DELETE /api/{prefix}/<id>/`.
 
 ### API prefix convention
 
@@ -82,6 +85,7 @@ From model `demo.contact`:
 - Pluralized model: `contacts`
 - Prefix: `demo/contacts`
 - List route: `/api/demo/contacts/`
+- Unlink route: `/api/demo/contacts/unlink/` (bulk delete from list UI)
 - Detail route: `/api/demo/contacts/<id>/`
 
 Pluralization rules live in `api_prefix_from_model()` in `alycante/http/pages.py`.
@@ -111,7 +115,7 @@ export default function ContactList({ page }: AddonPageProps) {
 }
 ```
 
-`ModelListPage` fetches `page.api_route`, renders `ListViewTemplate`, and exposes stable DOM hooks (`model-table`, action bar components, …) that extensions can target with xpath `viewPatches`.
+`ModelListPage` fetches `page.api_route`, renders `ListViewTemplate`, and exposes stable DOM hooks (`model-table`, action bar components, …) that extensions can target with xpath `viewPatches`. When `delete` is enabled (default), the list shows a checkbox column (`model-table__select-*`) and a destructive toolbar button (`action-bar__btn--danger`) after row selection; set `delete: false` to hide selection and bulk delete.
 
 Reference: `alycante/addons/demo/views/ContactList.tsx`.
 

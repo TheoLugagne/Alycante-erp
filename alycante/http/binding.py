@@ -16,7 +16,7 @@ from alycante.http.pages import (
     view_menu_registry,
 )
 from alycante.http.registry import RouteDefinition, route_registry
-from alycante.http.views import ModelDetailView, ModelListCreateView
+from alycante.http.views import ModelDetailView, ModelListCreateView, ModelUnlinkView
 
 if TYPE_CHECKING:
     from alycante.orm.environments import Environment
@@ -70,6 +70,40 @@ def _create_detail_view(page: PageDefinition) -> type[ModelDetailView]:
     return type(name, (ModelDetailView,), attrs)
 
 
+def _create_unlink_view(page: PageDefinition) -> type[ModelUnlinkView]:
+    attrs: dict[str, Any] = {
+        "model_name": page.model,
+        "__module__": __name__,
+    }
+    name = f"BoundUnlinkView_{_safe_class_name(page.page_id)}"
+    attrs["__qualname__"] = name
+    return type(name, (ModelUnlinkView,), attrs)
+
+
+def _unlink_api_route(page: PageDefinition) -> str:
+    if not page.api_prefix:
+        raise AlycanteError(
+            f"Page {page.page_id!r} with model {page.model!r} has no api_prefix."
+        )
+    return f"/api/{page.api_prefix}/unlink/"
+
+
+def _register_unlink_route(page: PageDefinition) -> None:
+    if page.type != "list" or not page.model:
+        return
+
+    view_cls = _create_unlink_view(page)
+    route_registry.register(
+        RouteDefinition(
+            path=_django_path(_unlink_api_route(page)),
+            view=view_cls,
+            name=f"{page.page_id}.unlink",
+            module=page.addon,
+            methods=("POST",),
+        )
+    )
+
+
 def _register_model_page_route(
     page: PageDefinition,
     *,
@@ -98,6 +132,8 @@ def _register_model_page_route(
             methods=methods,
         )
     )
+    if page.type == "list":
+        _register_unlink_route(page)
 
 
 def _unregister_bound_model_routes_for_addon(addon_name: str) -> None:
@@ -217,7 +253,9 @@ def _bind_menus(*, env: Environment | None = None) -> None:
 def _is_bound_model_route(route: RouteDefinition) -> bool:
     view = route.view
     return isinstance(view, type) and (
-        issubclass(view, ModelListCreateView) or issubclass(view, ModelDetailView)
+        issubclass(view, ModelListCreateView)
+        or issubclass(view, ModelDetailView)
+        or issubclass(view, ModelUnlinkView)
     )
 
 

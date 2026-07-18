@@ -58,6 +58,30 @@ export function listApiRouteForPage(
   return null
 }
 
+export function unlinkApiRouteForPage(
+  apiRoute: string | undefined,
+  apiPrefix: string | undefined,
+): string | null {
+  if (apiPrefix) {
+    return `/api/${apiPrefix}/unlink/`
+  }
+  const listRoute = listApiRouteForPage(apiRoute, undefined)
+  if (listRoute) {
+    return `${listRoute}unlink/`
+  }
+  return null
+}
+
+export function detailApiRouteForPage(page: PageDefinition): string | null {
+  if (page.api_route) {
+    return page.api_route
+  }
+  if (page.api_prefix) {
+    return `/api/${page.api_prefix}/<id>/`
+  }
+  return null
+}
+
 export function pickFormValues(record: ModelRecord, fieldNames: string[]): ModelRecord {
   const values: ModelRecord = {}
   for (const fieldName of fieldNames) {

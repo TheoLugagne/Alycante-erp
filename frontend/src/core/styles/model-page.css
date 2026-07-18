@@ -78,9 +78,34 @@
   vertical-align: top;
 }
 
-.model-table th:first-child,
-.model-table td:first-child {
+.model-table__select-heading,
+.model-table__select-cell {
+  text-align: center;
+  vertical-align: middle;
+  width: 2.5rem;
+}
+
+.model-table__select-heading input,
+.model-table__select-cell input {
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.model-table__id-heading,
+.model-table__id-cell {
   width: 4.5rem;
+}
+
+.model-table--selectable tbody tr {
+  cursor: pointer;
+}
+
+.model-table__row--selected {
+  background: var(--color-primary-soft);
+}
+
+.model-table--selectable .model-table__row--selected:hover {
+  background: color-mix(in srgb, var(--color-primary-soft) 85%, var(--color-primary) 15%);
 }
 
 .model-table__actions-heading,

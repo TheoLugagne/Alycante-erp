@@ -66,3 +66,127 @@ describe('ActionBar default Create button', () => {
     expect(markup.indexOf('Create')).toBeLessThan(markup.indexOf('Refresh'))
   })
 })
+
+describe('ActionBar default Delete button', () => {
+  it('renders Delete when onDelete is set and deleteEnabled', () => {
+    const markup = renderActionBar({ onDelete: () => {} })
+
+    expect(markup).toContain('action-bar__btn--danger')
+    expect(markup).toContain('Delete')
+  })
+
+  it('hides Delete when deleteEnabled is false', () => {
+    const markup = renderActionBar({
+      onDelete: () => {},
+      deleteEnabled: false,
+    })
+
+    expect(markup).not.toContain('Delete')
+    expect(markup).not.toContain('action-bar__btn--danger')
+  })
+
+  it('hides Delete when onDelete is missing', () => {
+    const markup = renderActionBar({ deleteEnabled: true })
+
+    expect(markup).not.toContain('Delete')
+  })
+
+  it('hides default Delete when actions contains id delete', () => {
+    const actions: ActionDefinition[] = [
+      {
+        id: 'delete',
+        label: 'Remove',
+        type: 'custom',
+      },
+    ]
+    const markup = renderActionBar({
+      onDelete: () => {},
+      actions,
+    })
+
+    expect(markup).not.toContain('action-bar__btn--danger')
+    expect(markup).toContain('Remove')
+    expect(markup).not.toContain('>Delete<')
+  })
+
+  it('hides Delete when deleteRequiresSelection and no rows selected', () => {
+    const markup = renderActionBar({
+      onDelete: () => {},
+      deleteRequiresSelection: true,
+      selectedCount: 0,
+    })
+
+    expect(markup).not.toContain('Delete')
+  })
+
+  it('shows Delete when deleteRequiresSelection and at least one row selected', () => {
+    const markup = renderActionBar({
+      onDelete: () => {},
+      deleteRequiresSelection: true,
+      selectedCount: 2,
+    })
+
+    expect(markup).toContain('Delete')
+    expect(markup).toContain('action-bar__btn--danger')
+  })
+
+  it('shows Deleting… while deleting', () => {
+    const markup = renderActionBar({
+      onDelete: () => {},
+      deleting: true,
+    })
+
+    expect(markup).toContain('Deleting…')
+    expect(markup).not.toContain('>Delete<')
+  })
+
+  it('shows Delete and Refresh together on the toolbar', () => {
+    const markup = renderActionBar({
+      onDelete: () => {},
+      onRefresh: () => {},
+    })
+
+    expect(markup).toContain('Refresh')
+    expect(markup).toContain('Delete')
+    expect(markup.indexOf('Refresh')).toBeLessThan(markup.indexOf('Delete'))
+  })
+
+  it('hides Delete on non-toolbar placement', () => {
+    const markup = renderActionBar({
+      onDelete: () => {},
+      placement: 'header',
+    })
+
+    expect(markup).not.toContain('Delete')
+  })
+})
+
+describe('ActionBar action visibility', () => {
+  it('shows actions with visible selected when selectedCount >= 1', () => {
+    const actions: ActionDefinition[] = [
+      {
+        id: 'archive',
+        label: 'Archive',
+        type: 'custom',
+        visible: 'selected',
+      },
+    ]
+    const markup = renderActionBar({ actions, selectedCount: 1 })
+
+    expect(markup).toContain('Archive')
+  })
+
+  it('hides actions with visible selected when selectedCount is 0', () => {
+    const actions: ActionDefinition[] = [
+      {
+        id: 'archive',
+        label: 'Archive',
+        type: 'custom',
+        visible: 'selected',
+      },
+    ]
+    const markup = renderActionBar({ actions, selectedCount: 0 })
+
+    expect(markup).not.toContain('Archive')
+  })
+})
