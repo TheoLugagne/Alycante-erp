@@ -1,0 +1,172 @@
+import { useMemo, useState } from 'react'
+import { Modal } from '../components/Modal'
+import { fieldLabel, useModelFields } from '../fields'
+import { FieldCell } from '../fields/FieldCell'
+import { parseRelationalRef } from '../fields/parseValues'
+import type { RelationalRef } from '../fields/types'
+import { useListPageForModel } from '../PagePathsContext'
+import type { ModelRecord } from '../types'
+import { useSearch } from './useSearch'
+
+export interface SearchProps {
+  model: string
+  excludeIds?: number[]
+  multi?: boolean
+  onSelect: (records: RelationalRef[]) => void
+  onClose: () => void
+  onCreateNew?: () => void
+}
+
+function rowToRelationalRef(row: ModelRecord, columns: string[]): RelationalRef {
+  const id = Number(row.id)
+  for (const column of columns) {
+    const value = row[column]
+    if (typeof value === 'string' && value.trim()) {
+      return { id, display_name: value }
+    }
+    const ref = parseRelationalRef(value)
+    if (ref) {
+      return ref
+    }
+  }
+  return { id, display_name: `#${id}` }
+}
+
+export function Search({
+  model,
+  excludeIds = [],
+  multi = true,
+  onSelect,
+  onClose,
+  onCreateNew,
+}: SearchProps) {
+  const listPage = useListPageForModel(model)
+  const [query, setQuery] = useState('')
+  const [selectedIds, setSelectedIds] = useState<number[]>([])
+  const { rows, loading, error, columns } = useSearch(model, query)
+  const { fieldsByName } = useModelFields(model)
+
+  const excludeSet = useMemo(() => new Set(excludeIds), [excludeIds])
+
+  const visibleRows = useMemo(
+    () => rows.filter((row) => !excludeSet.has(Number(row.id))),
+    [excludeSet, rows],
+  )
+
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds])
+
+  function toggleRow(row: ModelRecord) {
+    const id = Number(row.id)
+    if (Number.isNaN(id)) {
+      return
+    }
+
+    if (!multi) {
+      setSelectedIds([id])
+      return
+    }
+
+    setSelectedIds((current) =>
+      current.includes(id) ? current.filter((existingId) => existingId !== id) : [...current, id],
+    )
+  }
+
+  function handleConfirm() {
+    const selectedRows = visibleRows.filter((row) => selectedSet.has(Number(row.id)))
+    onSelect(selectedRows.map((row) => rowToRelationalRef(row, columns)))
+  }
+
+  const title = listPage?.name ?? model
+
+  return (
+    <Modal
+      title={`Search ${title}`}
+      onClose={onClose}
+      footer={
+        <div className="search__actions">
+          {onCreateNew ? (
+            <button type="button" className="search__create" onClick={onCreateNew}>
+              Create new
+            </button>
+          ) : null}
+          <div className="search__actions-main">
+            <button type="button" onClick={onClose}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="search__confirm"
+              disabled={selectedIds.length === 0}
+              onClick={handleConfirm}
+            >
+              Confirm
+            </button>
+          </div>
+        </div>
+      }
+    >
+      <div className="search">
+        <input
+          className="search__input field-input"
+          type="search"
+          placeholder="Search…"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          autoFocus
+        />
+        {loading ? <p className="search__status">Loading…</p> : null}
+        {error ? <p className="search__status search__status--error">{error}</p> : null}
+        {!loading && !error && visibleRows.length === 0 ? (
+          <p className="search__status">No records found.</p>
+        ) : null}
+        {visibleRows.length > 0 ? (
+          <div className="search__results">
+            <table className="search__table model-table">
+              <thead>
+                <tr>
+                  <th className="search__select-heading" aria-label="Select" />
+                  {columns.map((column) => (
+                    <th key={column}>{fieldLabel(column, fieldsByName)}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {visibleRows.map((row) => {
+                  const id = Number(row.id)
+                  const checked = selectedSet.has(id)
+                  return (
+                    <tr
+                      key={String(row.id ?? JSON.stringify(row))}
+                      className={checked ? 'search__row--selected' : undefined}
+                      onClick={() => toggleRow(row)}
+                    >
+                      <td className="search__select-cell">
+                        <input
+                          type={multi ? 'checkbox' : 'radio'}
+                          checked={checked}
+                          readOnly
+                          aria-label={`Select record ${id}`}
+                        />
+                      </td>
+                      {columns.map((column) => (
+                        <td key={column}>
+                          <FieldCell
+                            fieldName={column}
+                            value={row[column]}
+                            mode="list"
+                            fieldsByName={fieldsByName}
+                            fieldSpecs={listPage?.field_specs}
+                          />
+                        </td>
+                      ))}
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+      </div>
+    </Modal>
+  )
+}

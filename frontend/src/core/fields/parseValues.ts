@@ -1,4 +1,4 @@
-import type { RelationalRef, X2ManyValue } from './types'
+import type { RelationalRef, X2ManyRecord, X2ManyValue } from './types'
 
 export function isRelationalRef(value: unknown): value is RelationalRef {
   if (value == null || typeof value !== 'object') {
@@ -28,6 +28,25 @@ export function parseRelationalRef(value: unknown): RelationalRef | null {
   return null
 }
 
+export function parseX2ManyRecord(value: unknown): X2ManyRecord | null {
+  if (value == null || typeof value !== 'object' || !('id' in value)) {
+    const ref = parseRelationalRef(value)
+    return ref ? { id: ref.id, display_name: ref.display_name } : null
+  }
+
+  const record = value as Record<string, unknown>
+  const id = Number(record.id)
+  if (Number.isNaN(id)) {
+    return null
+  }
+
+  const parsed: X2ManyRecord = { ...record, id }
+  if (typeof record.display_name === 'string') {
+    parsed.display_name = record.display_name
+  }
+  return parsed
+}
+
 export function isX2ManyValue(value: unknown): value is X2ManyValue {
   if (value == null || typeof value !== 'object') {
     return false
@@ -41,7 +60,14 @@ export function parseX2ManyValue(value: unknown): X2ManyValue | null {
     return { ids: [], count: 0 }
   }
   if (isX2ManyValue(value)) {
-    return value
+    const record = value as unknown as Record<string, unknown>
+    const ids = (record.ids as number[]).map((id) => Number(id)).filter((id) => !Number.isNaN(id))
+    const records = Array.isArray(record.records)
+      ? (record.records as unknown[])
+          .map((item) => parseX2ManyRecord(item))
+          .filter((item): item is X2ManyRecord => item != null)
+      : undefined
+    return { ids, count: typeof record.count === 'number' ? record.count : ids.length, records }
   }
   if (Array.isArray(value)) {
     const ids = value.map((item) => Number(item)).filter((id) => !Number.isNaN(id))

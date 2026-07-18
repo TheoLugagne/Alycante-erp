@@ -1,7 +1,12 @@
 """Model metadata HTTP endpoints."""
 
 from alycante.http.routing import route
-from alycante.http.views import ModelFieldsView, ModelNameGetView, ModelOnchangeView
+from alycante.http.views import (
+    ModelFieldsView,
+    ModelNameGetView,
+    ModelOnchangeView,
+    ModelReadView,
+)
 
 
 @route(
@@ -30,4 +35,14 @@ class CoreModelNameGetView(ModelNameGetView):
     methods=("POST",),
 )
 class CoreModelOnchangeView(ModelOnchangeView):
+    pass
+
+
+@route(
+    "models/<path:model_name>/read/",
+    name="core.models.read",
+    module="core",
+    methods=("POST",),
+)
+class CoreModelReadView(ModelReadView):
     pass

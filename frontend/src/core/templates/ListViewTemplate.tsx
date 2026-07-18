@@ -62,49 +62,51 @@ export function ListViewTemplate({
       {rows.length === 0 ? (
         <p className="page-status">No records found.</p>
       ) : (
-        <table className="model-table">
-          <thead>
-            <tr>
-              <th>id</th>
-              {columns.map((field) => (
-                <th key={field}>{fieldLabel(field, fieldsByName)}</th>
-              ))}
-              <th className="model-table__actions-heading" aria-label="Row actions" />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => {
-              const recordId = row.id
-              const detailUrl = detailUrlForRow(resolvedDetailPath, recordId)
+        <div className="model-table-wrap">
+          <table className="model-table">
+            <thead>
+              <tr>
+                <th>id</th>
+                {columns.map((field) => (
+                  <th key={field}>{fieldLabel(field, fieldsByName)}</th>
+                ))}
+                <th className="model-table__actions-heading" aria-label="Row actions" />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => {
+                const recordId = row.id
+                const detailUrl = detailUrlForRow(resolvedDetailPath, recordId)
 
-              return (
-                <tr key={String(recordId ?? JSON.stringify(row))}>
-                  <td>
-                    {detailUrl ? (
-                      <Link to={detailUrl} state={{ record: row }}>
-                        {recordId}
-                      </Link>
-                    ) : (
-                      recordId
-                    )}
-                  </td>
-                  {columns.map((field) => (
-                    <td key={field}>
-                      <FieldCell
-                        fieldName={field}
-                        value={row[field]}
-                        mode="list"
-                        fieldsByName={fieldsByName}
-                        fieldSpecs={fieldSpecs}
-                      />
+                return (
+                  <tr key={String(recordId ?? JSON.stringify(row))}>
+                    <td>
+                      {detailUrl ? (
+                        <Link to={detailUrl} state={{ record: row }}>
+                          {recordId}
+                        </Link>
+                      ) : (
+                        recordId
+                      )}
                     </td>
-                  ))}
-                  <td className="model-table__actions-cell" />
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+                    {columns.map((field) => (
+                      <td key={field}>
+                        <FieldCell
+                          fieldName={field}
+                          value={row[field]}
+                          mode="list"
+                          fieldsByName={fieldsByName}
+                          fieldSpecs={fieldSpecs}
+                        />
+                      </td>
+                    ))}
+                    <td className="model-table__actions-cell" />
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
       {children}
     </ViewPageLayout>

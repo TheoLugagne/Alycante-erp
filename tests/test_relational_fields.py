@@ -367,7 +367,19 @@ def test_read_one2many_expand_relational_returns_ids_and_count() -> None:
 
     rows = Recordset(env, Order, (1,)).read(["line_ids"], expand_relational=True)
 
-    assert rows == [{"id": 1, "line_ids": {"ids": [101, 102], "count": 2}}]
+    assert rows == [
+        {
+            "id": 1,
+            "line_ids": {
+                "ids": [101, 102],
+                "count": 2,
+                "records": [
+                    {"id": 101, "display_name": "#101"},
+                    {"id": 102, "display_name": "#102"},
+                ],
+            },
+        }
+    ]
 
 
 def test_read_many2many_returns_linked_ids() -> None:

@@ -13,7 +13,7 @@ function pluralize(name: string): string {
   return `${name}s`
 }
 
-function apiPrefixFromModel(modelName: string): string {
+export function apiPrefixFromModel(modelName: string): string {
   const [module, model] = modelName.split('.', 2)
   if (!module || !model) {
     throw new Error(`Invalid model name "${modelName}"; expected format 'module.model'.`)
@@ -41,7 +41,10 @@ export function enrichPageDefinition(
   const apiRoute =
     input.api_route ?? (apiPrefix ? apiRouteForPage(input.type, apiPrefix) : undefined)
 
-  const fieldSpecs = input.fields?.map((name) => ({ name }))
+  const fieldSpecs = input.fields?.map((item) =>
+    typeof item === 'string' ? { name: item } : { ...item },
+  )
+  const fieldNames = fieldSpecs?.map((spec) => spec.name)
 
   return {
     page_id: input.id,
@@ -51,7 +54,7 @@ export function enrichPageDefinition(
     name: input.name,
     model: input.model,
     component,
-    fields: input.fields,
+    fields: fieldNames,
     field_specs: fieldSpecs,
     search: input.search,
     actions: input.actions,

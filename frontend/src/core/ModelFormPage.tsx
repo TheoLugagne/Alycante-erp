@@ -25,6 +25,7 @@ import {
   serializeRecordPayload,
   validateFormRecord,
 } from './formValues'
+import { saveNestedX2ManyRecords } from './x2manySave'
 import { detailUrlForRecord } from './PagePathsContext'
 import { FormViewTemplate } from './templates'
 import type { ModelRecord, PageDefinition } from './types'
@@ -258,19 +259,102 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
     setFormError(null)
     setFieldErrors({})
 
-    const payload = serializeRecordPayload(values, editableColumns, fieldsByName)
+    let workingValues = values
 
     try {
-      const response = await fetch(
-        isCreate
-          ? listApiRoute!
-          : apiRouteForRecord(page.api_route!, recordId!),
-        {
-          method: isCreate ? 'POST' : 'PATCH',
+      if (isCreate) {
+        const createPayload = serializeRecordPayload(workingValues, editableColumns, fieldsByName)
+        const createResponse = await fetch(listApiRoute!, {
+          method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
+          body: JSON.stringify(createPayload),
+        })
+
+        if (!createResponse.ok) {
+          const body = (await createResponse.json().catch(() => null)) as { error?: string } | null
+          const message = body?.error ?? `${createResponse.status} ${createResponse.statusText}`
+          const parsed = parseFieldErrorMessage(message, fieldsByName)
+          if (parsed.fieldName) {
+            setFieldErrors({ [parsed.fieldName]: parsed.message })
+            setFormError('Fix the highlighted fields.')
+          } else {
+            setFormError(message)
+          }
+          return null
+        }
+
+        const created = (await createResponse.json()) as ModelRecord
+        const parentId = Number(created.id)
+        workingValues = await saveNestedX2ManyRecords(
+          workingValues,
+          sourceRecord,
+          fieldsByName,
+          editableColumns,
+          {
+            parentModelName: page.model,
+            parentRecordId: Number.isNaN(parentId) ? undefined : parentId,
+          },
+        )
+
+        const linkPayload = serializeRecordPayload(workingValues, editableColumns, fieldsByName)
+        const initialPayload = serializeRecordPayload(values, editableColumns, fieldsByName)
+        const needsLinkPatch = JSON.stringify(linkPayload) !== JSON.stringify(initialPayload)
+
+        if (needsLinkPatch && page.api_route && created.id != null) {
+          const patchResponse = await fetch(apiRouteForRecord(page.api_route, created.id), {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(linkPayload),
+          })
+
+          if (!patchResponse.ok) {
+            const body = (await patchResponse.json().catch(() => null)) as { error?: string } | null
+            const message = body?.error ?? `${patchResponse.status} ${patchResponse.statusText}`
+            setFormError(message)
+            return null
+          }
+
+          const saved = (await patchResponse.json()) as ModelRecord
+          setSourceRecord(saved)
+          setValues(pickFormValues(saved, columns))
+          setFormError(null)
+          setFieldErrors({})
+          return saved
+        }
+
+        setSourceRecord(created)
+        setValues(pickFormValues(created, columns))
+        setFormError(null)
+        setFieldErrors({})
+        return created
+      }
+
+      workingValues = await saveNestedX2ManyRecords(
+        workingValues,
+        sourceRecord,
+        fieldsByName,
+        editableColumns,
+        {
+          parentModelName: page.model,
+          parentRecordId: parseRecordId(recordId),
         },
       )
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : 'Failed to save related records.',
+      )
+      setSaving(false)
+      return null
+    }
+
+    const payload = serializeRecordPayload(workingValues, editableColumns, fieldsByName)
+
+    try {
+      const response = await fetch(apiRouteForRecord(page.api_route!, recordId!), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
 
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null
@@ -287,6 +371,7 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
 
       const saved = (await response.json()) as ModelRecord
       setSourceRecord(saved)
+      setValues(pickFormValues(saved, columns))
       setFormError(null)
       setFieldErrors({})
       return saved
@@ -297,12 +382,15 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
       setSaving(false)
     }
   }, [
+    columns,
     editableColumns,
     fieldsByName,
     isCreate,
     listApiRoute,
     page.api_route,
+    page.model,
     recordId,
+    sourceRecord,
     values,
   ])
 

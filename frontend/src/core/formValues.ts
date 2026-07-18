@@ -81,8 +81,13 @@ function serializeFieldValue(field: FieldMeta, value: unknown): unknown {
       return ref?.id ?? null
     }
     case 'one2many':
-    case 'many2many':
-      return undefined
+    case 'many2many': {
+      const x2Many = parseX2ManyValue(value)
+      if (!x2Many) {
+        return undefined
+      }
+      return [...x2Many.ids].filter((id) => id > 0).sort((left, right) => left - right)
+    }
     default:
       if (value == null || value === '') {
         return field.required ? '' : null
@@ -212,7 +217,7 @@ function normalizeFormValue(field: FieldMeta | undefined, value: unknown): unkno
       if (!x2Many) {
         return null
       }
-      return [...x2Many.ids].sort((left, right) => left - right)
+      return [...x2Many.ids].filter((id) => id > 0).sort((left, right) => left - right)
     }
     default:
       if (value === null || value === '') {

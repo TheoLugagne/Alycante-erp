@@ -17,17 +17,26 @@ export interface FieldMeta {
   compute?: string | null
   related_model: string | null
   selection: SelectionOption[] | null
+  default?: unknown
   password?: boolean
 }
+
+import type { FieldSpec, ModelRecord } from '../types'
 
 export interface RelationalRef {
   id: number
   display_name: string
 }
 
+export interface X2ManyRecord extends ModelRecord {
+  id: number
+  display_name?: string
+}
+
 export interface X2ManyValue {
   ids: number[]
   count: number
+  records?: X2ManyRecord[]
 }
 
 export interface FieldSnippetProps {
@@ -35,5 +44,6 @@ export interface FieldSnippetProps {
   value: unknown
   mode: FieldDisplayMode
   widget?: string
+  options?: FieldSpec['options']
   onChange?: (value: unknown) => void
 }

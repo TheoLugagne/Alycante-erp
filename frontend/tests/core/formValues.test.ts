@@ -225,6 +225,35 @@ describe('serializeRecordPayload', () => {
       active: true,
     })
   })
+
+  it('serializes x2many fields as sorted id lists', () => {
+    const fieldsByName = fieldsMap([
+      ['line_ids', { type: 'one2many' }],
+      ['tag_ids', { type: 'many2many' }],
+    ])
+
+    const payload = serializeRecordPayload(
+      {
+        line_ids: {
+          ids: [3, 1, 2],
+          count: 3,
+          records: [
+            { id: 3, display_name: 'Line C' },
+            { id: 1, display_name: 'Line A' },
+            { id: 2, display_name: 'Line B' },
+          ],
+        },
+        tag_ids: { ids: [7], count: 1, records: [{ id: 7, display_name: 'Tag' }] },
+      },
+      ['line_ids', 'tag_ids'],
+      fieldsByName,
+    )
+
+    expect(payload).toEqual({
+      line_ids: [1, 2, 3],
+      tag_ids: [7],
+    })
+  })
 })
 
 describe('serializeOnchangePayload', () => {

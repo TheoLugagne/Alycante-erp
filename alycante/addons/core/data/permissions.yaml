@@ -1,5 +1,5 @@
 - model: core.model.access
-  noupdate: false
+  noupdate: true
   records:
     - name: core.administration.permissions.core_module
       model_name: core.module
@@ -51,14 +51,6 @@
 
     - name: core.administration.permissions.core_parameters
       model_name: core.parameters
-      group_name: Administration
-      perm_read: true
-      perm_write: true
-      perm_create: true
-      perm_unlink: true
-
-    - name: core.administration.permissions.core_module
-      model_name: core.module
       group_name: Administration
       perm_read: true
       perm_write: true

@@ -152,7 +152,7 @@ class CoreModelAccess(Model):
     _table = "core_model_access"
     _description = "Model Access"
 
-    name = fields.Char(required=True, unique=True)
+    name = fields.Char(required=True, readonly=True, unique=True)
     model_name = fields.Char(index=True)
     model_id = fields.Many2One("core.model", required=True, index=True)
     group_name = fields.Char(index=True)
@@ -168,11 +168,30 @@ class CoreModelAccess(Model):
             if not model:
                 raise AlycanteError(f"Model {vals['model_name']!r} not found.")
             vals["model_id"] = model.id
+        elif vals.get("model_id") and "model_name" not in vals:
+            model = self.env["core.model"].browse(int(vals["model_id"])).exists()
+            if model:
+                rows = model.read(["name"])
+                if rows:
+                    vals["model_name"] = rows[0]["name"]
+
         if "group_name" in vals:
             groups = self.env["core.groups"].search([("name", "=", vals["group_name"])], limit=1)
             if not groups:
                 raise AlycanteError(f"Group {vals['group_name']!r} not found.")
             vals["group_id"] = groups.id
+        elif vals.get("group_id") and "group_name" not in vals:
+            groups = self.env["core.groups"].browse(int(vals["group_id"])).exists()
+            if groups:
+                rows = groups.read(["name"])
+                if rows:
+                    vals["group_name"] = rows[0]["name"]
+
+        if not vals.get("name"):
+            model_name = vals.get("model_name")
+            group_name = vals.get("group_name")
+            if model_name and group_name:
+                vals["name"] = f"{group_name}.{model_name}"
         return super().create(vals)
 
 __all__ = [

@@ -1,3 +1,8 @@
+.model-page {
+  max-width: 100%;
+  min-width: 0;
+}
+
 .model-page__header {
   margin-bottom: 1rem;
 }
@@ -48,20 +53,39 @@
   font-size: 0.9rem;
 }
 
+.model-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 .model-table {
-  border-collapse: collapse;
-  width: 100%;
   background: var(--color-surface);
+  border-collapse: collapse;
   border-radius: var(--radius-md);
-  overflow: hidden;
   box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  table-layout: fixed;
+  width: 100%;
 }
 
 .model-table th,
 .model-table td {
   border-bottom: 1px solid var(--color-border);
+  min-width: 0;
+  overflow: hidden;
   padding: 0.65rem 0.85rem;
   text-align: left;
+  vertical-align: top;
+}
+
+.model-table th:first-child,
+.model-table td:first-child {
+  width: 4.5rem;
+}
+
+.model-table__actions-heading,
+.model-table__actions-cell {
+  width: 2.5rem;
 }
 
 .model-table th {

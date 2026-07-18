@@ -22,6 +22,7 @@ export interface ActionDefinition {
 export interface FieldSpec {
   name: string
   widget?: string
+  options?: { edit?: 'full' | 'link' | 'readonly' }
 }
 
 export interface PageExtension {
@@ -31,6 +32,8 @@ export interface PageExtension {
   sequence: number
 }
 
+export type PageFieldInput = string | FieldSpec
+
 export interface PageDefinitionInput {
   id: string
   type: PageType
@@ -39,7 +42,7 @@ export interface PageDefinitionInput {
   path?: string
   inherit?: string
   sequence?: number
-  fields?: string[]
+  fields?: PageFieldInput[]
   search?: Record<string, string>
   actions?: ActionDefinition[]
   api_prefix?: string

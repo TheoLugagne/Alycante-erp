@@ -302,6 +302,52 @@ class ModelNameGetView(PublicAPIView):
         return Response(env[model_name].browse(ids).name_get())
 
 
+class ModelReadView(PublicAPIView):
+    def post(self, request: Request, model_name: str) -> Response:
+        from alycante.orm.commands import _comodel_read_field_names, read
+
+        env = get_env()
+        try:
+            model_cls = get_model_class(env.registry, model_name)
+        except MissingError as exc:
+            return orm_error_response(exc)
+
+        ids_payload = request.data.get("ids")
+        if not isinstance(ids_payload, list):
+            return Response(
+                {"error": "Request body must include an 'ids' list."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            ids = [int(record_id) for record_id in ids_payload]
+        except (TypeError, ValueError):
+            return Response(
+                {"error": "Each id in 'ids' must be an integer."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        fields_payload = request.data.get("fields")
+        field_names: list[str] | None
+        if fields_payload is None:
+            field_names = None
+        elif isinstance(fields_payload, list) and all(
+            isinstance(name, str) and name.strip() for name in fields_payload
+        ):
+            field_names = [name.strip() for name in fields_payload]
+        else:
+            return Response(
+                {"error": "'fields' must be a list of non-empty strings when provided."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if field_names is None:
+            field_names = _comodel_read_field_names(model_cls)
+
+        recordset = env[model_name].browse(ids)
+        return Response(read(recordset, field_names, expand_relational=True))
+
+
 class ModuleListView(PublicAPIView):
     def get(self, request: Request) -> Response:
         from alycante.modules.installation import list_module_catalog

@@ -1,5 +1,6 @@
 import { dedupedFetchJson } from './dedupedFetch'
-import type { FieldMeta } from './fields/types'
+import type { FieldMeta, RelationalRef, X2ManyRecord } from './fields/types'
+import { apiPrefixFromModel } from './pageMeta'
 import type { MenuNode, ModelRecord, PageDefinition, StyleDefinition } from './types'
 
 const modelFieldsCache = new Map<string, FieldMeta[]>()
@@ -22,6 +23,85 @@ export function fetchStyles(): Promise<StyleDefinition[]> {
 
 export function apiRouteForRecord(apiRoute: string, recordId: string | number): string {
   return apiRoute.replace('<id>', String(recordId))
+}
+
+export function listApiRouteForModel(modelName: string): string {
+  return `/api/${apiPrefixFromModel(modelName)}/`
+}
+
+export async function fetchModelNameGet(
+  modelName: string,
+  ids: number[],
+): Promise<RelationalRef[]> {
+  if (ids.length === 0) {
+    return []
+  }
+
+  return dedupedFetchJson<RelationalRef[]>(
+    `/api/models/${modelName}/name_get/`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids }),
+    },
+    parseApiError,
+  )
+}
+
+export async function fetchModelRecordsRead(
+  modelName: string,
+  ids: number[],
+  fields?: string[],
+): Promise<X2ManyRecord[]> {
+  if (ids.length === 0) {
+    return []
+  }
+
+  const body: Record<string, unknown> = { ids }
+  if (fields?.length) {
+    body.fields = fields
+  }
+
+  return dedupedFetchJson<X2ManyRecord[]>(
+    `/api/models/${modelName}/read/`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    },
+    parseApiError,
+  )
+}
+
+export async function createModelRecord(
+  modelName: string,
+  payload: ModelRecord,
+): Promise<ModelRecord> {
+  return dedupedFetchJson<ModelRecord>(
+    listApiRouteForModel(modelName),
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+    parseApiError,
+  )
+}
+
+export async function patchModelRecord(
+  modelName: string,
+  recordId: number,
+  payload: ModelRecord,
+): Promise<ModelRecord> {
+  return dedupedFetchJson<ModelRecord>(
+    apiRouteForRecord(`/api/${apiPrefixFromModel(modelName)}/<id>/`, recordId),
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+    parseApiError,
+  )
 }
 
 export async function fetchModelFields(modelName: string): Promise<FieldMeta[]> {

@@ -73,6 +73,8 @@ def _inherits_map(model: type[Model]) -> dict[str, str]:
 def _split_values(
     model: type[Model],
     vals: dict[str, Any],
+    *,
+    create: bool = False,
 ) -> tuple[dict[str, Any], dict[str, dict[str, Any]], dict[str, Any]]:
     """Split *vals* into local columns, delegated values, and x2many writes."""
     local: dict[str, Any] = {}
@@ -93,7 +95,7 @@ def _split_values(
             continue
         if not field.store:
             continue
-        if field.readonly:
+        if field.readonly and not create:
             continue
         local[name] = value
     return local, delegated, x2many
@@ -490,7 +492,7 @@ def create(
 
     with env.cr.cursor() as cursor:
         for vals in vals_list:
-            local_vals, delegated_vals, x2many_vals = _split_values(model, vals)
+            local_vals, delegated_vals, x2many_vals = _split_values(model, vals, create=True)
             inherits = _inherits_map(model)
 
             for parent_name, parent_field_vals in delegated_vals.items():
@@ -626,6 +628,48 @@ def _format_display_name(value: Any, record_id: int) -> str:
     return str(value)
 
 
+def _comodel_read_field_names(model_cls: type[Model]) -> list[str]:
+    return [
+        name
+        for name, field in model_cls._fields.items()
+        if name != "id"
+        and field.store
+        and field._type not in _NON_COLUMN_FIELD_TYPES
+    ]
+
+
+def _batch_read_comodel_records(
+    env: Any,
+    model_name: str,
+    ids: Iterable[int],
+    *,
+    field_names: Sequence[str] | None = None,
+) -> dict[int, dict[str, Any]]:
+    from alycante.exceptions import MissingError
+    from alycante.orm.models import Recordset as RecordsetCls
+
+    id_list = [int(record_id) for record_id in ids]
+    if not id_list:
+        return {}
+
+    try:
+        model_cls = env.registry[model_name]
+    except MissingError:
+        return {record_id: {"id": record_id} for record_id in id_list}
+
+    resolved_fields = (
+        list(field_names)
+        if field_names is not None
+        else _comodel_read_field_names(model_cls)
+    )
+    if not resolved_fields:
+        resolved_fields = ["id"]
+
+    recordset = RecordsetCls(env, model_cls, id_list)
+    rows = read(recordset, resolved_fields, expand_relational=True)
+    return {int(row["id"]): row for row in rows}
+
+
 def _batch_name_get(
     env: Any,
     model_name: str,
@@ -759,21 +803,42 @@ def _expand_relational_values(
     field_names: Sequence[str],
 ) -> None:
     many2one_ids: dict[tuple[str, str], set[int]] = {}
+    x2many_ids: dict[tuple[str, str], set[int]] = {}
     for row in rows:
         for name in field_names:
             field = model._fields.get(name)
-            if field is None or field._type not in {"many2one", "one2one"}:
+            if field is None:
                 continue
-            value = row.get(name)
-            if value is None:
-                continue
-            related_model = _related_model_name(field)
-            if related_model is None:
-                continue
-            many2one_ids.setdefault((name, related_model), set()).add(int(value))
+            field_type = field._type
+            if field_type in {"many2one", "one2one"}:
+                value = row.get(name)
+                if value is None:
+                    continue
+                related_model = _related_model_name(field)
+                if related_model is None:
+                    continue
+                many2one_ids.setdefault((name, related_model), set()).add(int(value))
+            elif field_type in {"one2many", "many2many"}:
+                value = row.get(name)
+                if value is None:
+                    continue
+                related_model = _related_model_name(field)
+                if related_model is None:
+                    continue
+                if isinstance(value, list):
+                    ids = [int(item) for item in value]
+                else:
+                    ids = [int(value)]
+                x2many_ids.setdefault((name, related_model), set()).update(ids)
 
     display_names: dict[tuple[str, str], dict[int, str]] = {}
     for (_field_name, related_model), ids in many2one_ids.items():
+        display_names[(_field_name, related_model)] = _batch_name_get(
+            env,
+            related_model,
+            ids,
+        )
+    for (_field_name, related_model), ids in x2many_ids.items():
         display_names[(_field_name, related_model)] = _batch_name_get(
             env,
             related_model,
@@ -803,12 +868,43 @@ def _expand_relational_values(
             elif field_type in {"one2many", "many2many"}:
                 value = row.get(name)
                 if value is None:
-                    row[name] = {"ids": [], "count": 0}
-                elif isinstance(value, list):
-                    row[name] = {"ids": list(value), "count": len(value)}
+                    row[name] = {"ids": [], "count": 0, "records": []}
+                    continue
+                if isinstance(value, list):
+                    ids = [int(item) for item in value]
                 else:
                     ids = [int(value)]
-                    row[name] = {"ids": ids, "count": len(ids)}
+                related_model = _related_model_name(field)
+                records_by_id: dict[int, dict[str, Any]] = {}
+                if related_model is not None and ids:
+                    records_by_id = _batch_read_comodel_records(
+                        env,
+                        related_model,
+                        ids,
+                    )
+                labels = (
+                    display_names.get((name, related_model), {})
+                    if related_model is not None
+                    else {}
+                )
+                records: list[dict[str, Any]] = []
+                for record_id in ids:
+                    full_record = records_by_id.get(record_id)
+                    if full_record is not None:
+                        record_payload = dict(full_record)
+                    else:
+                        record_payload = {"id": record_id}
+                    if "display_name" not in record_payload:
+                        record_payload["display_name"] = labels.get(
+                            record_id,
+                            f"#{record_id}",
+                        )
+                    records.append(record_payload)
+                row[name] = {
+                    "ids": ids,
+                    "count": len(ids),
+                    "records": records,
+                }
 
 
 def read(

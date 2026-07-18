@@ -46,7 +46,7 @@ Parsed from TSX by `alycante/http/tsx_pages.py`, validated in `alycante/http/pag
 | `path` | Yes | Frontend route, e.g. `/demo/contacts` or `/demo/contacts/:id` |
 | `model` | Yes for `list`/`detail`/`form` | ORM model name, e.g. `demo.contact` |
 | `name` | No | Display name |
-| `fields` | No | Field names exposed in API responses and generic UI |
+| `fields` | No | Field names or [field specs](#x2many-field-configuration) exposed in API responses and generic UI |
 | `search` | No | Query param → domain operator map, e.g. `{ name: "ilike" }` |
 | `api_prefix` | No | Auto-derived from model if omitted |
 | `api_route` | No | Auto-derived for model pages; required for custom API |
@@ -137,6 +137,75 @@ export default function ContactForm({ page }: AddonPageProps) {
 Use `ModelFormPage` for create flows (`type: 'form'` with a create path). Generic pages use `ViewPageLayout` with plain JSX — extensions target elements by tag, class, `data-view`, or component name.
 
 Reference: `alycante/addons/demo/views/ContactForm.tsx`.
+
+### X2many field configuration
+
+Form pages can configure one2many and many2many fields with **widgets** (display layout) and **edit modes** (how users change related records). Use field spec objects in `pageDefinition.fields` instead of plain field name strings.
+
+Reference: `alycante/addons/core/views/GroupsForm.tsx`.
+
+#### Field spec shape
+
+```tsx
+fields: [
+  'name',
+  'description',
+  { name: 'users', widget: 'many2many_badge', options: { edit: 'link' } },
+  { name: 'model_access', widget: 'one2many_list', options: { edit: 'full' } },
+  { name: 'rule_ids', options: { edit: 'readonly' } },
+]
+```
+
+| Property | Description |
+|----------|-------------|
+| `name` | ORM field name (required) |
+| `widget` | Optional display override: `one2many_list`, `many2many_badge`, … |
+| `options.edit` | Optional edit behavior in form edit context (see below) |
+
+The backend preserves arbitrary keys on field specs when filtering page fields; no extra manifest or API changes are required.
+
+#### Edit modes (`options.edit`)
+
+Default when omitted: **`full`** in form edit context (keeps legacy inline table editing).
+
+| Mode | Inline cell edit | Add / remove records | Display in form |
+|------|------------------|----------------------|-----------------|
+| `full` | yes | yes | editable table |
+| `link` | no | yes (search + add row for o2m) | table or badges (widget-dependent) |
+| `readonly` | no | no | same as detail view |
+
+`field.readonly` on the ORM model always forces readonly, regardless of `options.edit`.
+
+#### Display widgets
+
+| Widget | Field type | Layout |
+|--------|------------|--------|
+| `one2many_list` | one2many | Table with comodel columns |
+| `many2many_badge` | many2many | Badge chips |
+
+Without an explicit widget, one2many fields default to a table and many2many fields to badges in form/detail views.
+
+In **`link`** mode, the widget controls whether related records appear as a read-only table (`one2many_list`) or removable badges (`many2many_badge`). Toolbar actions remain: **Add existing** for all x2many types; **Add row** only for one2many.
+
+#### Example: groups form
+
+```tsx
+export const pageDefinition = {
+  id: 'core.groups.form',
+  type: 'form',
+  model: 'core.groups',
+  path: '/core/groups/:id',
+  fields: [
+    'name',
+    'description',
+    { name: 'users', widget: 'many2many_badge', options: { edit: 'link' } },
+    { name: 'model_access', widget: 'one2many_list', options: { edit: 'full' } },
+  ],
+} as const
+```
+
+- **users** — pick members via search; badges with remove buttons, no inline edits.
+- **model_access** — fully editable nested table (inline cells, add existing, add row).
 
 ### Custom page
 

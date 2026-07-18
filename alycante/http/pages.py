@@ -840,10 +840,10 @@ def _filter_page_fields_for_model(
 ) -> list[str]:
     if not model_name or not fields:
         return fields
-    from alycante.http.metadata import resolve_model_read_fields
+    from alycante.http.metadata import resolve_page_field_names
 
     model_cls = env.registry[model_name]
-    return resolve_model_read_fields(model_cls, fields)
+    return resolve_page_field_names(model_cls, fields)
 
 
 def _apply_filtered_page_fields(
@@ -852,10 +852,38 @@ def _apply_filtered_page_fields(
 ) -> None:
     if not page.model:
         return
-    source_fields = page.fields or _fields_from_specs(page.field_specs)
-    filtered = _filter_page_fields_for_model(env, page.model, source_fields)
-    page.fields = filtered
-    page.field_specs = [{"name": name} for name in filtered]
+    from alycante.http.metadata import resolve_page_field_names
+
+    if page.field_specs:
+        source_specs = list(page.field_specs)
+        source_fields = page.fields or _fields_from_specs(source_specs)
+    else:
+        source_fields = list(page.fields)
+        source_specs = [{"name": name} for name in source_fields]
+
+    model_cls = env.registry[page.model]
+    filtered_set = set(_filter_page_fields_for_model(env, page.model, source_fields))
+
+    kept_fields: list[str] = []
+    kept_specs: list[dict[str, Any]] = []
+    seen: set[str] = set()
+
+    for spec in source_specs:
+        name = spec.get("name")
+        if not isinstance(name, str) or not name.strip():
+            continue
+        name = name.strip()
+        for resolved in resolve_page_field_names(model_cls, [name]):
+            if resolved in filtered_set and resolved not in seen:
+                seen.add(resolved)
+                kept_fields.append(resolved)
+                kept_spec = dict(spec)
+                if resolved != name:
+                    kept_spec["name"] = resolved
+                kept_specs.append(kept_spec)
+
+    page.fields = kept_fields
+    page.field_specs = kept_specs
 
 
 def _overlay_page_from_db(page: PageDefinition, row: dict[str, Any]) -> None:

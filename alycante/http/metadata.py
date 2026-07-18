@@ -49,6 +49,39 @@ def resolve_model_read_fields(
     return resolved
 
 
+def _is_computed_field(field: Any) -> bool:
+    return bool(getattr(field, "compute", None))
+
+
+def _is_non_stored_computed_field(field: Any) -> bool:
+    return _is_computed_field(field) and not field.store
+
+
+def resolve_page_field_names(
+    model_cls: type[Model],
+    field_names: list[str],
+) -> list[str]:
+    """Resolve page field names for list/form views, including x2many and computed fields."""
+    requested = [name for name in field_names if name != "id"]
+    resolved = resolve_model_read_fields(model_cls, requested)
+    x2many = [
+        name
+        for name in requested
+        if name not in resolved
+        and (field := model_cls._fields.get(name)) is not None
+        and field.store
+        and field._type in _NON_COLUMN_FIELD_TYPES
+    ]
+    non_stored_computed = [
+        name
+        for name in requested
+        if name not in resolved
+        and (field := model_cls._fields.get(name)) is not None
+        and _is_non_stored_computed_field(field)
+    ]
+    return [*resolved, *x2many, *non_stored_computed]
+
+
 def _related_model_name(field: Any) -> str | None:
     if not isinstance(field, _RelationalField):
         return None
@@ -63,6 +96,12 @@ def _selection_payload(field: Any) -> list[dict[str, str]] | None:
     if not isinstance(field, Selection):
         return None
     return [{"value": key, "label": label} for key, label in field.selection]
+
+
+def _default_payload(field: Any) -> Any | None:
+    if field.default is None:
+        return None
+    return field.get_default()
 
 
 def introspect_model_fields(model_cls: type[Model]) -> list[dict[str, Any]]:
@@ -81,6 +120,9 @@ def introspect_model_fields(model_cls: type[Model]) -> list[dict[str, Any]]:
             "related_model": _related_model_name(field),
             "selection": _selection_payload(field),
         }
+        default = _default_payload(field)
+        if default is not None:
+            payload["default"] = default
         compute = getattr(field, "compute", None)
         if compute:
             payload["compute"] = compute
@@ -97,4 +139,9 @@ def get_model_class(registry: Any, model_name: str) -> type[Model]:
         raise MissingError(f"Model {model_name!r} is not registered.") from exc
 
 
-__all__ = ["get_model_class", "introspect_model_fields", "resolve_model_read_fields"]
+__all__ = [
+    "get_model_class",
+    "introspect_model_fields",
+    "resolve_model_read_fields",
+    "resolve_page_field_names",
+]
