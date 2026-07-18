@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom'
 import { FieldCell, fieldLabel, useModelFields } from '../fields'
+import { createPathForListPage } from '../formValues'
 import { useModule } from '../ModuleContext'
 import { useModel } from '../ModelContext'
+import { useCreatePathForModel } from '../PagePathsContext'
 import { ActionBar } from './ActionBar'
 import { ViewPageLayout } from './ViewPageLayout'
 import type { ListViewTemplateProps } from './types'
@@ -30,6 +32,14 @@ export function ListViewTemplate({
   const resolvedDetailPath = detailPath ?? `${page.path}/:id`
   const { fieldsByName } = useModelFields(page.model)
   const fieldSpecs = page.field_specs
+  const createPathFromRegistry = useCreatePathForModel(page.model)
+  const createPath = createPathForListPage(page, createPathFromRegistry)
+  const createEnabled = page.create !== false
+  const hasExplicitCreateAction =
+    page.actions?.some((action) => action.id === 'create') ?? false
+  const showDefaultCreate =
+    createEnabled && page.model != null && createPath != null && !hasExplicitCreateAction
+  const showActionBar = onRefresh != null || showDefaultCreate
 
   if (loading) {
     return <p className="page-status">Loading…</p>
@@ -41,10 +51,12 @@ export function ListViewTemplate({
 
   const resolvedActionBar =
     actionBar ??
-    (onRefresh ? (
+    (showActionBar ? (
       <ActionBar
-        actions={page.actions}
+        actions={page.actions ?? []}
         placement="toolbar"
+        createPath={createPath}
+        createEnabled={createEnabled}
         onRefresh={onRefresh}
         refreshing={refreshing}
       />

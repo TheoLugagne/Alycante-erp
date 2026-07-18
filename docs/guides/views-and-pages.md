@@ -48,6 +48,7 @@ Parsed from TSX by `alycante/http/tsx_pages.py`, validated in `alycante/http/pag
 | `name` | No | Display name |
 | `fields` | No | Field names or [field specs](#x2many-field-configuration) exposed in API responses and generic UI |
 | `search` | No | Query param → domain operator map, e.g. `{ name: "ilike" }` |
+| `create` | No | List pages only. Default **enabled** for model-bound lists: toolbar shows a **Create** link to `{listPath}/new` (or an explicit `/new` form page for the same model when registered). Set `false` to hide it. Use explicit `actions` with `id: 'create'` to override label or route. |
 | `api_prefix` | No | Auto-derived from model if omitted |
 | `api_route` | No | Auto-derived for model pages; required for custom API |
 

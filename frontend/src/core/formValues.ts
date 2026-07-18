@@ -1,6 +1,6 @@
 import { parseRelationalRef, parseX2ManyValue } from './fields/parseValues'
 import type { FieldMeta } from './fields/types'
-import type { ModelRecord } from './types'
+import type { ModelRecord, PageDefinition } from './types'
 
 export interface ValidateFormRecordOptions {
   isCreate?: boolean
@@ -30,6 +30,19 @@ export function detailPathForFormPage(pagePath: string): string {
 
 export function isCreateFormPage(pagePath: string, recordId: string | undefined): boolean {
   return pagePath.endsWith('/new') || recordId === 'new'
+}
+
+export function createPathForListPage(
+  listPage: PageDefinition,
+  createPathFromRegistry: string | undefined,
+): string | undefined {
+  if (createPathFromRegistry) {
+    return createPathFromRegistry
+  }
+  if (!listPage.model || !listPage.path) {
+    return undefined
+  }
+  return `${listPage.path}/new`
 }
 
 export function listApiRouteForPage(

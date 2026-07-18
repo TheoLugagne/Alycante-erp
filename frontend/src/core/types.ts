@@ -45,6 +45,7 @@ export interface PageDefinitionInput {
   fields?: PageFieldInput[]
   search?: Record<string, string>
   actions?: ActionDefinition[]
+  create?: boolean
   api_prefix?: string
   api_route?: string
 }
@@ -61,6 +62,7 @@ export interface PageDefinition {
   field_specs?: FieldSpec[]
   search?: Record<string, string>
   actions?: ActionDefinition[]
+  create?: boolean
   api_prefix?: string
   api_route?: string
   extensions?: PageExtension[]

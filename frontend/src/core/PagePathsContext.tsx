@@ -2,7 +2,9 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import type { PageDefinition } from './types'
 
 const PagePathsContext = createContext<Map<string, string>>(new Map())
+const CreatePathsContext = createContext<Map<string, string>>(new Map())
 const ListPagesContext = createContext<Map<string, PageDefinition>>(new Map())
+const PagesContext = createContext<PageDefinition[]>([])
 
 export function PagePathsProvider({
   pages,
@@ -30,6 +32,28 @@ export function PagePathsProvider({
     return map
   }, [pages])
 
+  const createPathsByModel = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const page of pages) {
+      if (!page.model || page.type !== 'form' || !page.path.endsWith('/new')) {
+        continue
+      }
+      if (!map.has(page.model)) {
+        map.set(page.model, page.path)
+      }
+    }
+    for (const page of pages) {
+      if (!page.model || page.type !== 'form' || !page.path.includes('/:')) {
+        continue
+      }
+      if (map.has(page.model)) {
+        continue
+      }
+      map.set(page.model, page.path.replace(/\/:[^/]+(\/edit)?$/, '/new'))
+    }
+    return map
+  }, [pages])
+
   const listPagesByModel = useMemo(() => {
     const map = new Map<string, PageDefinition>()
     for (const page of pages) {
@@ -48,7 +72,11 @@ export function PagePathsProvider({
 
   return (
     <PagePathsContext.Provider value={detailPathsByModel}>
-      <ListPagesContext.Provider value={listPagesByModel}>{children}</ListPagesContext.Provider>
+      <CreatePathsContext.Provider value={createPathsByModel}>
+        <ListPagesContext.Provider value={listPagesByModel}>
+          <PagesContext.Provider value={pages}>{children}</PagesContext.Provider>
+        </ListPagesContext.Provider>
+      </CreatePathsContext.Provider>
     </PagePathsContext.Provider>
   )
 }
@@ -59,6 +87,18 @@ export function useDetailPathForModel(modelName: string | null | undefined): str
     return undefined
   }
   return map.get(modelName)
+}
+
+export function useCreatePathForModel(modelName: string | null | undefined): string | undefined {
+  const map = useContext(CreatePathsContext)
+  if (!modelName) {
+    return undefined
+  }
+  return map.get(modelName)
+}
+
+export function usePages(): PageDefinition[] {
+  return useContext(PagesContext)
 }
 
 export function useListPageForModel(

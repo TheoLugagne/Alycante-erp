@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { FieldMeta } from '@/core/fields/types'
+import type { PageDefinition } from '@/core/types'
 import {
   applyFormUpdates,
+  createPathForListPage,
   detailPathForFormPage,
   isCreateFormPage,
   listApiRouteForPage,
@@ -337,5 +339,29 @@ describe('form page helpers', () => {
       name: 'Acme',
       amount: 12,
     })
+  })
+})
+
+describe('createPathForListPage', () => {
+  const listPage: PageDefinition = {
+    page_id: 'demo.contact.list',
+    type: 'list',
+    path: '/demo/contacts',
+    addon: 'demo',
+    model: 'demo.contact',
+  }
+
+  it('prefers the registry path when present', () => {
+    expect(createPathForListPage(listPage, '/demo/contacts/new')).toBe('/demo/contacts/new')
+  })
+
+  it('defaults to listPath/new for model-bound list pages', () => {
+    expect(createPathForListPage(listPage, undefined)).toBe('/demo/contacts/new')
+  })
+
+  it('returns undefined when the list page has no model', () => {
+    expect(
+      createPathForListPage({ ...listPage, model: undefined }, undefined),
+    ).toBeUndefined()
   })
 })

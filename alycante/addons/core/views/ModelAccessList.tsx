@@ -9,6 +9,7 @@ export const pageDefinition = {
     path: '/core/model/access',
     fields: ['model_id', 'group_id', 'perm_read', 'perm_write', 'perm_create', 'perm_unlink'],
     type: 'list',
+    create: false,
 } as const
 
 export default function ModelAccessList({ page }: AddonPageProps) {

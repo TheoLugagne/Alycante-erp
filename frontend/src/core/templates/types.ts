@@ -23,6 +23,8 @@ export interface ViewPageLayoutProps {
 export interface ActionBarProps {
   actions?: ActionDefinition[]
   placement?: ActionPlacement
+  createPath?: string
+  createEnabled?: boolean
   onRefresh?: () => void
   onCustomAction?: (action: ActionDefinition) => void
   selectedCount?: number

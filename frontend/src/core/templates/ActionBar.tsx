@@ -25,9 +25,15 @@ function hasRefreshAction(actions: ActionDefinition[]): boolean {
   return actions.some((action) => action.id === 'refresh' || action.type === 'refresh')
 }
 
+function hasCreateAction(actions: ActionDefinition[]): boolean {
+  return actions.some((action) => action.id === 'create')
+}
+
 export function ActionBar({
   actions = [],
   placement = 'toolbar',
+  createPath,
+  createEnabled = true,
   onRefresh,
   onCustomAction,
   selectedCount = 0,
@@ -43,6 +49,12 @@ export function ActionBar({
 
   const showDefaultRefresh =
     placement === 'toolbar' && onRefresh != null && !hasRefreshAction(actions)
+
+  const showDefaultCreate =
+    placement === 'toolbar' &&
+    createEnabled &&
+    createPath != null &&
+    !hasCreateAction(actions)
 
   const handleAction = useCallback(
     async (action: ActionDefinition) => {
@@ -89,12 +101,21 @@ export function ActionBar({
     [navigate, onCustomAction, onRefresh],
   )
 
-  if (!showDefaultRefresh && visibleActions.length === 0) {
+  if (!showDefaultRefresh && !showDefaultCreate && visibleActions.length === 0) {
     return null
   }
 
   return (
     <div className="action-bar" role="toolbar" aria-label="Page actions">
+      {showDefaultCreate && (
+        <Link
+          to={createPath}
+          className="action-bar__btn action-bar__btn--link action-bar__btn--primary"
+        >
+          Create
+        </Link>
+      )}
+
       {showDefaultRefresh && (
         <button
           type="button"

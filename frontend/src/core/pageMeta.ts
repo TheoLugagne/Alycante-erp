@@ -58,6 +58,7 @@ export function enrichPageDefinition(
     field_specs: fieldSpecs,
     search: input.search,
     actions: input.actions,
+    create: input.create,
     api_prefix: apiPrefix,
     api_route: apiRoute,
   }
