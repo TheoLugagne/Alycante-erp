@@ -15,13 +15,34 @@ def _build_urlpatterns() -> list[URLPattern]:
     return route_registry.as_django_urls()
 
 
+def _reset_url_resolver_state() -> None:
+    """Clear cached URL resolver state after in-place ``urlpatterns`` updates."""
+    from django.urls.resolvers import URLResolver
+
+    try:
+        from config import urls as root_urls
+    except ImportError:
+        return
+
+    for entry in root_urls.urlpatterns:
+        if not isinstance(entry, URLResolver):
+            continue
+        entry._populated = False
+        entry._reverse_dict.clear()
+        entry._namespace_dict.clear()
+        entry._app_dict.clear()
+        entry._callback_strs.clear()
+        entry.__dict__.pop("url_patterns", None)
+        entry.__dict__.pop("urlconf_module", None)
+
+
 def refresh_urlpatterns() -> None:
     """Rebuild Django URL patterns from the current route registry."""
-    global urlpatterns
-
     from django.urls import clear_url_caches
 
-    urlpatterns = _build_urlpatterns()
+    new_patterns = _build_urlpatterns()
+    urlpatterns[:] = new_patterns
+    _reset_url_resolver_state()
     clear_url_caches()
 
 

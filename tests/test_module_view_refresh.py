@@ -75,3 +75,31 @@ def test_bind_routes_for_addon_replaces_only_model_routes() -> None:
         if route.module == "core" and route.name != "core.modules.api.upgrade"
     )
     assert rebound_model_routes == initial_model_routes
+
+
+def test_url_resolver_sees_in_place_urlpattern_updates() -> None:
+    """Included URLconfs cache ``url_patterns``; refresh must mutate that list."""
+    from django.http import HttpRequest, HttpResponse
+    from django.urls import clear_url_caches, path
+    from django.urls.resolvers import RegexPattern, URLResolver
+
+    def view_a(_request: HttpRequest) -> HttpResponse:
+        return HttpResponse("a")
+
+    def view_b(_request: HttpRequest) -> HttpResponse:
+        return HttpResponse("b")
+
+    patterns = [path("a/", view_a, name="a")]
+    resolver = URLResolver(RegexPattern(r"^/"), patterns)
+    _ = resolver.url_patterns
+
+    patterns.clear()
+    patterns.extend(
+        [
+            path("a/", view_a, name="a"),
+            path("b/", view_b, name="b"),
+        ]
+    )
+    clear_url_caches()
+
+    assert resolver.resolve("/b/").url_name == "b"

@@ -306,14 +306,6 @@ def sync_pages_and_menus(env: Environment, addon_names: list[str] | None = None)
     if addon_filter is None:
         return
 
-    for page_record in CorePage.search([]):
-        rows = page_record.read(["page_id", "addon"])
-        row = rows[0]
-        if row["addon"] not in addon_filter:
-            continue
-        if row["page_id"] not in synced_page_ids:
-            page_record.unlink()
-
     for menu_record in CoreMenuEntry.search([]):
         rows = menu_record.read(["entry_id", "addon"])
         row = rows[0]
@@ -321,6 +313,14 @@ def sync_pages_and_menus(env: Environment, addon_names: list[str] | None = None)
             continue
         if row["entry_id"] not in synced_menu_ids:
             menu_record.unlink()
+
+    for page_record in CorePage.search([]):
+        rows = page_record.read(["page_id", "addon"])
+        row = rows[0]
+        if row["addon"] not in addon_filter:
+            continue
+        if row["page_id"] not in synced_page_ids:
+            page_record.unlink()
 
 
 def sync_metadata(env: Environment, addon_names: list[str]) -> None:
@@ -342,11 +342,11 @@ def purge_addon_metadata(env: Environment, slug: str) -> None:
     CoreModel = env["core.model"]
     CoreField = env["core.field"]
 
-    for page_record in CorePage.search([("addon", "=", slug)]):
-        page_record.unlink()
-
     for menu_record in CoreMenuEntry.search([("addon", "=", slug)]):
         menu_record.unlink()
+
+    for page_record in CorePage.search([("addon", "=", slug)]):
+        page_record.unlink()
 
     module_id = _module_id_by_slug(env, slug)
     if module_id is None:
