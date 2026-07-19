@@ -167,6 +167,13 @@ export default function Parameters({ page }: AddonPageProps) {
                 </p>
               </div>
               <div className="action-bar action-bar--form" role="toolbar" aria-label={t('actions.formActions')}>
+                <button
+                  type="button"
+                  className="action-bar__button action-bar__button--cancel"
+                  onClick={() => window.location.reload()}
+                >
+                  {t('actions.cancel')}
+                </button>
                 <ModelFormSaveButton />
               </div>
             </header>

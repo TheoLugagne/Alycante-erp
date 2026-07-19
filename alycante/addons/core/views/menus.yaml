@@ -9,6 +9,12 @@ menus:
     page: core.modules.list
     sequence: 999
 
+  - id: core.parameters
+    name: Parameters
+    parent_id: core.menu
+    page: core.parameters
+    sequence: 5
+
   - id: core.permissions
     name: Permissions
     parent_id: core.menu
