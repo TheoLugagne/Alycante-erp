@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { useModule } from '@/core/ModuleContext'
 import {
@@ -17,6 +18,7 @@ import {
   upgradeBlockReason,
   upgradeModule,
 } from '@/core/modulesApi'
+import { reloadApp } from '@/core/reloadApp'
 import type { AddonPageProps } from '@/core/types'
 
 export const pageDefinition = {
@@ -44,12 +46,6 @@ interface PendingModuleAction {
   action: ModuleAction
 }
 
-const PENDING_ACTION_LABELS: Record<ModuleAction, string> = {
-  install: 'Installing…',
-  upgrade: 'Updating…',
-  uninstall: 'Uninstalling…',
-}
-
 function isActionPending(
   pendingAction: PendingModuleAction | null,
   slug: string,
@@ -66,11 +62,13 @@ function isRowPending(
 }
 
 function StateBadge({ state }: { state: ModuleCatalogEntry['state'] }) {
-  const label = state === 'installed' ? 'Installed' : 'Uninstalled'
+  const { t } = useTranslation()
+  const label = state === 'installed' ? t('modules.installed') : t('modules.uninstalled')
   return <span className={`module-state-badge module-state-badge--${state}`}>{label}</span>
 }
 
 export default function ModulesList({ page }: AddonPageProps) {
+  const { t } = useTranslation()
   const { name: moduleName } = useModule()
   const modelName = page.name ?? page.page_id
   const [catalog, setCatalog] = useState<ModuleCatalogEntry[]>([])
@@ -93,7 +91,7 @@ export default function ModulesList({ page }: AddonPageProps) {
       setCatalog(entries)
       setError(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load module catalog.')
+      setError(err instanceof Error ? err.message : t('errors.failedLoadCatalog'))
     } finally {
       if (refresh) {
         setRefreshing(false)
@@ -101,7 +99,7 @@ export default function ModulesList({ page }: AddonPageProps) {
         setInitialLoading(false)
       }
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     void loadCatalog()
@@ -117,9 +115,8 @@ export default function ModulesList({ page }: AddonPageProps) {
       setPendingAction({ slug: entry.slug, action })
 
       try {
-        const result = await perform(entry.slug)
-        setCatalog(result.catalog)
-        setActionError(null)
+        await perform(entry.slug)
+        reloadApp()
       } catch (err) {
         try {
           const freshCatalog = await fetchModuleCatalog()
@@ -127,12 +124,12 @@ export default function ModulesList({ page }: AddonPageProps) {
         } catch {
           // keep the existing catalog when refresh also fails
         }
-        setActionError(err instanceof Error ? err.message : 'Action failed.')
+        setActionError(err instanceof Error ? err.message : t('status.actionFailed'))
       } finally {
         setPendingAction(null)
       }
     },
-    [],
+    [t],
   )
 
   const handleInstall = async (entry: ModuleCatalogEntry) => {
@@ -149,7 +146,7 @@ export default function ModulesList({ page }: AddonPageProps) {
     }
 
     const confirmed = window.confirm(
-      `Uninstall ${entry.name}? This removes its database tables.`,
+      t('confirm.uninstallModule', { name: entry.name }),
     )
     if (!confirmed) {
       return
@@ -164,7 +161,9 @@ export default function ModulesList({ page }: AddonPageProps) {
     }
 
     const targetVersion = entry.version ?? 'latest'
-    const confirmed = window.confirm(`Update ${entry.name} to version ${targetVersion}?`)
+    const confirmed = window.confirm(
+      t('confirm.updateModule', { name: entry.name, version: targetVersion }),
+    )
     if (!confirmed) {
       return
     }
@@ -173,7 +172,7 @@ export default function ModulesList({ page }: AddonPageProps) {
   }
 
   if (initialLoading) {
-    return <p className="page-status">Loading…</p>
+    return <p className="page-status">{t('status.loading')}</p>
   }
 
   if (error && catalog.length === 0) {
@@ -197,7 +196,7 @@ export default function ModulesList({ page }: AddonPageProps) {
           <h1 className="model-page__model-name">{modelName}</h1>
         )}
         <button type="button" disabled={refreshing} onClick={() => void loadCatalog(true)}>
-          {refreshing ? 'Refreshing…' : 'Refresh'}
+          {refreshing ? t('actions.refreshing') : t('actions.refresh')}
         </button>
       </div>
 
@@ -206,17 +205,17 @@ export default function ModulesList({ page }: AddonPageProps) {
       )}
 
       {catalog.length === 0 ? (
-        <p className="page-status">No modules found.</p>
+        <p className="page-status">{t('status.noModules')}</p>
       ) : (
         <table className="model-table">
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Slug</th>
-              <th>Version</th>
-              <th>State</th>
-              <th>Dependencies</th>
-              <th>Actions</th>
+              <th>{t('modules.name')}</th>
+              <th>{t('modules.slug')}</th>
+              <th>{t('modules.version')}</th>
+              <th>{t('modules.state')}</th>
+              <th>{t('modules.dependencies')}</th>
+              <th>{t('modules.actions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -257,8 +256,8 @@ export default function ModulesList({ page }: AddonPageProps) {
                         onClick={() => void handleInstall(entry)}
                       >
                         {isActionPending(pendingAction, entry.slug, 'install')
-                          ? PENDING_ACTION_LABELS.install
-                          : 'Install'}
+                          ? t('actions.installing')
+                          : t('actions.install')}
                       </button>
                     )}
                     {showUpgrade && (
@@ -270,8 +269,8 @@ export default function ModulesList({ page }: AddonPageProps) {
                         onClick={() => void handleUpgrade(entry)}
                       >
                         {isActionPending(pendingAction, entry.slug, 'upgrade')
-                          ? PENDING_ACTION_LABELS.upgrade
-                          : 'Update'}
+                          ? t('actions.updating')
+                          : t('actions.update')}
                       </button>
                     )}
                     {showUninstall && (
@@ -283,8 +282,8 @@ export default function ModulesList({ page }: AddonPageProps) {
                         onClick={() => void handleUninstall(entry)}
                       >
                         {isActionPending(pendingAction, entry.slug, 'uninstall')
-                          ? PENDING_ACTION_LABELS.uninstall
-                          : 'Uninstall'}
+                          ? t('actions.uninstalling')
+                          : t('actions.uninstall')}
                       </button>
                     )}
                   </td>

@@ -21,7 +21,7 @@ dependencies = [
 alycante-modules = "alycante.cli.modules:main"
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "Babel>=2.14"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

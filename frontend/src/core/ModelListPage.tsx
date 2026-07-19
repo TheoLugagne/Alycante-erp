@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { dedupedFetchJson } from './api'
+import { useTranslation } from 'react-i18next'
+import { dedupedFetchJson, localeFetchInit } from './dedupedFetch'
 import { unlinkApiRouteForPage } from './formValues'
 import { ListViewTemplate } from './templates'
 import type { ModelRecord, PageDefinition } from './types'
@@ -18,6 +19,7 @@ function detailPathForListPage(page: PageDefinition): string {
 }
 
 export function ModelListPage({ page }: ModelListPageProps) {
+  const { t } = useTranslation()
   const [rows, setRows] = useState<RecordRow[]>([])
   const [initialLoading, setInitialLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -34,7 +36,7 @@ export function ModelListPage({ page }: ModelListPageProps) {
   const loadRows = useCallback(
     async (refresh = false) => {
       if (!apiRoute) {
-        setError('No API route configured for this page.')
+        setError(t('errors.noApiRoute'))
         if (!refresh) {
           setInitialLoading(false)
         }
@@ -53,7 +55,7 @@ export function ModelListPage({ page }: ModelListPageProps) {
         setRows(data)
         setError(null)
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load records.')
+        setError(err instanceof Error ? err.message : t('errors.failedLoadRecords'))
       } finally {
         if (refresh) {
           setRefreshing(false)
@@ -101,11 +103,11 @@ export function ModelListPage({ page }: ModelListPageProps) {
 
     setDeleting(true)
     try {
-      const response = await fetch(unlinkRoute, {
+      const response = await fetch(unlinkRoute, localeFetchInit({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ids: selectedIds }),
-      })
+      }))
 
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null
@@ -115,7 +117,7 @@ export function ModelListPage({ page }: ModelListPageProps) {
       setSelectedIds([])
       await loadRows(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete records.')
+      setError(err instanceof Error ? err.message : t('errors.failedDeleteRecords'))
     } finally {
       setDeleting(false)
     }

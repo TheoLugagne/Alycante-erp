@@ -1,5 +1,6 @@
 import { parseRelationalRef, parseX2ManyValue } from './fields/parseValues'
 import type { FieldMeta } from './fields/types'
+import { t } from '@/i18n/translate'
 import type { ModelRecord, PageDefinition } from './types'
 
 export interface ValidateFormRecordOptions {
@@ -188,7 +189,7 @@ export function serializeRecordPayload(
 }
 
 function requiredFieldMessage(field: FieldMeta): string {
-  return `${field.string || field.name} is required.`
+  return t('validation.required', { field: field.string || field.name })
 }
 
 function isEmptyFormValue(field: FieldMeta, value: unknown): boolean {
@@ -328,7 +329,7 @@ export function applyFormUpdates(
         return {
           error: {
             fieldName,
-            message: `Cannot update readonly field '${fieldName}' via onchange.`,
+            message: t('validation.readonlyOnchange', { field: fieldName }),
           },
         }
       }
@@ -352,13 +353,16 @@ export function parseFieldErrorMessage(
   if (readonlyMatch) {
     const fieldName = readonlyMatch[1]
     if (!fieldsByName || fieldsByName.has(fieldName)) {
-      return { fieldName, message }
+      return { fieldName, message: t('validation.readonlyOnchange', { field: fieldName }) }
     }
     return { message }
   }
 
-  const requiredSuffix = ' is required.'
-  if (message.endsWith(requiredSuffix)) {
+  const requiredSuffixes = [' is required.', ' est obligatoire.']
+  for (const requiredSuffix of requiredSuffixes) {
+    if (!message.endsWith(requiredSuffix)) {
+      continue
+    }
     const prefix = message.slice(0, -requiredSuffix.length)
     if (fieldsByName) {
       for (const [fieldName, field] of fieldsByName) {

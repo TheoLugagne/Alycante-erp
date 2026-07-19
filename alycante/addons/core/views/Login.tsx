@@ -1,4 +1,5 @@
 import { useState, type SubmitEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/core/AuthContext'
 import type { AddonPageProps } from '@/core/types'
@@ -12,6 +13,7 @@ export const pageDefinition = {
 } as const
 
 export default function Login({ page }: AddonPageProps) {
+  const { t } = useTranslation()
   const { login } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
@@ -28,7 +30,7 @@ export default function Login({ page }: AddonPageProps) {
       await login(email, password)
       navigate('/')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed.')
+      setError(err instanceof Error ? err.message : t('errors.loginFailed'))
     } finally {
       setSubmitting(false)
     }
@@ -38,8 +40,8 @@ export default function Login({ page }: AddonPageProps) {
     <div className="auth-page">
       <section className="auth-card">
         <header className="auth-card__header">
-          <h1>{page.name ?? 'Login'}</h1>
-          <p className="auth-card__subtitle">Sign in with your email and password.</p>
+          <h1>{page.name ?? t('nav.login')}</h1>
+          <p className="auth-card__subtitle">{t('auth.loginSubtitle')}</p>
         </header>
 
         <form className="auth-form" onSubmit={(event) => void handleSubmit(event)}>
@@ -47,7 +49,7 @@ export default function Login({ page }: AddonPageProps) {
 
           <div className="auth-form__row">
             <label className="auth-form__label" htmlFor="login-email">
-              Email
+              {t('auth.email')}
             </label>
             <input
               id="login-email"
@@ -61,7 +63,7 @@ export default function Login({ page }: AddonPageProps) {
 
           <div className="auth-form__row">
             <label className="auth-form__label" htmlFor="login-password">
-              Password
+              {t('auth.password')}
             </label>
             <input
               id="login-password"
@@ -80,13 +82,13 @@ export default function Login({ page }: AddonPageProps) {
               className="form-actions__btn form-actions__btn--primary"
               disabled={submitting}
             >
-              {submitting ? 'Signing in…' : 'Sign in'}
+              {submitting ? t('auth.signingIn') : t('auth.signIn')}
             </button>
           </div>
         </form>
 
         <p className="auth-card__footer">
-          No account yet? <Link to="/register">Create one</Link>
+          {t('auth.noAccount')} <Link to="/register">{t('auth.createOne')}</Link>
         </p>
       </section>
     </div>

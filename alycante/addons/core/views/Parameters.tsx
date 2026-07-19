@@ -1,5 +1,7 @@
 import { useEffect, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
+import { useAppSettings } from '@/core/AppSettingsContext'
 import { ModelFormPage, ModelFormSaveButton } from '@/core/ModelFormPage'
 import {
   ViewPatchApplier,
@@ -106,6 +108,8 @@ export const pageDefinition = {
 } as const
 
 export default function Parameters({ page }: AddonPageProps) {
+  const { t } = useTranslation()
+  const { applyParameters } = useAppSettings()
   const { patches, pageId } = useViewPatchContext()
   const [searchParams, setSearchParams] = useSearchParams()
 
@@ -143,11 +147,11 @@ export default function Parameters({ page }: AddonPageProps) {
   }
 
   if (sections.length === 0) {
-    return <p className="page-status">No parameter sections registered.</p>
+    return <p className="page-status">{t('status.noParameterSections')}</p>
   }
 
   return (
-    <ModelFormPage page={page} stayOnPage>
+    <ModelFormPage page={page} stayOnPage afterSave={applyParameters}>
       <ViewPatchProvider
         pageId={pageId}
         patches={patches}
@@ -157,18 +161,18 @@ export default function Parameters({ page }: AddonPageProps) {
           <section className="parameters-page">
             <header className="parameters-page__header">
               <div>
-                <h1>{page.name ?? 'Parameters'}</h1>
+                <h1>{page.name ?? t('parameters.title')}</h1>
                 <p className="parameters-page__subtitle">
-                  Configure global and module-specific options.
+                  {t('parameters.subtitle')}
                 </p>
               </div>
-              <div className="action-bar action-bar--form" role="toolbar" aria-label="Form actions">
+              <div className="action-bar action-bar--form" role="toolbar" aria-label={t('actions.formActions')}>
                 <ModelFormSaveButton />
               </div>
             </header>
 
             <div className="parameters-page__layout">
-              <aside className="parameters-page__sidebar" aria-label="Settings sections">
+              <aside className="parameters-page__sidebar" aria-label={t('parameters.settingsSections')}>
                 <nav className="parameters-nav">
                   {sectionGroups.map((group) => (
                     <div

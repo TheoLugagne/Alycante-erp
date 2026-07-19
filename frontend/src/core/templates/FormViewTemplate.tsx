@@ -1,11 +1,10 @@
 import { useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { pageTitle, useModel } from '../ModelContext'
 import { useModule } from '../ModuleContext'
 import { ActionBar } from './ActionBar'
 import { ViewPageLayout } from './ViewPageLayout'
 import type { FormViewTemplateProps } from './types'
-
-const DEFAULT_DELETE_CONFIRM = 'Are you sure you want to delete?'
 
 function hasDeleteAction(actions: FormViewTemplateProps['page']['actions']): boolean {
   return actions?.some((action) => action.id === 'delete') ?? false
@@ -25,18 +24,19 @@ export function FormViewTemplate({
   children,
   actionBar,
 }: FormViewTemplateProps) {
+  const { t } = useTranslation()
   const { name: modelName } = useModel()
   const { name: moduleName } = useModule()
 
   const handleDelete = useCallback(async () => {
-    if (!window.confirm(DEFAULT_DELETE_CONFIRM)) {
+    if (!window.confirm(t('confirm.delete'))) {
       return
     }
     await onDelete?.()
-  }, [onDelete])
+  }, [onDelete, t])
 
   if (loading) {
-    return <p className="page-status">Loading…</p>
+    return <p className="page-status">{t('status.loading')}</p>
   }
 
   const hasExplicitActions = (page.actions?.length ?? 0) > 0
@@ -75,7 +75,7 @@ export function FormViewTemplate({
       >
         {children}
         {showFormActions && (
-          <div className="form-actions" role="group" aria-label="Form actions">
+          <div className="form-actions" role="group" aria-label={t('actions.formActions')}>
             {showDefaultDelete && (
               <button
                 type="button"
@@ -83,7 +83,7 @@ export function FormViewTemplate({
                 disabled={formActionsDisabled}
                 onClick={() => void handleDelete()}
               >
-                {deleting ? 'Deleting…' : 'Delete'}
+                {deleting ? t('actions.deleting') : t('actions.delete')}
               </button>
             )}
             {onCancel && listPath && (
@@ -93,7 +93,7 @@ export function FormViewTemplate({
                 disabled={formActionsDisabled}
                 onClick={onCancel}
               >
-                Cancel
+                {t('actions.cancel')}
               </button>
             )}
             {onSave && (
@@ -103,7 +103,7 @@ export function FormViewTemplate({
                 disabled={formActionsDisabled}
                 onClick={onSave}
               >
-                {saving ? 'Saving…' : 'Save'}
+                {saving ? t('actions.saving') : t('actions.save')}
               </button>
             )}
           </div>

@@ -1,6 +1,18 @@
+import { getAcceptLanguage } from '@/i18n/localeHeader'
+
 const inFlight = new Map<string, Promise<unknown>>()
 
 const DEDUPE_METHODS = new Set(['GET', 'HEAD'])
+
+export function localeFetchInit(init?: RequestInit): RequestInit {
+  const headers = new Headers(init?.headers)
+  headers.set('Accept-Language', getAcceptLanguage())
+  return { ...init, headers }
+}
+
+function withLocaleHeaders(init?: RequestInit): RequestInit {
+  return localeFetchInit(init)
+}
 
 function requestKey(url: string, init?: RequestInit): string {
   const method = (init?.method ?? 'GET').toUpperCase()
@@ -31,7 +43,7 @@ export async function dedupedFetchJson<T>(
   }
 
   const promise = (async (): Promise<T> => {
-    const response = await fetch(url, init)
+    const response = await fetch(url, withLocaleHeaders(init))
     if (!response.ok) {
       const message = parseError
         ? await parseError(response)

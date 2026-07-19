@@ -41,6 +41,8 @@ MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.locale.LocaleMiddleware",
+    "alycante.http.middleware.AlycanteLocaleMiddleware",
     "alycante.http.middleware.AlycanteTransactionMiddleware",
 ]
 
@@ -62,6 +64,11 @@ DATABASES = {
 }
 
 LANGUAGE_CODE = "en-us"
+LANGUAGES = [
+    ("en", "English"),
+    ("fr", "Français"),
+]
+LOCALE_PATHS = [PROJECT_ROOT / "locale"]
 TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True

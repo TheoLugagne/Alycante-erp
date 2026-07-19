@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from alycante.exceptions import AlycanteError
+from alycante.i18n import _
 from alycante.http.registry import route_registry
 
 
@@ -59,7 +60,7 @@ class MenuRegistry:
     def _entry_to_tree_node(self, entry: MenuDefinition) -> dict[str, Any]:
         node: dict[str, Any] = {
             "entry_id": entry.entry_id,
-            "name": entry.name,
+            "name": _(entry.name),
         }
         if entry.page_id is not None:
             node["page_id"] = entry.page_id
@@ -92,7 +93,7 @@ class MenuRegistry:
             items.append(
                 {
                     "entry_id": entry.entry_id,
-                    "name": entry.name,
+                    "name": _(entry.name),
                     "module": entry.module,
                     "parent_id": entry.parent_id,
                     "route_name": entry.route_name,

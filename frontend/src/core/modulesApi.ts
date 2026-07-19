@@ -1,4 +1,5 @@
 import { dedupedFetchJson } from './dedupedFetch'
+import { t } from '@/i18n/translate'
 
 export const CORE_MODULE_SLUG = 'core'
 
@@ -126,11 +127,11 @@ export function installBlockReason(
     return null
   }
   if (!entry.discoverable) {
-    return 'This module is not discoverable under the configured addons path.'
+    return t('modules.notDiscoverable')
   }
   const missing = missingDependencies(entry, catalog)
   if (missing.length > 0) {
-    return `Install dependencies first: ${missing.join(', ')}`
+    return t('modules.installDependencies', { deps: missing.join(', ') })
   }
   return null
 }
@@ -144,7 +145,7 @@ export function uninstallBlockReason(
   }
   const dependents = installedDependents(entry, catalog)
   if (dependents.length > 0) {
-    return `Uninstall dependent module(s) first: ${dependents.join(', ')}`
+    return t('modules.uninstallDependents', { deps: dependents.join(', ') })
   }
   return null
 }
@@ -154,7 +155,7 @@ export function upgradeBlockReason(entry: ModuleCatalogEntry): string | null {
     return null
   }
   if (!entry.discoverable) {
-    return 'This module is not discoverable under the configured addons path.'
+    return t('modules.notDiscoverable')
   }
   return null
 }

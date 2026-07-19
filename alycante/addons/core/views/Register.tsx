@@ -1,4 +1,5 @@
 import { useState, type SubmitEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/core/AuthContext'
 import type { AddonPageProps } from '@/core/types'
@@ -12,6 +13,7 @@ export const pageDefinition = {
 } as const
 
 export default function Register({ page }: AddonPageProps) {
+  const { t } = useTranslation()
   const { register } = useAuth()
   const navigate = useNavigate()
   const [name, setName] = useState('')
@@ -29,7 +31,7 @@ export default function Register({ page }: AddonPageProps) {
       await register(name, email, password)
       navigate('/')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Registration failed.')
+      setError(err instanceof Error ? err.message : t('errors.registrationFailed'))
     } finally {
       setSubmitting(false)
     }
@@ -39,8 +41,8 @@ export default function Register({ page }: AddonPageProps) {
     <div className="auth-page">
       <section className="auth-card">
         <header className="auth-card__header">
-          <h1>{page.name ?? 'Register'}</h1>
-          <p className="auth-card__subtitle">Create an account to get started.</p>
+          <h1>{page.name ?? t('nav.register')}</h1>
+          <p className="auth-card__subtitle">{t('auth.registerSubtitle')}</p>
         </header>
 
         <form className="auth-form" onSubmit={(event) => void handleSubmit(event)}>
@@ -48,7 +50,7 @@ export default function Register({ page }: AddonPageProps) {
 
           <div className="auth-form__row">
             <label className="auth-form__label" htmlFor="register-name">
-              Name
+              {t('auth.name')}
             </label>
             <input
               id="register-name"
@@ -63,7 +65,7 @@ export default function Register({ page }: AddonPageProps) {
 
           <div className="auth-form__row">
             <label className="auth-form__label" htmlFor="register-email">
-              Email
+              {t('auth.email')}
             </label>
             <input
               id="register-email"
@@ -78,7 +80,7 @@ export default function Register({ page }: AddonPageProps) {
 
           <div className="auth-form__row">
             <label className="auth-form__label" htmlFor="register-password">
-              Password
+              {t('auth.password')}
             </label>
             <input
               id="register-password"
@@ -90,7 +92,7 @@ export default function Register({ page }: AddonPageProps) {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
             />
-            <p className="auth-form__hint">At least 8 characters.</p>
+            <p className="auth-form__hint">{t('auth.passwordHint')}</p>
           </div>
 
           <div className="auth-form__actions">
@@ -99,13 +101,13 @@ export default function Register({ page }: AddonPageProps) {
               className="form-actions__btn form-actions__btn--primary"
               disabled={submitting}
             >
-              {submitting ? 'Creating account…' : 'Create account'}
+              {submitting ? t('auth.creatingAccount') : t('auth.createAccount')}
             </button>
           </div>
         </form>
 
         <p className="auth-card__footer">
-          Already have an account? <Link to="/login">Sign in</Link>
+          {t('auth.haveAccount')} <Link to="/login">{t('auth.signIn')}</Link>
         </p>
       </section>
     </div>

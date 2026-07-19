@@ -1,0 +1,21 @@
+# Per-addon French overrides for the core module.
+# Merge into locale/fr/LC_MESSAGES/django.po via: make i18n-extract
+#
+msgid ""
+msgstr ""
+"Language: fr\n"
+
+msgid "Parameters"
+msgstr "Paramètres"
+
+msgid "Users"
+msgstr "Utilisateurs"
+
+msgid "Groups"
+msgstr "Groupes"
+
+msgid "Modules List"
+msgstr "Liste des modules"
+
+msgid "General"
+msgstr "Général"

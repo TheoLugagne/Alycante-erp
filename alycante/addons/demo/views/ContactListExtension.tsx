@@ -1,3 +1,4 @@
+import { Trans } from 'react-i18next'
 import type { ViewPatch } from '@/core/viewInheritance'
 
 export const pageDefinition = {
@@ -16,8 +17,13 @@ export const viewPatches = [
 export function Banner() {
   return (
     <p className="page-status">
-      Demo extension: this banner is injected via <code>viewPatches</code> targeting{' '}
-      <code>//table[contains(@class,'model-table')]</code>.
+      <Trans
+        i18nKey="demo.extensionBanner"
+        components={{
+          1: <code />,
+          2: <code />,
+        }}
+      />
     </p>
   )
 }

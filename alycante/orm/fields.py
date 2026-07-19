@@ -6,8 +6,17 @@ from abc import ABC, abstractmethod
 from typing import Any, Callable, Sequence
 
 from alycante.exceptions import ValidationError
+from alycante.i18n import _
 
 DefaultFactory = Callable[[Any], Any]
+
+
+def _field_label(field: Field | None) -> str:
+    if field and field.string:
+        return _(field.string)
+    if field and field.name:
+        return field.name
+    return _("Field")
 
 
 class Rule(ABC):
@@ -35,11 +44,11 @@ class RequiredRule(Rule):
         record: Any = None,
     ) -> None:
         if value is None:
-            field_name = field.name if field and field.name else "field"
-            raise ValidationError(f"{field_name} is required.")
+            label = _field_label(field)
+            raise ValidationError(_("%(label)s is required.") % {"label": label})
         if isinstance(value, str) and not value.strip():
-            field_name = field.name if field and field.name else "field"
-            raise ValidationError(f"{field_name} is required.")
+            label = _field_label(field)
+            raise ValidationError(_("%(label)s is required.") % {"label": label})
 
 
 class MaxLengthRule(Rule):
@@ -60,9 +69,10 @@ class MaxLengthRule(Rule):
         if value is None:
             return
         if len(str(value)) > self.max_length:
-            field_name = field.name if field and field.name else "field"
+            label = _field_label(field)
             raise ValidationError(
-                f"{field_name} must be at most {self.max_length} characters."
+                _("%(label)s must be at most %(max_length)s characters.")
+                % {"label": label, "max_length": self.max_length}
             )
 
 
@@ -82,8 +92,11 @@ class InListRule(Rule):
         if value is None:
             return
         if value not in self.allowed_values:
-            field_name = field.name if field and field.name else "field"
-            raise ValidationError(f"{field_name} has an invalid value: {value!r}.")
+            label = _field_label(field)
+            raise ValidationError(
+                _("%(label)s has an invalid value: %(value)r.")
+                % {"label": label, "value": value}
+            )
 
 
 class UniqueRule(Rule):
@@ -113,8 +126,10 @@ class UniqueRule(Rule):
 
         existing = env[model._name].search(domain, limit=1)
         if existing:
+            label = _field_label(field)
             raise ValidationError(
-                f"{field.name} must be unique; {value!r} already exists."
+                _("%(label)s must be unique; %(value)r already exists.")
+                % {"label": label, "value": value}
             )
 
 

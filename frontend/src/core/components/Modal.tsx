@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 
 export interface ModalProps {
@@ -12,6 +13,7 @@ const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 export function Modal({ title, onClose, children, footer }: ModalProps) {
+  const { t } = useTranslation()
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
 
@@ -61,7 +63,7 @@ export function Modal({ title, onClose, children, footer }: ModalProps) {
       <button
         type="button"
         className="modal__backdrop"
-        aria-label="Close dialog"
+        aria-label={t('modal.closeDialog')}
         onClick={onClose}
       />
       <div
@@ -75,7 +77,7 @@ export function Modal({ title, onClose, children, footer }: ModalProps) {
           <h2 id={titleId} className="modal__title">
             {title}
           </h2>
-          <button type="button" className="modal__close" aria-label="Close" onClick={onClose}>
+          <button type="button" className="modal__close" aria-label={t('modal.close')} onClick={onClose}>
             ×
           </button>
         </header>

@@ -12,7 +12,9 @@ from rest_framework.views import APIView
 from alycante.exceptions import AlycanteError, MissingError, ValidationError
 from alycante.http.auth import get_request_uid
 from alycante.http.env import get_env
+from alycante.http.locale_utils import default_language_from_parameters
 from alycante.http.metadata import get_model_class, introspect_model_fields
+from alycante.i18n import _
 
 
 def orm_error_response(exc: Exception) -> Response:
@@ -46,7 +48,7 @@ class AuthenticatedAPIView(PublicAPIView):
         uid = get_request_uid(request)
         if uid is None:
             return Response(
-                {"error": "Authentication required."},
+                {"error": _("Authentication required.")},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
@@ -54,14 +56,14 @@ class AuthenticatedAPIView(PublicAPIView):
         user = env["core.users"].browse(uid).exists()
         if not user:
             return Response(
-                {"error": "Authentication required."},
+                {"error": _("Authentication required.")},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
         rows = user.read(["is_active"])
         if not rows or rows[0].get("is_active") is not True:
             return Response(
-                {"error": "Authentication required."},
+                {"error": _("Authentication required.")},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
         return None
@@ -84,7 +86,7 @@ class SuperuserAPIView(AuthenticatedAPIView):
         rows = user.read(["is_superuser"])
         if not rows or rows[0].get("is_superuser") is not True:
             return Response(
-                {"error": "Superuser access required."},
+                {"error": _("Superuser access required.")},
                 status=status.HTTP_403_FORBIDDEN,
             )
         return None
@@ -95,6 +97,25 @@ class HealthView(PublicAPIView):
         env = get_env()
         model_names = sorted(name for name, _ in env.registry.items())
         return Response({"status": "ok", "models": model_names})
+
+
+class BootstrapView(PublicAPIView):
+    """Expose instance defaults needed before the SPA boots."""
+
+    def get(self, request: Request) -> Response:
+        env = get_env()
+        payload: dict[str, str] = {
+            "default_language": default_language_from_parameters(),
+            "application_name": "Alycante",
+        }
+        if "core.parameters" in env.registry:
+            Parameters = env["core.parameters"]
+            record = Parameters.search([], limit=1)
+            if record:
+                rows = record.read(["application_name"])
+                if rows and rows[0].get("application_name"):
+                    payload["application_name"] = rows[0]["application_name"]
+        return Response(payload)
 
 
 class ModelListCreateView(PublicAPIView):
@@ -154,7 +175,10 @@ class ModelDetailView(PublicAPIView):
         record = Model.browse(record_id)
         existing = record.exists()
         if not existing:
-            raise MissingError(f"Record {record_id!r} not found on {self.model_name!r}.")
+            raise MissingError(_("Record %(record_id)r not found on %(model_name)r.") % {
+                "record_id": record_id,
+                "model_name": self.model_name,
+            })
         return existing
 
     def _read_record(self, record) -> dict[str, Any]:
@@ -196,13 +220,13 @@ class ModelUnlinkView(PublicAPIView):
         ids_payload = request.data.get("ids")
         if not isinstance(ids_payload, list):
             return Response(
-                {"error": "Request body must include an 'ids' list."},
+                {"error": _("Request body must include an 'ids' list.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
         if not ids_payload:
             return Response(
-                {"error": "Request body must include at least one id."},
+                {"error": _("Request body must include at least one id.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -210,7 +234,7 @@ class ModelUnlinkView(PublicAPIView):
             ids = [int(record_id) for record_id in ids_payload]
         except (TypeError, ValueError):
             return Response(
-                {"error": "Each id in 'ids' must be an integer."},
+                {"error": _("Each id in 'ids' must be an integer.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -223,7 +247,8 @@ class ModelUnlinkView(PublicAPIView):
             missing = [record_id for record_id in ids if record_id not in existing_ids]
             return orm_error_response(
                 MissingError(
-                    f"Records {missing!r} not found on {self.model_name!r}."
+                    _("Records %(missing)r not found on %(model_name)r.")
+                    % {"missing": missing, "model_name": self.model_name}
                 )
             )
 
@@ -276,14 +301,14 @@ class ModelOnchangeView(PublicAPIView):
         field_name = request.data.get("field")
         if not isinstance(field_name, str) or not field_name:
             return Response(
-                {"error": "Request body must include a non-empty 'field' string."},
+                {"error": _("Request body must include a non-empty 'field' string.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
         values_payload = request.data.get("values")
         if not isinstance(values_payload, dict):
             return Response(
-                {"error": "Request body must include a 'values' object."},
+                {"error": _("Request body must include a 'values' object.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -296,13 +321,16 @@ class ModelOnchangeView(PublicAPIView):
                 record_id = int(record_id_payload)
             except (TypeError, ValueError):
                 return Response(
-                    {"error": "'record_id' must be an integer when provided."},
+                    {"error": _("'record_id' must be an integer when provided.")},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
         if field_name not in model_cls._fields:
             return Response(
-                {"error": f"Unknown field {field_name!r} on model {model_name!r}."},
+                {"error": _("Unknown field %(field_name)r on model %(model_name)r.") % {
+                    "field_name": field_name,
+                    "model_name": model_name,
+                }},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -332,7 +360,7 @@ class ModelNameGetView(PublicAPIView):
         ids_payload = request.data.get("ids")
         if not isinstance(ids_payload, list):
             return Response(
-                {"error": "Request body must include an 'ids' list."},
+                {"error": _("Request body must include an 'ids' list.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -340,7 +368,7 @@ class ModelNameGetView(PublicAPIView):
             ids = [int(record_id) for record_id in ids_payload]
         except (TypeError, ValueError):
             return Response(
-                {"error": "Each id in 'ids' must be an integer."},
+                {"error": _("Each id in 'ids' must be an integer.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -360,7 +388,7 @@ class ModelReadView(PublicAPIView):
         ids_payload = request.data.get("ids")
         if not isinstance(ids_payload, list):
             return Response(
-                {"error": "Request body must include an 'ids' list."},
+                {"error": _("Request body must include an 'ids' list.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -368,7 +396,7 @@ class ModelReadView(PublicAPIView):
             ids = [int(record_id) for record_id in ids_payload]
         except (TypeError, ValueError):
             return Response(
-                {"error": "Each id in 'ids' must be an integer."},
+                {"error": _("Each id in 'ids' must be an integer.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -382,7 +410,7 @@ class ModelReadView(PublicAPIView):
             field_names = [name.strip() for name in fields_payload]
         else:
             return Response(
-                {"error": "'fields' must be a list of non-empty strings when provided."},
+                {"error": _("'fields' must be a list of non-empty strings when provided.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

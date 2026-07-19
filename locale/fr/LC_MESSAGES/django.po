@@ -1,0 +1,184 @@
+# French translations for Alycante backend metadata and API messages.
+# Copyright (C) 2026 Alycante
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Alycante 0.1.0\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Invalid email or password."
+msgstr "E-mail ou mot de passe invalide."
+
+msgid "Password is required."
+msgstr "Le mot de passe est obligatoire."
+
+#, python-format
+msgid "Password must be at least %(length)s characters."
+msgstr "Le mot de passe doit contenir au moins %(length)s caractères."
+
+msgid "Invalid request body."
+msgstr "Corps de requête invalide."
+
+msgid "Name is required."
+msgstr "Le nom est obligatoire."
+
+msgid "Email is required."
+msgstr "L'e-mail est obligatoire."
+
+msgid "A user with this email already exists."
+msgstr "Un utilisateur avec cet e-mail existe déjà."
+
+#, python-format
+msgid "Model %(model_name)r is not registered."
+msgstr "Le modèle %(model_name)r n'est pas enregistré."
+
+msgid "Authentication required."
+msgstr "Authentification requise."
+
+msgid "Superuser access required."
+msgstr "Accès superutilisateur requis."
+
+#, python-format
+msgid "Record %(record_id)r not found on %(model_name)r."
+msgstr "Enregistrement %(record_id)r introuvable sur %(model_name)r."
+
+msgid "Request body must include an 'ids' list."
+msgstr "Le corps de la requête doit inclure une liste 'ids'."
+
+msgid "Request body must include at least one id."
+msgstr "Le corps de la requête doit inclure au moins un identifiant."
+
+msgid "Each id in 'ids' must be an integer."
+msgstr "Chaque identifiant dans 'ids' doit être un entier."
+
+#, python-format
+msgid "Records %(missing)r not found on %(model_name)r."
+msgstr "Enregistrements %(missing)r introuvables sur %(model_name)r."
+
+msgid "Request body must include a non-empty 'field' string."
+msgstr "Le corps de la requête doit inclure une chaîne 'field' non vide."
+
+msgid "Request body must include a 'values' object."
+msgstr "Le corps de la requête doit inclure un objet 'values'."
+
+msgid "'record_id' must be an integer when provided."
+msgstr "'record_id' doit être un entier lorsqu'il est fourni."
+
+#, python-format
+msgid "Unknown field %(field_name)r on model %(model_name)r."
+msgstr "Champ inconnu %(field_name)r sur le modèle %(model_name)r."
+
+msgid "'fields' must be a list of non-empty strings when provided."
+msgstr "'fields' doit être une liste de chaînes non vides lorsqu'il est fourni."
+
+msgid "Field"
+msgstr "Champ"
+
+#, python-format
+msgid "%(label)s is required."
+msgstr "%(label)s est obligatoire."
+
+#, python-format
+msgid "%(label)s must be at most %(max_length)s characters."
+msgstr "%(label)s doit contenir au maximum %(max_length)s caractères."
+
+#, python-format
+msgid "%(label)s has an invalid value: %(value)r."
+msgstr "%(label)s a une valeur invalide : %(value)r."
+
+#, python-format
+msgid "%(label)s must be unique; %(value)r already exists."
+msgstr "%(label)s doit être unique ; %(value)r existe déjà."
+
+# Menus (alycante/addons/core/views/menus.yaml)
+msgid "Parameters"
+msgstr "Paramètres"
+
+msgid "Applications"
+msgstr "Applications"
+
+msgid "Permissions"
+msgstr "Autorisations"
+
+msgid "Users"
+msgstr "Utilisateurs"
+
+msgid "Groups"
+msgstr "Groupes"
+
+msgid "Rules"
+msgstr "Règles"
+
+msgid "Interfaces"
+msgstr "Interfaces"
+
+msgid "Menus"
+msgstr "Menus"
+
+msgid "Pages"
+msgstr "Pages"
+
+msgid "Technical"
+msgstr "Technique"
+
+msgid "Modules"
+msgstr "Modules"
+
+msgid "Models"
+msgstr "Modèles"
+
+msgid "Fields"
+msgstr "Champs"
+
+# Common field labels
+msgid "Name"
+msgstr "Nom"
+
+msgid "Email"
+msgstr "E-mail"
+
+msgid "Password"
+msgstr "Mot de passe"
+
+msgid "Is Active"
+msgstr "Actif"
+
+msgid "Is Superuser"
+msgstr "Superutilisateur"
+
+msgid "Application Name"
+msgstr "Nom de l'application"
+
+msgid "Default Language"
+msgstr "Langue par défaut"
+
+msgid "Maintenance Mode"
+msgstr "Mode maintenance"
+
+msgid "English"
+msgstr "Anglais"
+
+msgid "Français"
+msgstr "Français"
+
+# Page titles
+msgid "Login"
+msgstr "Connexion"
+
+msgid "Register"
+msgstr "Inscription"
+
+msgid "Profile"
+msgstr "Profil"
+
+msgid "Modules List"
+msgstr "Liste des modules"
+
+msgid "Contacts"
+msgstr "Contacts"
+
+msgid "General"
+msgstr "Général"

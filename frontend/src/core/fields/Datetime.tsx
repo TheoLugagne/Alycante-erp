@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import type { FieldSnippetProps } from './types'
 
 function formatDatetime(value: unknown): string {
@@ -9,7 +10,7 @@ function formatDatetime(value: unknown): string {
   if (Number.isNaN(parsed)) {
     return text
   }
-  return new Date(parsed).toLocaleString()
+  return new Intl.DateTimeFormat(i18n.language).format(new Date(parsed))
 }
 
 function datetimeInputValue(value: unknown): string {

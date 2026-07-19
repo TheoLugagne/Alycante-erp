@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { modulesFromMenus } from './menuUtils'
 import type { MenuNode } from './types'
@@ -11,17 +12,18 @@ function moduleInitial(name: string): string {
 }
 
 export function HomePage({ menus }: HomePageProps) {
+  const { t } = useTranslation()
   const modules = modulesFromMenus(menus)
 
   return (
     <div className="home-page">
       <header className="home-page__header">
-        <h1 className="home-page__title">Applications</h1>
-        <p className="home-page__subtitle">Select a module to get started</p>
+        <h1 className="home-page__title">{t('home.title')}</h1>
+        <p className="home-page__subtitle">{t('home.subtitle')}</p>
       </header>
 
       {modules.length === 0 ? (
-        <p className="home-page__empty">No modules installed.</p>
+        <p className="home-page__empty">{t('status.noModulesInstalled')}</p>
       ) : (
         <ul className="module-grid">
           {modules.map((module) => (
@@ -35,7 +37,7 @@ export function HomePage({ menus }: HomePageProps) {
                   {module.menuItems.length > 0 && (
                     <span className="module-card__meta">
                       {module.menuItems.length}{' '}
-                      {module.menuItems.length === 1 ? 'menu' : 'menus'}
+                      {t('home.menu', { count: module.menuItems.length })}
                     </span>
                   )}
                 </span>

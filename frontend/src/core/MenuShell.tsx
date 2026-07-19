@@ -1,4 +1,6 @@
+import { useTranslation } from 'react-i18next'
 import { NavLink, useLocation } from 'react-router-dom'
+import { useApplicationName } from './AppSettingsContext'
 import { moduleMenuItems } from './menuUtils'
 import type { MenuNode } from './types'
 
@@ -38,13 +40,15 @@ function MenuBranch({ nodes }: { nodes: MenuNode[] }) {
 }
 
 export function MenuShell({ menus, showMenu = true }: MenuShellProps) {
+  const { t } = useTranslation()
+  const applicationName = useApplicationName()
   const { pathname } = useLocation()
   const items = showMenu ? moduleMenuItems(menus, pathname) : []
 
   return (
-    <nav className="menu-shell" aria-label="Main navigation">
+    <nav className="menu-shell" aria-label={t('nav.main')}>
       <NavLink to="/" end className="menu-shell__brand">
-        Alycante
+        {applicationName}
       </NavLink>
       {items.length > 0 && (
         <div className="menu-shell__items">

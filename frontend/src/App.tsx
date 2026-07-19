@@ -1,4 +1,5 @@
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { fetchMenus } from '@/core/api'
 import { AuthProvider } from '@/core/AuthContext'
@@ -12,44 +13,36 @@ import { HomePage } from '@/core/HomePage'
 import type { MenuNode } from '@/core/types'
 
 export default function App() {
+  const { t } = useTranslation()
   const [menus, setMenus] = useState<MenuNode[]>([])
   const [pages, setPages] = useState<DiscoveredPage[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  const loadAppData = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const [menuTree, discoveredPages] = await Promise.all([
+        fetchMenus(),
+        discoverPages(),
+        discoverStyles(),
+      ])
+      setMenus(menuTree)
+      setPages(discoveredPages)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('status.failedLoadApp'))
+    } finally {
+      setLoading(false)
+    }
+  }, [t])
+
   useEffect(() => {
-    let cancelled = false
-
-    async function load() {
-      try {
-        const [menuTree, discoveredPages] = await Promise.all([
-          fetchMenus(),
-          discoverPages(),
-          discoverStyles(),
-        ])
-        if (!cancelled) {
-          setMenus(menuTree)
-          setPages(discoveredPages)
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Failed to load app data.')
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false)
-        }
-      }
-    }
-
-    void load()
-    return () => {
-      cancelled = true
-    }
-  }, [])
+    void loadAppData()
+  }, [loadAppData])
 
   if (loading) {
-    return <p className="app-loading">Loading application…</p>
+    return <p className="app-loading">{t('status.loadingApp')}</p>
   }
 
   if (error) {
@@ -68,7 +61,7 @@ export default function App() {
                     key={page.page_id}
                     path={page.path}
                     element={
-                      <Suspense fallback={<p className="page-status">Loading page…</p>}>
+                      <Suspense fallback={<p className="page-status">{t('status.loadingPage')}</p>}>
                         <ModelProvider
                           id={page.model ?? page.page_id}
                           name={page.name ?? page.page_id}
@@ -80,7 +73,7 @@ export default function App() {
                   />
                 ))}
                 <Route path="/" element={<HomePage menus={menus} />} />
-                <Route path="*" element={<p className="page-status">Page not found.</p>} />
+                <Route path="*" element={<p className="page-status">{t('status.pageNotFound')}</p>} />
               </Routes>
             </AppShell>
           </PagePathsProvider>

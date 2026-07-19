@@ -1,4 +1,6 @@
 import { useCallback, useState } from 'react'
+import { localeFetchInit } from '@/core/dedupedFetch'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import type { ActionBarProps, ActionDefinition } from './types'
 
@@ -36,8 +38,6 @@ function hasDeleteAction(actions: ActionDefinition[]): boolean {
   return actions.some((action) => action.id === 'delete')
 }
 
-const DEFAULT_DELETE_CONFIRM = 'Are you sure you want to delete?'
-
 export function ActionBar({
   actions = [],
   placement = 'toolbar',
@@ -53,6 +53,7 @@ export function ActionBar({
   deleteRequiresSelection = false,
   disabled = false,
 }: ActionBarProps) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [pendingActionId, setPendingActionId] = useState<string | null>(null)
 
@@ -77,11 +78,11 @@ export function ActionBar({
     (!deleteRequiresSelection || selectedCount >= 1)
 
   const handleDelete = useCallback(async () => {
-    if (!window.confirm(DEFAULT_DELETE_CONFIRM)) {
+    if (!window.confirm(t('confirm.delete'))) {
       return
     }
     await onDelete?.()
-  }, [onDelete])
+  }, [onDelete, t])
 
   const handleAction = useCallback(
     async (action: ActionDefinition) => {
@@ -107,15 +108,15 @@ export function ActionBar({
 
         setPendingActionId(action.id)
         try {
-          const response = await fetch(action.api, {
+          const response = await fetch(action.api, localeFetchInit({
             method: action.method ?? 'POST',
-          })
+          }))
           if (!response.ok) {
             throw new Error(`${response.status} ${response.statusText}`)
           }
           onRefresh?.()
         } catch (err) {
-          const message = err instanceof Error ? err.message : 'Action failed.'
+          const message = err instanceof Error ? err.message : t('status.actionFailed')
           window.alert(message)
         } finally {
           setPendingActionId(null)
@@ -125,7 +126,7 @@ export function ActionBar({
 
       onCustomAction?.(action)
     },
-    [navigate, onCustomAction, onRefresh],
+    [navigate, onCustomAction, onRefresh, t],
   )
 
   if (
@@ -138,13 +139,13 @@ export function ActionBar({
   }
 
   return (
-    <div className="action-bar" role="toolbar" aria-label="Page actions">
+    <div className="action-bar" role="toolbar" aria-label={t('actions.pageActions')}>
       {showDefaultCreate && (
         <Link
           to={createPath}
           className="action-bar__btn action-bar__btn--link action-bar__btn--primary"
         >
-          Create
+          {t('actions.create')}
         </Link>
       )}
 
@@ -155,7 +156,7 @@ export function ActionBar({
           disabled={disabled || refreshing}
           onClick={() => onRefresh?.()}
         >
-          {refreshing ? 'Refreshing…' : 'Refresh'}
+          {refreshing ? t('actions.refreshing') : t('actions.refresh')}
         </button>
       )}
 
@@ -183,7 +184,7 @@ export function ActionBar({
             disabled={isDisabled}
             onClick={() => void handleAction(action)}
           >
-            {isPending ? 'Working…' : action.label}
+            {isPending ? t('actions.working') : action.label}
           </button>
         )
       })}
@@ -195,7 +196,7 @@ export function ActionBar({
           disabled={disabled || deleting}
           onClick={() => void handleDelete()}
         >
-          {deleting ? 'Deleting…' : 'Delete'}
+          {deleting ? t('actions.deleting') : t('actions.delete')}
         </button>
       )}
     </div>

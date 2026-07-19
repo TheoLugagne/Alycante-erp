@@ -190,3 +190,22 @@ describe('ActionBar action visibility', () => {
     expect(markup).not.toContain('Archive')
   })
 })
+
+describe('ActionBar translations', () => {
+  it('renders French labels when locale is fr', async () => {
+    const i18n = (await import('@/i18n')).default
+    await i18n.changeLanguage('fr')
+
+    const markup = renderActionBar({
+      createPath: '/demo/contacts/new',
+      onRefresh: () => {},
+      onDelete: async () => {},
+    })
+
+    expect(markup).toContain('Créer')
+    expect(markup).toContain('Actualiser')
+    expect(markup).toContain('Supprimer')
+
+    await i18n.changeLanguage('en')
+  })
+})

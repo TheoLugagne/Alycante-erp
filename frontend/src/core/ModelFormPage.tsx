@@ -9,7 +9,10 @@ import {
   type SubmitEvent,
   type ReactNode,
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom'
+import { t } from '@/i18n/translate'
+import { localeFetchInit } from './dedupedFetch'
 import { apiRouteForRecord, dedupedFetchJson, fetchModelOnchange } from './api'
 import { FieldCell, fieldLabel, useModelFields } from './fields'
 import type { FieldMeta } from './fields/types'
@@ -59,6 +62,7 @@ interface ModelFormContextValue {
   fieldErrors: Record<string, string>
   setFieldValue: (name: string, value: unknown) => void
   save: () => Promise<ModelRecord | null>
+  afterSave?: (saved: ModelRecord) => void
 }
 
 const ModelFormContext = createContext<ModelFormContextValue | null>(null)
@@ -132,12 +136,12 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
     }
 
     if (!recordId) {
-      setLoadError('Missing record id.')
+      setLoadError(t('errors.missingRecordId'))
       setLoading(false)
       return
     }
     if (!page.api_route) {
-      setLoadError('No API route configured for this page.')
+      setLoadError(t('errors.noApiRoute'))
       setLoading(false)
       return
     }
@@ -150,7 +154,7 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
       )
       setSourceRecord(data)
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Failed to load record.')
+      setLoadError(err instanceof Error ? err.message : t('errors.failedLoadRecord'))
     } finally {
       setLoading(false)
     }
@@ -182,7 +186,7 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
         const result = applyFormUpdates(valuesRef.current, patch, fieldsByName)
         if (result.error) {
           setFieldErrors({ [result.error.fieldName]: result.error.message })
-          setFormError('Fix the highlighted fields.')
+          setFormError(t('validation.fixHighlighted'))
           return
         }
 
@@ -194,11 +198,11 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
           return
         }
 
-        const message = err instanceof Error ? err.message : 'Onchange failed.'
+        const message = err instanceof Error ? err.message : t('errors.onchangeFailed')
         const parsed = parseFieldErrorMessage(message, fieldsByName)
         if (parsed.fieldName) {
           setFieldErrors({ [parsed.fieldName]: parsed.message })
-          setFormError('Fix the highlighted fields.')
+          setFormError(t('validation.fixHighlighted'))
         } else {
           setFormError(message)
         }
@@ -239,11 +243,11 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
   const save = useCallback(async (): Promise<ModelRecord | null> => {
     if (isCreate) {
       if (!listApiRoute) {
-        setFormError('No list API route configured for create.')
+        setFormError(t('errors.noListApiRoute'))
         return null
       }
     } else if (!recordId || !page.api_route) {
-      setFormError('No API route configured for this page.')
+      setFormError(t('errors.noApiRoute'))
       return null
     }
 
@@ -265,11 +269,11 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
     try {
       if (isCreate) {
         const createPayload = serializeRecordPayload(workingValues, editableColumns, fieldsByName)
-        const createResponse = await fetch(listApiRoute!, {
+        const createResponse = await fetch(listApiRoute!, localeFetchInit({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(createPayload),
-        })
+        }))
 
         if (!createResponse.ok) {
           const body = (await createResponse.json().catch(() => null)) as { error?: string } | null
@@ -277,7 +281,7 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
           const parsed = parseFieldErrorMessage(message, fieldsByName)
           if (parsed.fieldName) {
             setFieldErrors({ [parsed.fieldName]: parsed.message })
-            setFormError('Fix the highlighted fields.')
+            setFormError(t('validation.fixHighlighted'))
           } else {
             setFormError(message)
           }
@@ -302,11 +306,11 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
         const needsLinkPatch = JSON.stringify(linkPayload) !== JSON.stringify(initialPayload)
 
         if (needsLinkPatch && page.api_route && created.id != null) {
-          const patchResponse = await fetch(apiRouteForRecord(page.api_route, created.id), {
+          const patchResponse = await fetch(apiRouteForRecord(page.api_route, created.id), localeFetchInit({
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(linkPayload),
-          })
+          }))
 
           if (!patchResponse.ok) {
             const body = (await patchResponse.json().catch(() => null)) as { error?: string } | null
@@ -342,7 +346,7 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
       )
     } catch (err) {
       setFormError(
-        err instanceof Error ? err.message : 'Failed to save related records.',
+        err instanceof Error ? err.message : t('errors.failedSaveRelated'),
       )
       setSaving(false)
       return null
@@ -351,11 +355,11 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
     const payload = serializeRecordPayload(workingValues, editableColumns, fieldsByName)
 
     try {
-      const response = await fetch(apiRouteForRecord(page.api_route!, recordId!), {
+      const response = await fetch(apiRouteForRecord(page.api_route!, recordId!), localeFetchInit({
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
-      })
+      }))
 
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null
@@ -363,7 +367,7 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
         const parsed = parseFieldErrorMessage(message, fieldsByName)
         if (parsed.fieldName) {
           setFieldErrors({ [parsed.fieldName]: parsed.message })
-          setFormError('Fix the highlighted fields.')
+          setFormError(t('validation.fixHighlighted'))
         } else {
           setFormError(message)
         }
@@ -377,7 +381,7 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
       setFieldErrors({})
       return saved
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Failed to save record.')
+      setFormError(err instanceof Error ? err.message : t('errors.failedSaveRecord'))
       return null
     } finally {
       setSaving(false)
@@ -498,16 +502,24 @@ interface ModelFormSaveButtonProps {
 export function ModelFormSaveButton({
   className = 'form-actions__btn form-actions__btn--primary',
 }: ModelFormSaveButtonProps) {
-  const { saving, save } = useModelFormContext()
+  const { t } = useTranslation()
+  const { saving, save, afterSave } = useModelFormContext()
+
+  const handleClick = useCallback(async () => {
+    const saved = await save()
+    if (saved && afterSave) {
+      afterSave(saved)
+    }
+  }, [afterSave, save])
 
   return (
     <button
       type="button"
       className={className}
       disabled={saving}
-      onClick={() => void save()}
+      onClick={() => void handleClick()}
     >
-      {saving ? 'Saving…' : 'Save'}
+      {saving ? t('actions.saving') : t('actions.save')}
     </button>
   )
 }
@@ -548,9 +560,9 @@ function ModelFormPageContent({
     setDeleting(true)
     setDeleteError(null)
     try {
-      const response = await fetch(apiRouteForRecord(detailApiRoute, id), {
+      const response = await fetch(apiRouteForRecord(detailApiRoute, id), localeFetchInit({
         method: 'DELETE',
-      })
+      }))
 
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null
@@ -559,7 +571,7 @@ function ModelFormPageContent({
 
       navigate(listPath)
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : 'Failed to delete record.')
+      setDeleteError(err instanceof Error ? err.message : t('errors.failedDeleteRecord'))
     } finally {
       setDeleting(false)
     }
@@ -610,7 +622,16 @@ function ModelFormShell({
   afterSave,
   children,
 }: ModelFormPageProps) {
+  const { t } = useTranslation()
   const form = useModelForm(page)
+
+  const contextValue = useMemo(
+    () => ({
+      ...form,
+      afterSave,
+    }),
+    [afterSave, form],
+  )
 
   const handleSubmit = useCallback(
     async (event: SubmitEvent) => {
@@ -619,15 +640,13 @@ function ModelFormShell({
       if (!saved) {
         return
       }
-      if (afterSave) {
-        afterSave(saved)
-      }
+      afterSave?.(saved)
     },
     [afterSave, form],
   )
 
   if (form.loading) {
-    return <p className="page-status">Loading…</p>
+    return <p className="page-status">{t('status.loading')}</p>
   }
 
   if (form.loadError) {
@@ -635,7 +654,7 @@ function ModelFormShell({
   }
 
   return (
-    <ModelFormContext.Provider value={form}>
+    <ModelFormContext.Provider value={contextValue}>
       <form
         className="model-form"
         onSubmit={(event) => {
@@ -654,6 +673,8 @@ export function ModelFormPage({
   stayOnPage,
   children,
 }: ModelFormPageProps) {
+  const { t } = useTranslation()
+
   if (children) {
     return (
       <ModelFormShell page={page} afterSave={afterSave} stayOnPage={stayOnPage}>
@@ -665,15 +686,23 @@ export function ModelFormPage({
   const form = useModelForm(page)
 
   if (form.loading) {
-    return <p className="page-status">Loading…</p>
+    return <p className="page-status">{t('status.loading')}</p>
   }
 
   if (form.loadError) {
     return <p className="page-status page-status--error">{form.loadError}</p>
   }
 
+  const contextValue = useMemo(
+    () => ({
+      ...form,
+      afterSave,
+    }),
+    [afterSave, form],
+  )
+
   return (
-    <ModelFormContext.Provider value={form}>
+    <ModelFormContext.Provider value={contextValue}>
       <ModelFormPageContent page={page} afterSave={afterSave} stayOnPage={stayOnPage} />
     </ModelFormContext.Provider>
   )

@@ -1,0 +1,136 @@
+{
+  "actions": {
+    "create": "Create",
+    "refresh": "Refresh",
+    "refreshing": "Refreshing…",
+    "delete": "Delete",
+    "deleting": "Deleting…",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "working": "Working…",
+    "install": "Install",
+    "uninstall": "Uninstall",
+    "update": "Update",
+    "installing": "Installing…",
+    "uninstalling": "Uninstalling…",
+    "updating": "Updating…",
+    "createNew": "Create new",
+    "pageActions": "Page actions",
+    "formActions": "Form actions",
+    "rowActions": "Row actions"
+  },
+  "confirm": {
+    "delete": "Are you sure you want to delete?",
+    "uninstallModule": "Uninstall {{name}}? This removes its database tables.",
+    "updateModule": "Update {{name}} to version {{version}}?"
+  },
+  "status": {
+    "loading": "Loading…",
+    "loadingApp": "Loading application…",
+    "loadingPage": "Loading page…",
+    "noRecords": "No records found.",
+    "noModules": "No modules found.",
+    "noModulesInstalled": "No modules installed.",
+    "noParameterSections": "No parameter sections registered.",
+    "pageNotFound": "Page not found.",
+    "failedLoadApp": "Failed to load app data.",
+    "actionFailed": "Action failed."
+  },
+  "validation": {
+    "required": "{{field}} is required.",
+    "fixHighlighted": "Fix the highlighted fields.",
+    "readonlyOnchange": "Cannot update readonly field '{{field}}' via onchange."
+  },
+  "errors": {
+    "missingRecordId": "Missing record id.",
+    "noApiRoute": "No API route configured for this page.",
+    "noListApiRoute": "No list API route configured for create.",
+    "failedLoadRecord": "Failed to load record.",
+    "onchangeFailed": "Onchange failed.",
+    "failedSaveRelated": "Failed to save related records.",
+    "failedSaveRecord": "Failed to save record.",
+    "failedDeleteRecord": "Failed to delete record.",
+    "failedLoadRecords": "Failed to load records.",
+    "failedDeleteRecords": "Failed to delete records.",
+    "failedLoadCatalog": "Failed to load module catalog.",
+    "loginFailed": "Login failed.",
+    "registrationFailed": "Registration failed.",
+    "failedUpdateProfile": "Failed to update profile."
+  },
+  "nav": {
+    "brand": "Alycante",
+    "main": "Main navigation",
+    "profile": "Profile",
+    "login": "Login",
+    "logout": "Logout",
+    "register": "Register",
+    "backToList": "← Back to list"
+  },
+  "home": {
+    "title": "Applications",
+    "subtitle": "Select a module to get started",
+    "menu_one": "menu",
+    "menu_other": "menus"
+  },
+  "search": {
+    "title": "Search {{title}}",
+    "placeholder": "Search…",
+    "select": "Select",
+    "selectAll": "Select all",
+    "selectAllRows": "Select all rows",
+    "selectRecord": "Select record {{id}}"
+  },
+  "modal": {
+    "closeDialog": "Close dialog",
+    "close": "Close"
+  },
+  "table": {
+    "id": "id"
+  },
+  "modules": {
+    "name": "Name",
+    "slug": "Slug",
+    "version": "Version",
+    "state": "State",
+    "dependencies": "Dependencies",
+    "actions": "Actions",
+    "installed": "Installed",
+    "uninstalled": "Uninstalled",
+    "notDiscoverable": "This module is not discoverable under the configured addons path.",
+    "installDependencies": "Install dependencies first: {{deps}}",
+    "uninstallDependents": "Uninstall dependent module(s) first: {{deps}}"
+  },
+  "auth": {
+    "loginSubtitle": "Sign in with your email and password.",
+    "registerSubtitle": "Create an account to get started.",
+    "profileSubtitle": "Update your account details.",
+    "email": "Email",
+    "password": "Password",
+    "name": "Name",
+    "newPassword": "New password",
+    "passwordHint": "At least 8 characters.",
+    "keepPasswordHint": "Leave blank to keep your current password.",
+    "signIn": "Sign in",
+    "signingIn": "Signing in…",
+    "createAccount": "Create account",
+    "creatingAccount": "Creating account…",
+    "saveChanges": "Save changes",
+    "profileUpdated": "Profile updated.",
+    "noAccount": "No account yet?",
+    "createOne": "Create one",
+    "haveAccount": "Already have an account?"
+  },
+  "parameters": {
+    "title": "Parameters",
+    "subtitle": "Configure global and module-specific options.",
+    "settingsSections": "Settings sections",
+    "general": "General",
+    "generalDescription": "Global settings for this Alycante instance.",
+    "application": "Application"
+  },
+  "demo": {
+    "extensionBanner": "Demo extension: this banner is injected via <1>viewPatches</1> targeting <2>//table[contains(@class,'model-table')]</2>."
+  }
+}

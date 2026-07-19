@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { FieldCell, fieldLabel, useModelFields } from '../fields'
 import { createPathForListPage } from '../formValues'
@@ -40,6 +41,7 @@ export function ListViewTemplate({
   children,
   actionBar,
 }: ListViewTemplateProps) {
+  const { t } = useTranslation()
   const { name: moduleName } = useModule()
   const { name: modelName } = useModel()
   const resolvedDetailPath = detailPath ?? `${page.path}/:id`
@@ -62,7 +64,7 @@ export function ListViewTemplate({
     allRowIds.length > 0 && allRowIds.every((id) => selectedSet.has(id))
 
   if (loading) {
-    return <p className="page-status">Loading…</p>
+    return <p className="page-status">{t('status.loading')}</p>
   }
 
   if (error && rows.length === 0) {
@@ -97,19 +99,19 @@ export function ListViewTemplate({
       }
     >
       {rows.length === 0 ? (
-        <p className="page-status">No records found.</p>
+        <p className="page-status">{t('status.noRecords')}</p>
       ) : (
         <div className="model-table-wrap">
           <table className={`model-table${selectable ? ' model-table--selectable' : ''}`}>
             <thead>
               <tr>
                 {selectable ? (
-                  <th className="model-table__select-heading" aria-label="Select all">
+                  <th className="model-table__select-heading" aria-label={t('search.selectAll')}>
                     <input
                       type="checkbox"
                       checked={allSelected}
                       readOnly
-                      aria-label="Select all rows"
+                      aria-label={t('search.selectAllRows')}
                       onClick={(event) => {
                         event.stopPropagation()
                         onToggleAll?.()
@@ -117,11 +119,11 @@ export function ListViewTemplate({
                     />
                   </th>
                 ) : null}
-                <th className="model-table__id-heading">id</th>
+                <th className="model-table__id-heading">{t('table.id')}</th>
                 {columns.map((field) => (
                   <th key={field}>{fieldLabel(field, fieldsByName)}</th>
                 ))}
-                <th className="model-table__actions-heading" aria-label="Row actions" />
+                <th className="model-table__actions-heading" aria-label={t('actions.rowActions')} />
               </tr>
             </thead>
             <tbody>
@@ -149,7 +151,7 @@ export function ListViewTemplate({
                           type="checkbox"
                           checked={checked}
                           readOnly
-                          aria-label={`Select record ${recordId}`}
+                          aria-label={t('search.selectRecord', { id: recordId })}
                         />
                       </td>
                     ) : null}

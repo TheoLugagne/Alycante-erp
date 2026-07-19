@@ -2,7 +2,6 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
-import type { UserConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { addonModulesPlugin } from './vite.addonModulesPlugin.ts'
 import { getAddonsRoots, projectRootFromConfig } from './vite.addons.ts'
@@ -39,7 +38,7 @@ function addonAliases(addonsRoots: string[]): Record<string, string> {
 }
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }): UserConfig => {
+export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, projectRoot, '')
   const addonsRoots = getAddonsRoots(projectRoot, env)
 
@@ -52,6 +51,8 @@ export default defineConfig(({ mode }): UserConfig => {
         react: path.resolve(__dirname, 'node_modules/react'),
         'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),
         'react-router-dom': path.resolve(__dirname, 'node_modules/react-router-dom'),
+        'react-i18next': path.resolve(__dirname, 'node_modules/react-i18next'),
+        i18next: path.resolve(__dirname, 'node_modules/i18next'),
         'react/jsx-runtime': path.resolve(__dirname, 'node_modules/react/jsx-runtime.js'),
         'react/jsx-dev-runtime': path.resolve(__dirname, 'node_modules/react/jsx-dev-runtime.js'),
         ...addonAliases(addonsRoots),
@@ -71,6 +72,7 @@ export default defineConfig(({ mode }): UserConfig => {
     test: {
       environment: 'node',
       include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
+      setupFiles: ['tests/setupI18n.ts'],
     },
   }
 })

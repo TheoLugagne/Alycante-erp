@@ -11,6 +11,7 @@ import yaml
 
 from alycante.exceptions import AlycanteError
 from alycante.http.tsx_pages import load_page_definitions_from_manifest
+from alycante.i18n import _, translate_actions
 from alycante.modules.registry import _read_manifest, get_addon_root
 
 if TYPE_CHECKING:
@@ -102,7 +103,7 @@ class PageDefinition:
             "addon": self.addon,
         }
         if self.name is not None:
-            payload["name"] = self.name
+            payload["name"] = _(self.name)
         if self.model is not None:
             payload["model"] = self.model
         if self.component is not None:
@@ -114,7 +115,7 @@ class PageDefinition:
         if self.search:
             payload["search"] = dict(self.search)
         if self.actions:
-            payload["actions"] = list(self.actions)
+            payload["actions"] = translate_actions(list(self.actions))
         if self.create is not None:
             payload["create"] = self.create
         if self.delete is not None:

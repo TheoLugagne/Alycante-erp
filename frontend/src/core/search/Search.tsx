@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Modal } from '../components/Modal'
 import { fieldLabel, useModelFields } from '../fields'
 import { FieldCell } from '../fields/FieldCell'
@@ -40,6 +41,7 @@ export function Search({
   onClose,
   onCreateNew,
 }: SearchProps) {
+  const { t } = useTranslation()
   const listPage = useListPageForModel(model)
   const [query, setQuery] = useState('')
   const [selectedIds, setSelectedIds] = useState<number[]>([])
@@ -80,18 +82,18 @@ export function Search({
 
   return (
     <Modal
-      title={`Search ${title}`}
+      title={t('search.title', { title })}
       onClose={onClose}
       footer={
         <div className="search__actions">
           {onCreateNew ? (
             <button type="button" className="search__create" onClick={onCreateNew}>
-              Create new
+              {t('actions.createNew')}
             </button>
           ) : null}
           <div className="search__actions-main">
             <button type="button" onClick={onClose}>
-              Cancel
+              {t('actions.cancel')}
             </button>
             <button
               type="button"
@@ -99,7 +101,7 @@ export function Search({
               disabled={selectedIds.length === 0}
               onClick={handleConfirm}
             >
-              Confirm
+              {t('actions.confirm')}
             </button>
           </div>
         </div>
@@ -109,22 +111,22 @@ export function Search({
         <input
           className="search__input field-input"
           type="search"
-          placeholder="Search…"
+          placeholder={t('search.placeholder')}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           autoFocus
         />
-        {loading ? <p className="search__status">Loading…</p> : null}
+        {loading ? <p className="search__status">{t('status.loading')}</p> : null}
         {error ? <p className="search__status search__status--error">{error}</p> : null}
         {!loading && !error && visibleRows.length === 0 ? (
-          <p className="search__status">No records found.</p>
+          <p className="search__status">{t('status.noRecords')}</p>
         ) : null}
         {visibleRows.length > 0 ? (
           <div className="search__results">
             <table className="search__table model-table">
               <thead>
                 <tr>
-                  <th className="search__select-heading" aria-label="Select" />
+                  <th className="search__select-heading" aria-label={t('search.select')} />
                   {columns.map((column) => (
                     <th key={column}>{fieldLabel(column, fieldsByName)}</th>
                   ))}
@@ -145,7 +147,7 @@ export function Search({
                           type={multi ? 'checkbox' : 'radio'}
                           checked={checked}
                           readOnly
-                          aria-label={`Select record ${id}`}
+                          aria-label={t('search.selectRecord', { id })}
                         />
                       </td>
                       {columns.map((column) => (

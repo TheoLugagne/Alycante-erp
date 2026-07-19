@@ -1,9 +1,11 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { detailUrlForRecord, useDetailPathForModel } from '../PagePathsContext'
 import { parseRelationalRef } from './parseValues'
 import type { FieldSnippetProps } from './types'
 
 export function One2OneField({ field, value, mode }: FieldSnippetProps) {
+  const { t } = useTranslation()
   const detailPath = useDetailPathForModel(field.related_model)
   const ref = parseRelationalRef(value)
 
@@ -12,7 +14,7 @@ export function One2OneField({ field, value, mode }: FieldSnippetProps) {
       <input
         className="field-input field-input--one2one"
         type="text"
-        placeholder="Search…"
+        placeholder={t('search.placeholder')}
         defaultValue={ref?.display_name ?? ''}
         readOnly
       />

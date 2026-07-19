@@ -1,9 +1,11 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { detailUrlForRecord, useDetailPathForModel } from '../PagePathsContext'
 import { parseRelationalRef } from './parseValues'
 import type { FieldSnippetProps } from './types'
 
 export function Many2OneField({ field, value, mode, widget }: FieldSnippetProps) {
+  const { t } = useTranslation()
   const detailPath = useDetailPathForModel(field.related_model)
   const ref = parseRelationalRef(value)
   const useBadge = widget === 'many2one_badge'
@@ -13,7 +15,7 @@ export function Many2OneField({ field, value, mode, widget }: FieldSnippetProps)
       <input
         className="field-input field-input--many2one"
         type="text"
-        placeholder="Search…"
+        placeholder={t('search.placeholder')}
         defaultValue={ref?.display_name ?? ''}
         readOnly
       />

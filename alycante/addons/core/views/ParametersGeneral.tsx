@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { ViewPatch } from '@/core/viewInheritance'
 import { ModelFormFields } from '@/core/ModelFormPage'
 
@@ -34,17 +35,19 @@ const GENERAL_FIELDS = [
 ] as const
 
 export default function GeneralPanel() {
+  const { t } = useTranslation()
+
   return (
     <div className="parameters-panel">
       <header className="parameters-panel__header">
-        <h2 className="parameters-panel__title">General</h2>
+        <h2 className="parameters-panel__title">{t('parameters.general')}</h2>
         <p className="parameters-panel__description">
-          Global settings for this Alycante instance.
+          {t('parameters.generalDescription')}
         </p>
       </header>
 
       <section className="parameters-panel__section">
-        <h3 className="parameters-panel__section-title">Application</h3>
+        <h3 className="parameters-panel__section-title">{t('parameters.application')}</h3>
         <ModelFormFields names={GENERAL_FIELDS} />
       </section>
     </div>

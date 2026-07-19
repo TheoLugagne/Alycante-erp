@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from alycante.exceptions import MissingError
+from alycante.i18n import _
 from alycante.orm.fields_relational import _RelationalField
 from alycante.orm.fields_selection import Selection
 from alycante.orm.models import Model
@@ -95,7 +96,7 @@ def _related_model_name(field: Any) -> str | None:
 def _selection_payload(field: Any) -> list[dict[str, str]] | None:
     if not isinstance(field, Selection):
         return None
-    return [{"value": key, "label": label} for key, label in field.selection]
+    return [{"value": key, "label": _(label)} for key, label in field.selection]
 
 
 def _default_payload(field: Any) -> Any | None:
@@ -113,7 +114,7 @@ def introspect_model_fields(model_cls: type[Model]) -> list[dict[str, Any]]:
         payload: dict[str, Any] = {
             "name": name,
             "type": field._type,
-            "string": field.string,
+            "string": _(field.string),
             "required": field.required,
             "readonly": field.readonly,
             "store": field.store,
@@ -136,7 +137,7 @@ def get_model_class(registry: Any, model_name: str) -> type[Model]:
     try:
         return registry[model_name]
     except MissingError as exc:
-        raise MissingError(f"Model {model_name!r} is not registered.") from exc
+        raise MissingError(_("Model %(model_name)r is not registered.") % {"model_name": model_name}) from exc
 
 
 __all__ = [

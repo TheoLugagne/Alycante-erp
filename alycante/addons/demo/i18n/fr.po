@@ -1,0 +1,14 @@
+# Per-addon French overrides for the demo module.
+#
+msgid ""
+msgstr ""
+"Language: fr\n"
+
+msgid "Contacts"
+msgstr "Contacts"
+
+msgid "Contact"
+msgstr "Contact"
+
+msgid "Employees"
+msgstr "Employés"

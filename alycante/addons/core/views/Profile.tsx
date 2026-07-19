@@ -1,4 +1,5 @@
 import { useEffect, useState, type SubmitEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '@/core/AuthContext'
 import type { AddonPageProps } from '@/core/types'
@@ -12,6 +13,7 @@ export const pageDefinition = {
 } as const
 
 export default function Profile({ page }: AddonPageProps) {
+  const { t } = useTranslation()
   const { user, loading, updateProfile } = useAuth()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -29,7 +31,7 @@ export default function Profile({ page }: AddonPageProps) {
   }, [user])
 
   if (loading) {
-    return <p className="page-status">Loading…</p>
+    return <p className="page-status">{t('status.loading')}</p>
   }
 
   if (!user) {
@@ -53,9 +55,9 @@ export default function Profile({ page }: AddonPageProps) {
     try {
       await updateProfile(payload)
       setPassword('')
-      setSuccess('Profile updated.')
+      setSuccess(t('auth.profileUpdated'))
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update profile.')
+      setError(err instanceof Error ? err.message : t('errors.failedUpdateProfile'))
     } finally {
       setSubmitting(false)
     }
@@ -65,8 +67,8 @@ export default function Profile({ page }: AddonPageProps) {
     <div className="auth-page auth-page--wide">
       <section className="auth-card">
         <header className="auth-card__header">
-          <h1>{page.name ?? 'Profile'}</h1>
-          <p className="auth-card__subtitle">Update your account details.</p>
+          <h1>{page.name ?? t('nav.profile')}</h1>
+          <p className="auth-card__subtitle">{t('auth.profileSubtitle')}</p>
         </header>
 
         <form className="auth-form" onSubmit={(event) => void handleSubmit(event)}>
@@ -75,7 +77,7 @@ export default function Profile({ page }: AddonPageProps) {
 
           <div className="auth-form__row">
             <label className="auth-form__label" htmlFor="profile-name">
-              Name
+              {t('auth.name')}
             </label>
             <input
               id="profile-name"
@@ -90,7 +92,7 @@ export default function Profile({ page }: AddonPageProps) {
 
           <div className="auth-form__row">
             <label className="auth-form__label" htmlFor="profile-email">
-              Email
+              {t('auth.email')}
             </label>
             <input
               id="profile-email"
@@ -105,7 +107,7 @@ export default function Profile({ page }: AddonPageProps) {
 
           <div className="auth-form__row">
             <label className="auth-form__label" htmlFor="profile-password">
-              New password
+              {t('auth.newPassword')}
             </label>
             <input
               id="profile-password"
@@ -115,7 +117,7 @@ export default function Profile({ page }: AddonPageProps) {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
             />
-            <p className="auth-form__hint">Leave blank to keep your current password.</p>
+            <p className="auth-form__hint">{t('auth.keepPasswordHint')}</p>
           </div>
 
           <div className="auth-form__actions">
@@ -124,7 +126,7 @@ export default function Profile({ page }: AddonPageProps) {
               className="form-actions__btn form-actions__btn--primary"
               disabled={submitting}
             >
-              {submitting ? 'Saving…' : 'Save changes'}
+              {submitting ? t('actions.saving') : t('auth.saveChanges')}
             </button>
           </div>
         </form>

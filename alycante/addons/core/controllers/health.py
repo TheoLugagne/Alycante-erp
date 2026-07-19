@@ -1,11 +1,16 @@
 """Core module HTTP controllers."""
 
 from alycante.http.routing import route
-from alycante.http.views import HealthView, MenuListView, PageListView, StyleListView
+from alycante.http.views import BootstrapView, HealthView, MenuListView, PageListView, StyleListView
 
 
 @route("health/", name="core.health", module="core")
 class CoreHealthView(HealthView):
+    pass
+
+
+@route("bootstrap/", name="core.bootstrap", module="core")
+class CoreBootstrapView(BootstrapView):
     pass
 
 

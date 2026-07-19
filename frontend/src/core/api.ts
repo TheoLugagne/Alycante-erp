@@ -5,6 +5,10 @@ import type { MenuNode, ModelRecord, PageDefinition, StyleDefinition } from './t
 
 const modelFieldsCache = new Map<string, FieldMeta[]>()
 
+export function clearModelFieldsCache(): void {
+  modelFieldsCache.clear()
+}
+
 async function fetchJson<T>(url: string): Promise<T> {
   return dedupedFetchJson<T>(url)
 }

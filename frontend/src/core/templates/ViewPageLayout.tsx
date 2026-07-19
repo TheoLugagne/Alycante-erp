@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import type { ViewPageLayoutProps } from './types'
 
@@ -12,6 +13,7 @@ export function ViewPageLayout({
   children,
   className,
 }: ViewPageLayoutProps) {
+  const { t } = useTranslation()
   const showModuleHeader = moduleTitle != null && moduleTitle.length > 0
   const titleTag = showModuleHeader ? 'h2' : 'h1'
   const TitleTag = titleTag as 'h1' | 'h2'
@@ -37,7 +39,7 @@ export function ViewPageLayout({
           <div className="model-page__header-main">
             {backLink && (
               <p className="model-page__back">
-                <Link to={backLink.to}>{backLink.label ?? '← Back to list'}</Link>
+                <Link to={backLink.to}>{backLink.label ?? t('nav.backToList')}</Link>
               </p>
             )}
             {subtitle && <p className="model-page__subtitle">{subtitle}</p>}

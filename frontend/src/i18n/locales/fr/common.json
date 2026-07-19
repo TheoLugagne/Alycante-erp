@@ -1,0 +1,136 @@
+{
+  "actions": {
+    "create": "Créer",
+    "refresh": "Actualiser",
+    "refreshing": "Actualisation…",
+    "delete": "Supprimer",
+    "deleting": "Suppression…",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "working": "Traitement…",
+    "install": "Installer",
+    "uninstall": "Désinstaller",
+    "update": "Mettre à jour",
+    "installing": "Installation…",
+    "uninstalling": "Désinstallation…",
+    "updating": "Mise à jour…",
+    "createNew": "Créer",
+    "pageActions": "Actions de la page",
+    "formActions": "Actions du formulaire",
+    "rowActions": "Actions de ligne"
+  },
+  "confirm": {
+    "delete": "Voulez-vous vraiment supprimer ?",
+    "uninstallModule": "Désinstaller {{name}} ? Cela supprime ses tables de base de données.",
+    "updateModule": "Mettre à jour {{name}} vers la version {{version}} ?"
+  },
+  "status": {
+    "loading": "Chargement…",
+    "loadingApp": "Chargement de l'application…",
+    "loadingPage": "Chargement de la page…",
+    "noRecords": "Aucun enregistrement trouvé.",
+    "noModules": "Aucun module trouvé.",
+    "noModulesInstalled": "Aucun module installé.",
+    "noParameterSections": "Aucune section de paramètres enregistrée.",
+    "pageNotFound": "Page introuvable.",
+    "failedLoadApp": "Échec du chargement des données de l'application.",
+    "actionFailed": "L'action a échoué."
+  },
+  "validation": {
+    "required": "{{field}} est obligatoire.",
+    "fixHighlighted": "Corrigez les champs en surbrillance.",
+    "readonlyOnchange": "Impossible de modifier le champ en lecture seule « {{field}} » via onchange."
+  },
+  "errors": {
+    "missingRecordId": "Identifiant d'enregistrement manquant.",
+    "noApiRoute": "Aucune route API configurée pour cette page.",
+    "noListApiRoute": "Aucune route API de liste configurée pour la création.",
+    "failedLoadRecord": "Échec du chargement de l'enregistrement.",
+    "onchangeFailed": "Échec de onchange.",
+    "failedSaveRelated": "Échec de l'enregistrement des enregistrements liés.",
+    "failedSaveRecord": "Échec de l'enregistrement.",
+    "failedDeleteRecord": "Échec de la suppression de l'enregistrement.",
+    "failedLoadRecords": "Échec du chargement des enregistrements.",
+    "failedDeleteRecords": "Échec de la suppression des enregistrements.",
+    "failedLoadCatalog": "Échec du chargement du catalogue de modules.",
+    "loginFailed": "Échec de la connexion.",
+    "registrationFailed": "Échec de l'inscription.",
+    "failedUpdateProfile": "Échec de la mise à jour du profil."
+  },
+  "nav": {
+    "brand": "Alycante",
+    "main": "Navigation principale",
+    "profile": "Profil",
+    "login": "Connexion",
+    "logout": "Déconnexion",
+    "register": "Inscription",
+    "backToList": "← Retour à la liste"
+  },
+  "home": {
+    "title": "Applications",
+    "subtitle": "Sélectionnez un module pour commencer",
+    "menu_one": "menu",
+    "menu_other": "menus"
+  },
+  "search": {
+    "title": "Rechercher {{title}}",
+    "placeholder": "Rechercher…",
+    "select": "Sélectionner",
+    "selectAll": "Tout sélectionner",
+    "selectAllRows": "Sélectionner toutes les lignes",
+    "selectRecord": "Sélectionner l'enregistrement {{id}}"
+  },
+  "modal": {
+    "closeDialog": "Fermer la boîte de dialogue",
+    "close": "Fermer"
+  },
+  "table": {
+    "id": "id"
+  },
+  "modules": {
+    "name": "Nom",
+    "slug": "Identifiant",
+    "version": "Version",
+    "state": "État",
+    "dependencies": "Dépendances",
+    "actions": "Actions",
+    "installed": "Installé",
+    "uninstalled": "Désinstallé",
+    "notDiscoverable": "Ce module n'est pas détectable dans le chemin des addons configuré.",
+    "installDependencies": "Installez d'abord les dépendances : {{deps}}",
+    "uninstallDependents": "Désinstallez d'abord le(s) module(s) dépendant(s) : {{deps}}"
+  },
+  "auth": {
+    "loginSubtitle": "Connectez-vous avec votre e-mail et votre mot de passe.",
+    "registerSubtitle": "Créez un compte pour commencer.",
+    "profileSubtitle": "Mettez à jour les informations de votre compte.",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "name": "Nom",
+    "newPassword": "Nouveau mot de passe",
+    "passwordHint": "Au moins 8 caractères.",
+    "keepPasswordHint": "Laissez vide pour conserver votre mot de passe actuel.",
+    "signIn": "Se connecter",
+    "signingIn": "Connexion…",
+    "createAccount": "Créer un compte",
+    "creatingAccount": "Création du compte…",
+    "saveChanges": "Enregistrer les modifications",
+    "profileUpdated": "Profil mis à jour.",
+    "noAccount": "Pas encore de compte ?",
+    "createOne": "Créer un compte",
+    "haveAccount": "Vous avez déjà un compte ?"
+  },
+  "parameters": {
+    "title": "Paramètres",
+    "subtitle": "Configurez les options globales et par module.",
+    "settingsSections": "Sections des paramètres",
+    "general": "Général",
+    "generalDescription": "Paramètres globaux de cette instance Alycante.",
+    "application": "Application"
+  },
+  "demo": {
+    "extensionBanner": "Extension démo : cette bannière est injectée via <1>viewPatches</1> ciblant <2>//table[contains(@class,'model-table')]</2>."
+  }
+}

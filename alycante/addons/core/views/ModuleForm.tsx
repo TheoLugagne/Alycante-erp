@@ -18,6 +18,7 @@ import {
   upgradeBlockReason,
   upgradeModule,
 } from '@/core/modulesApi'
+import { reloadApp } from '@/core/reloadApp'
 import type { AddonPageProps } from '@/core/types'
 
 export const pageDefinition = {
@@ -141,10 +142,8 @@ export default function ModuleForm({ page }: AddonPageProps) {
       setPendingAction(action)
 
       try {
-        const result = await perform(entry.slug)
-        setEntry(result.entry)
-        setCatalog(result.catalog)
-        setActionError(null)
+        await perform(entry.slug)
+        reloadApp()
       } catch (err) {
         try {
           const freshCatalog = await fetchModuleCatalog()

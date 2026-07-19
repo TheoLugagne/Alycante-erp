@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import './styles/index.css'
 import { useAuth } from './AuthContext'
@@ -13,6 +14,7 @@ interface AppShellProps {
 }
 
 function AuthNav() {
+  const { t } = useTranslation()
   const { user, loading, logout } = useAuth()
 
   if (loading) {
@@ -24,14 +26,14 @@ function AuthNav() {
       <div className="app-shell__auth">
         <span className="app-shell__auth-user">{user.name}</span>
         <Link to="/profile" className="app-shell__auth-link">
-          Profile
+          {t('nav.profile')}
         </Link>
         <button
           type="button"
           className="app-shell__auth-btn"
           onClick={() => void logout()}
         >
-          Logout
+          {t('nav.logout')}
         </button>
       </div>
     )
@@ -40,10 +42,10 @@ function AuthNav() {
   return (
     <div className="app-shell__auth">
       <Link to="/login" className="app-shell__auth-link">
-        Login
+        {t('nav.login')}
       </Link>
       <Link to="/register" className="app-shell__auth-link">
-        Register
+        {t('nav.register')}
       </Link>
     </div>
   )

@@ -18,9 +18,10 @@ from alycante.http.views import (
     PublicAPIView,
     orm_error_response,
 )
+from alycante.i18n import _
 
 MIN_PASSWORD_LENGTH = 8
-INVALID_CREDENTIALS_MSG = "Invalid email or password."
+INVALID_CREDENTIALS_MSG = _("Invalid email or password.")
 PROFILE_FIELDS = ("name", "email", "is_active", "is_superuser")
 
 
@@ -31,24 +32,26 @@ def _user_profile(user: Any) -> dict[str, Any]:
 
 def _validate_password(password: Any) -> str | None:
     if password is None or password == "":
-        return "Password is required."
+        return _("Password is required.")
     if len(str(password)) < MIN_PASSWORD_LENGTH:
-        return f"Password must be at least {MIN_PASSWORD_LENGTH} characters."
+        return _("Password must be at least %(length)s characters.") % {
+            "length": MIN_PASSWORD_LENGTH
+        }
     return None
 
 
 def _validate_register_payload(data: Any) -> tuple[dict[str, Any] | None, str | None]:
     if not isinstance(data, dict):
-        return None, "Invalid request body."
+        return None, _("Invalid request body.")
 
     name = str(data.get("name", "")).strip()
     email = str(data.get("email", "")).strip()
     password = data.get("password")
 
     if not name:
-        return None, "Name is required."
+        return None, _("Name is required.")
     if not email:
-        return None, "Email is required."
+        return None, _("Email is required.")
 
     password_error = _validate_password(password)
     if password_error is not None:
@@ -59,18 +62,18 @@ def _validate_register_payload(data: Any) -> tuple[dict[str, Any] | None, str | 
 
 def _validate_profile_patch(data: Any) -> tuple[dict[str, Any] | None, str | None]:
     if not isinstance(data, dict):
-        return None, "Invalid request body."
+        return None, _("Invalid request body.")
 
     values: dict[str, Any] = {}
     if "name" in data:
         name = str(data["name"]).strip()
         if not name:
-            return None, "Name is required."
+            return None, _("Name is required.")
         values["name"] = name
     if "email" in data:
         email = str(data["email"]).strip()
         if not email:
-            return None, "Email is required."
+            return None, _("Email is required.")
         values["email"] = email
     if "password" in data:
         password = data["password"]
@@ -101,7 +104,7 @@ class AuthRegisterView(PublicAPIView):
 
         if Users.search([("email", "=", payload["email"])], limit=1):
             return Response(
-                {"error": "A user with this email already exists."},
+                {"error": _("A user with this email already exists.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
