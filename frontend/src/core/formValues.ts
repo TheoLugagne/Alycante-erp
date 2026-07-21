@@ -1,5 +1,5 @@
 import { parseRelationalRef, parseX2ManyValue } from './fields/parseValues'
-import type { FieldMeta } from './fields/types'
+import type { FieldMeta, ModelFormTriggers } from './fields/types'
 import { t } from '@/i18n/translate'
 import type { ModelRecord, PageDefinition } from './types'
 
@@ -139,6 +139,15 @@ export function serializeFieldForApi(field: FieldMeta, value: unknown): unknown 
     return undefined
   }
   return serializeFieldValue(field, value)
+}
+
+export function fieldTriggersOnchange(
+  fieldName: string,
+  formTriggers: ModelFormTriggers,
+): boolean {
+  return (
+    formTriggers.onchange.includes(fieldName) || formTriggers.compute.includes(fieldName)
+  )
 }
 
 export function serializeOnchangePayload(

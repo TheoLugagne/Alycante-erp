@@ -10,6 +10,8 @@ export type { FieldDisplayMode } from './modes'
 export type {
   FieldMeta,
   FieldSnippetProps,
+  ModelFieldsMetadata,
+  ModelFormTriggers,
   RelationalRef,
   SelectionOption,
   X2ManyValue,

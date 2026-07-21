@@ -133,6 +133,24 @@ def introspect_model_fields(model_cls: type[Model]) -> list[dict[str, Any]]:
     return fields
 
 
+def introspect_model_form_triggers(model_cls: type[Model]) -> dict[str, list[str]]:
+    """Return field names that should trigger a form onchange request."""
+    onchange_triggers = getattr(model_cls, "_onchange_triggers", {})
+    depends_inverse = getattr(model_cls, "_depends_inverse", {})
+    return {
+        "onchange": sorted(onchange_triggers),
+        "compute": sorted(depends_inverse),
+    }
+
+
+def introspect_model_fields_payload(model_cls: type[Model]) -> dict[str, Any]:
+    """Return field metadata plus form onchange/compute trigger field names."""
+    return {
+        "fields": introspect_model_fields(model_cls),
+        "form_triggers": introspect_model_form_triggers(model_cls),
+    }
+
+
 def get_model_class(registry: Any, model_name: str) -> type[Model]:
     try:
         return registry[model_name]
@@ -143,6 +161,8 @@ def get_model_class(registry: Any, model_name: str) -> type[Model]:
 __all__ = [
     "get_model_class",
     "introspect_model_fields",
+    "introspect_model_fields_payload",
+    "introspect_model_form_triggers",
     "resolve_model_read_fields",
     "resolve_page_field_names",
 ]

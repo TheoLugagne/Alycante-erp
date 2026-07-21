@@ -6,6 +6,7 @@ import {
   createPathForListPage,
   detailApiRouteForPage,
   detailPathForFormPage,
+  fieldTriggersOnchange,
   isCreateFormPage,
   listApiRouteForPage,
   listPathForFormPage,
@@ -257,6 +258,26 @@ describe('serializeRecordPayload', () => {
       line_ids: [1, 2, 3],
       tag_ids: [7],
     })
+  })
+})
+
+describe('fieldTriggersOnchange', () => {
+  it('returns true when the field has an onchange handler', () => {
+    expect(
+      fieldTriggersOnchange('quantity', { onchange: ['quantity'], compute: [] }),
+    ).toBe(true)
+  })
+
+  it('returns true when the field triggers compute recomputation', () => {
+    expect(
+      fieldTriggersOnchange('partner_id', { onchange: [], compute: ['partner_id'] }),
+    ).toBe(true)
+  })
+
+  it('returns false when the field has neither onchange nor compute triggers', () => {
+    expect(
+      fieldTriggersOnchange('name', { onchange: ['quantity'], compute: ['partner_id'] }),
+    ).toBe(false)
   })
 })
 

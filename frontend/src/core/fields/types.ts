@@ -39,6 +39,16 @@ export interface X2ManyValue {
   records?: X2ManyRecord[]
 }
 
+export interface ModelFormTriggers {
+  onchange: string[]
+  compute: string[]
+}
+
+export interface ModelFieldsMetadata {
+  fields: FieldMeta[]
+  form_triggers: ModelFormTriggers
+}
+
 export interface FieldSnippetProps {
   field: FieldMeta
   value: unknown

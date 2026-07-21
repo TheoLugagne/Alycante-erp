@@ -13,7 +13,7 @@ from alycante.exceptions import AlycanteError, MissingError, ValidationError
 from alycante.http.auth import get_request_uid
 from alycante.http.env import get_env
 from alycante.http.locale_utils import default_language_from_parameters
-from alycante.http.metadata import get_model_class, introspect_model_fields
+from alycante.http.metadata import get_model_class, introspect_model_fields_payload
 from alycante.i18n import _
 
 
@@ -287,7 +287,7 @@ class ModelFieldsView(PublicAPIView):
             model_cls = get_model_class(env.registry, model_name)
         except MissingError as exc:
             return orm_error_response(exc)
-        return Response(introspect_model_fields(model_cls))
+        return Response(introspect_model_fields_payload(model_cls))
 
 
 class ModelOnchangeView(PublicAPIView):

@@ -20,6 +20,7 @@ import {
   applyFormUpdates,
   detailApiRouteForPage,
   detailPathForFormPage,
+  fieldTriggersOnchange,
   isCreateFormPage,
   listApiRouteForPage,
   listPathForFormPage,
@@ -81,7 +82,7 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
   const listApiRoute = listApiRouteForPage(page.api_route, page.api_prefix)
 
   const configuredFields = page.fields ?? []
-  const { fieldsByName, loading: fieldsLoading, error: fieldsError } = useModelFields(page.model)
+  const { fieldsByName, formTriggers, loading: fieldsLoading, error: fieldsError } = useModelFields(page.model)
 
   const columns = useMemo(() => {
     if (configuredFields.length > 0) {
@@ -225,7 +226,11 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
         return next
       })
 
-      if (!page.model || fieldsByName.get(name)?.readonly) {
+      if (!page.model || fieldsByName.get(name)?.readonly || fieldsLoading) {
+        return
+      }
+
+      if (!fieldTriggersOnchange(name, formTriggers)) {
         return
       }
 
@@ -237,7 +242,7 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
         void runOnchange(name)
       }, ONCHANGE_DEBOUNCE_MS)
     },
-    [fieldsByName, page.model, runOnchange],
+    [fieldsByName, fieldsLoading, formTriggers, page.model, runOnchange],
   )
 
   const save = useCallback(async (): Promise<ModelRecord | null> => {

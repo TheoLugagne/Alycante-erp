@@ -1,9 +1,9 @@
 import { dedupedFetchJson } from './dedupedFetch'
-import type { FieldMeta, RelationalRef, X2ManyRecord } from './fields/types'
+import type { FieldMeta, ModelFieldsMetadata, ModelFormTriggers, RelationalRef, X2ManyRecord } from './fields/types'
 import { apiPrefixFromModel } from './pageMeta'
 import type { MenuNode, ModelRecord, PageDefinition, StyleDefinition } from './types'
 
-const modelFieldsCache = new Map<string, FieldMeta[]>()
+const modelFieldsCache = new Map<string, ModelFieldsMetadata>()
 
 export function clearModelFieldsCache(): void {
   modelFieldsCache.clear()
@@ -108,15 +108,20 @@ export async function patchModelRecord(
   )
 }
 
-export async function fetchModelFields(modelName: string): Promise<FieldMeta[]> {
+export async function fetchModelFieldsMetadata(modelName: string): Promise<ModelFieldsMetadata> {
   const cached = modelFieldsCache.get(modelName)
   if (cached) {
     return cached
   }
 
-  const fields = await fetchJson<FieldMeta[]>(`/api/models/${modelName}/fields/`)
-  modelFieldsCache.set(modelName, fields)
-  return fields
+  const metadata = await fetchJson<ModelFieldsMetadata>(`/api/models/${modelName}/fields/`)
+  modelFieldsCache.set(modelName, metadata)
+  return metadata
+}
+
+export async function fetchModelFields(modelName: string): Promise<FieldMeta[]> {
+  const metadata = await fetchModelFieldsMetadata(modelName)
+  return metadata.fields
 }
 
 export interface ModelOnchangeRequest {
