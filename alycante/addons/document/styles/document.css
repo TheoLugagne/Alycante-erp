@@ -1,0 +1,140 @@
+.document-editor {
+  background: #fff;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  margin: -2rem -2.5rem;
+  min-height: calc(100vh - 3.25rem);
+  width: calc(100% + 5rem);
+}
+
+.document-editor__header {
+  align-items: center;
+  background: #fafafa;
+  border-bottom: 1px solid #e8e8e8;
+  display: flex;
+  flex-shrink: 0;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 12px 32px;
+}
+
+.document-editor__meta {
+  min-width: 0;
+}
+
+.document-editor__title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.document-editor__type {
+  color: #666;
+  display: block;
+  font-size: 0.8125rem;
+  margin-top: 4px;
+}
+
+.document-editor__actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.document-editor__status {
+  flex-shrink: 0;
+  padding: 0 32px;
+}
+
+.document-editor__canvas {
+  box-sizing: border-box;
+  flex: 1;
+  margin: 0 auto;
+  max-width: 920px;
+  padding: 40px 48px 96px;
+  width: 100%;
+}
+
+.document-editor__html.field-html-editor {
+  border: none;
+  min-height: calc(100vh - 12rem);
+  overflow: visible;
+}
+
+.document-editor__html .field-html-editor__toolbar {
+  background: transparent;
+  border: none;
+  padding: 0 0 20px;
+}
+
+.document-editor__html .ProseMirror {
+  font-size: 1.125rem;
+  line-height: 1.75;
+  min-height: calc(100vh - 14rem);
+  outline: none;
+  overflow: visible;
+  padding: 0;
+}
+
+.document-editor__html .ProseMirror:focus {
+  outline: none;
+}
+
+.document-editor__text {
+  background: transparent;
+  border: none;
+  box-sizing: border-box;
+  font-size: 1.125rem;
+  line-height: 1.75;
+  min-height: calc(100vh - 12rem);
+  outline: none;
+  overflow: hidden;
+  padding: 0;
+  resize: none;
+  width: 100%;
+}
+
+.document-editor__markdown.field-markdown-editor {
+  border: none;
+  overflow: visible;
+}
+
+.document-editor__markdown .w-md-editor {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+.document-editor__markdown .w-md-editor-toolbar {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 0 16px !important;
+}
+
+.document-editor__markdown .w-md-editor-content,
+.document-editor__markdown .w-md-editor-area,
+.document-editor__markdown .w-md-editor-text,
+.document-editor__markdown .w-md-editor-text-input,
+.document-editor__markdown .w-md-editor-text-pre,
+.document-editor__markdown .w-md-editor-preview {
+  overflow: visible !important;
+  max-height: none !important;
+}
+
+.document-editor__markdown .w-md-editor-text-input {
+  font-size: 1.125rem !important;
+  line-height: 1.75 !important;
+  min-height: calc(100vh - 14rem) !important;
+}
+
+.document-editor__markdown .w-md-editor-preview {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  min-height: calc(100vh - 14rem);
+  padding: 0 0 0 24px !important;
+}

@@ -5,16 +5,17 @@ export interface MarkdownEditorProps {
   value: string
   onChange: (value: string) => void
   className?: string
+  height?: number
 }
 
-export function MarkdownEditor({ value, onChange, className }: MarkdownEditorProps) {
+export function MarkdownEditor({ value, onChange, className, height = 240 }: MarkdownEditorProps) {
   return (
     <div className={className ?? 'field-markdown-editor'} data-color-mode="light">
       <MDEditor
         value={value}
         onChange={(nextValue) => onChange(nextValue ?? '')}
         preview="live"
-        height={240}
+        height={height}
         visibleDragbar={false}
       />
     </div>

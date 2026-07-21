@@ -1,0 +1,11 @@
+- id: document.menu
+  name: Documents
+  sequence: 10
+
+- id: document.documents
+  name: Documents
+  parent: document.menu
+  sequence: 10
+  page: document.document.list
+
+

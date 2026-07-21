@@ -1,0 +1,12 @@
+manifest = {
+    "name": "Document",
+    "version": "1.0.0",
+    "depends": ["core"],
+    "pages": [
+        "views/DocumentList.tsx",
+        "views/DocumentCreate.tsx",
+        "views/DocumentForm.tsx",
+    ],
+    "menus": "views/menus.yaml",
+    "styles": ["styles/document.css"],
+}
