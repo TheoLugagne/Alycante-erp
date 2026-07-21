@@ -338,6 +338,11 @@
   width: 2.5rem;
 }
 
+.search__select-cell input {
+  cursor: pointer;
+  vertical-align: middle;
+}
+
 .search__row--selected {
   background: var(--color-primary-soft);
 }

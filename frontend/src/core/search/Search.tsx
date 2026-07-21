@@ -140,7 +140,6 @@ export function Search({
                     <tr
                       key={String(row.id ?? JSON.stringify(row))}
                       className={checked ? 'search__row--selected' : undefined}
-                      onClick={() => toggleRow(row)}
                     >
                       <td className="search__select-cell">
                         <input
@@ -148,6 +147,10 @@ export function Search({
                           checked={checked}
                           readOnly
                           aria-label={t('search.selectRecord', { id })}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            toggleRow(row)
+                          }}
                         />
                       </td>
                       {columns.map((column) => (

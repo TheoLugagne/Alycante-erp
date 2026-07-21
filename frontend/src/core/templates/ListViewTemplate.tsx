@@ -137,13 +137,6 @@ export function ListViewTemplate({
                   <tr
                     key={String(recordId ?? JSON.stringify(row))}
                     className={checked ? 'model-table__row--selected' : undefined}
-                    onClick={
-                      selectable
-                        ? () => {
-                            onToggleRow?.(row)
-                          }
-                        : undefined
-                    }
                   >
                     {selectable ? (
                       <td className="model-table__select-cell">
@@ -152,6 +145,10 @@ export function ListViewTemplate({
                           checked={checked}
                           readOnly
                           aria-label={t('search.selectRecord', { id: recordId })}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            onToggleRow?.(row)
+                          }}
                         />
                       </td>
                     ) : null}

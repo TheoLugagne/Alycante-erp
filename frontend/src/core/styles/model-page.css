@@ -96,10 +96,6 @@
   width: 4.5rem;
 }
 
-.model-table--selectable tbody tr {
-  cursor: pointer;
-}
-
 .model-table__row--selected {
   background: var(--color-primary-soft);
 }
