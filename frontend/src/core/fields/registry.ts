@@ -4,7 +4,9 @@ import { CharField } from './Char'
 import { DateField } from './Date'
 import { DatetimeField } from './Datetime'
 import { FloatField } from './Float'
+import { HtmlField } from './Html'
 import { IntegerField } from './Integer'
+import { MarkdownField } from './Markdown'
 import { Many2ManyField } from './Many2Many'
 import { Many2OneField } from './Many2One'
 import { One2ManyField } from './One2Many'
@@ -16,6 +18,8 @@ import type { FieldMeta, FieldSnippetProps } from './types'
 const TYPE_COMPONENTS: Record<string, ComponentType<FieldSnippetProps>> = {
   char: CharField,
   text: TextField,
+  html: HtmlField,
+  markdown: MarkdownField,
   boolean: BooleanField,
   integer: IntegerField,
   float: FloatField,

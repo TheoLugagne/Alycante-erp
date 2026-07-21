@@ -20,6 +20,7 @@ from alycante.orm.fields_temporal import Date, Datetime, Time
 from alycante.orm.fields_numerics import Float, Integer
 from alycante.orm.fields_selection import Selection
 from alycante.orm.fields_textual import Text, Char
+from alycante.orm.fields_richtext import Html, Markdown
 from alycante.orm.fields_relational import One2One, One2Many, Many2One, Many2Many
 
 
@@ -28,6 +29,8 @@ class _FieldsNamespace(ModuleType):
 
     Char = Char
     Text = Text
+    Html = Html
+    Markdown = Markdown
     Integer = Integer
     Float = Float
     Boolean = Boolean
@@ -64,6 +67,8 @@ __all__ = [
     "Selection",
     "TableManager",
     "Text",
+    "Html",
+    "Markdown",
     "One2One",
     "One2Many",
     "Many2One",

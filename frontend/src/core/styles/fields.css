@@ -381,3 +381,216 @@
 .model-table td .field-x2many-badges-wrap {
   vertical-align: baseline;
 }
+
+.field-html,
+.field-markdown {
+  line-height: 1.6;
+  max-width: 100%;
+  word-break: break-word;
+}
+
+.field-html h1,
+.field-html h2,
+.field-html h3,
+.field-html h4,
+.field-html h5,
+.field-html h6,
+.field-markdown h1,
+.field-markdown h2,
+.field-markdown h3,
+.field-markdown h4,
+.field-markdown h5,
+.field-markdown h6 {
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0.75rem 0 0.35rem;
+}
+
+.field-html h1:first-child,
+.field-html h2:first-child,
+.field-html h3:first-child,
+.field-html h4:first-child,
+.field-html h5:first-child,
+.field-html h6:first-child,
+.field-html p:first-child,
+.field-markdown h1:first-child,
+.field-markdown h2:first-child,
+.field-markdown h3:first-child,
+.field-markdown h4:first-child,
+.field-markdown h5:first-child,
+.field-markdown h6:first-child,
+.field-markdown p:first-child {
+  margin-top: 0;
+}
+
+.field-html h1,
+.field-markdown h1 {
+  font-size: 1.5rem;
+}
+
+.field-html h2,
+.field-markdown h2 {
+  font-size: 1.25rem;
+}
+
+.field-html h3,
+.field-markdown h3 {
+  font-size: 1.1rem;
+}
+
+.field-html p,
+.field-markdown p {
+  margin: 0.35rem 0;
+}
+
+.field-html ul,
+.field-html ol,
+.field-markdown ul,
+.field-markdown ol {
+  margin: 0.35rem 0;
+  padding-left: 1.35rem;
+}
+
+.field-html li,
+.field-markdown li {
+  margin: 0.15rem 0;
+}
+
+.field-html a,
+.field-markdown a {
+  color: var(--color-primary, #2563eb);
+  text-decoration: underline;
+}
+
+.field-html blockquote,
+.field-markdown blockquote {
+  border-left: 3px solid var(--color-border);
+  color: var(--color-text-muted);
+  margin: 0.5rem 0;
+  padding-left: 0.75rem;
+}
+
+.field-html pre,
+.field-markdown pre {
+  background: #f8fafc;
+  border-radius: var(--radius-sm, 4px);
+  font-size: 0.9em;
+  margin: 0.5rem 0;
+  overflow-x: auto;
+  padding: 0.65rem 0.75rem;
+}
+
+.field-html code,
+.field-markdown code {
+  background: #f1f5f9;
+  border-radius: var(--radius-sm, 4px);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.9em;
+  padding: 0.1rem 0.3rem;
+}
+
+.field-html pre code,
+.field-markdown pre code {
+  background: transparent;
+  padding: 0;
+}
+
+.field-html-preview,
+.field-markdown-preview {
+  color: var(--color-text-muted);
+  display: -webkit-box;
+  font-size: 0.9rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  max-width: 100%;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.field-html-editor {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm, 4px);
+  max-width: 100%;
+  min-height: 8rem;
+  overflow: hidden;
+  width: 100%;
+}
+
+.field-html-editor__toolbar {
+  background: #f8fafc;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem;
+  padding: 0.25rem;
+}
+
+.field-html-editor__toolbar-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 4px);
+  color: var(--color-text-muted, #475569);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  min-width: 1.75rem;
+  padding: 0.2rem 0.45rem;
+}
+
+.field-html-editor__toolbar-btn:hover:not(:disabled) {
+  background: #eef2f7;
+  border-color: var(--color-border);
+}
+
+.field-html-editor__toolbar-btn--active {
+  background: #e0e7ff;
+  border-color: #a5b4fc;
+  color: #3730a3;
+}
+
+.field-html-editor__toolbar-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.field-html-editor__toolbar-divider {
+  align-self: stretch;
+  background: var(--color-border);
+  margin: 0.15rem 0.1rem;
+  width: 1px;
+}
+
+.field-html-editor .ProseMirror {
+  font: inherit;
+  min-height: 7rem;
+  outline: none;
+  padding: 0.35rem 0.5rem;
+}
+
+.field-html-editor .ProseMirror > * + * {
+  margin-top: 0.5rem;
+}
+
+.field-html-editor .ProseMirror:focus {
+  outline: none;
+}
+
+.field-markdown-editor {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm, 4px);
+  max-width: 100%;
+  overflow: hidden;
+  width: 100%;
+}
+
+.field-markdown-editor .w-md-editor {
+  border: none;
+  box-shadow: none;
+}
+
+.model-table td .field-html-preview,
+.model-table td .field-markdown-preview {
+  vertical-align: baseline;
+}

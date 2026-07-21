@@ -7,6 +7,8 @@ class ContactExtension(Model):
 
     phone = fields.Char()
     notes = fields.Text()
+    bio_html = fields.Html(string="Bio (HTML)")
+    bio_md = fields.Markdown(string="Bio (Markdown)")
 
     @classmethod
     def _on_write(cls, recordset, vals):

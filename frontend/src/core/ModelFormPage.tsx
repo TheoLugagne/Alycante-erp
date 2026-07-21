@@ -685,14 +685,6 @@ export function ModelFormPage({
 
   const form = useModelForm(page)
 
-  if (form.loading) {
-    return <p className="page-status">{t('status.loading')}</p>
-  }
-
-  if (form.loadError) {
-    return <p className="page-status page-status--error">{form.loadError}</p>
-  }
-
   const contextValue = useMemo(
     () => ({
       ...form,
@@ -700,6 +692,14 @@ export function ModelFormPage({
     }),
     [afterSave, form],
   )
+
+  if (form.loading) {
+    return <p className="page-status">{t('status.loading')}</p>
+  }
+
+  if (form.loadError) {
+    return <p className="page-status page-status--error">{form.loadError}</p>
+  }
 
   return (
     <ModelFormContext.Provider value={contextValue}>

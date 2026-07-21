@@ -37,6 +37,7 @@ Fields are imported from `alycante.orm.fields` (re-exported as `alycante.orm.fie
 | Module file | Types |
 |-------------|-------|
 | `fields_textual.py` | `Char`, `Text` |
+| `fields_richtext.py` | `Html`, `Markdown` |
 | `fields_numerics.py` | `Integer`, `Float` |
 | `fields_boolean.py` | `Boolean` |
 | `fields_temporal.py` | `Date`, `Datetime` |
@@ -48,6 +49,20 @@ Common options:
 - `required=True` — validation on create/write
 - `readonly=True` — skipped on write
 - `store=True` / `store=False` — whether the field has a PostgreSQL column (see [Computed fields](#computed-fields))
+
+### Rich text fields (`Html`, `Markdown`)
+
+Use `fields.Html()` for WYSIWYG HTML content and `fields.Markdown()` for Markdown source. Both are stored as PostgreSQL `TEXT` columns.
+
+```python
+bio_html = fields.Html(string="Bio (HTML)")
+bio_md = fields.Markdown(string="Bio (Markdown)")
+```
+
+- **`Html`** — opens a WYSIWYG editor with a formatting toolbar in forms (bold, headings, lists, links, etc.). Users do not type HTML tags manually; content is stored as HTML and sanitized on write (server-side) and again before display in the frontend. Unsafe tags, event handlers, and dangerous URL schemes are stripped.
+- **`Markdown`** — the raw Markdown source is stored unchanged. The frontend renders it safely via a Markdown parser that does not pass through embedded HTML.
+
+In list views, both types show a plain-text preview (no rendered HTML in table cells).
 
 ## Computed fields
 

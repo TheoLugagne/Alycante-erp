@@ -8,7 +8,7 @@ export const pageDefinition = {
   type: 'form',
   model: 'demo.contact',
   path: '/demo/contacts/:id',
-  fields: ['name', 'email'],
+  fields: ['name', 'email', 'phone', 'notes', 'bio_html', 'bio_md'],
 } as const
 
 export default function ContactForm({ page }: AddonPageProps) {
