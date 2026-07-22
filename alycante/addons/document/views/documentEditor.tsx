@@ -174,6 +174,7 @@ export function DocumentEditorBody({
   const [settingsConfirmed, setSettingsConfirmed] = useState(!requireSettingsFirst)
   const [modalOpen, setModalOpen] = useState(initialModalOpen || requireSettingsFirst)
   const [settingsSnapshot, setSettingsSnapshot] = useState<SettingsSnapshot | null>(null)
+  const [markdownPreviewOpen, setMarkdownPreviewOpen] = useState(false)
 
   const contentType = values.content_type
   const contentField = contentFieldForType(contentType)
@@ -226,9 +227,19 @@ export function DocumentEditorBody({
         <div className="document-editor">
           <header className="document-editor__header">
             <div className="document-editor__meta">
-              <h1 className="document-editor__title">
-                {values.name ? String(values.name) : 'Untitled document'}
-              </h1>
+              <input
+                type="text"
+                className="document-editor__title-input"
+                value={values.name == null ? '' : String(values.name)}
+                placeholder="Untitled document"
+                aria-label={fieldLabel('name', fieldsByName)}
+                onChange={(event) => setFieldValue('name', event.target.value)}
+              />
+              {fieldErrors.name ? (
+                <p className="model-form__error" role="alert">
+                  {fieldErrors.name}
+                </p>
+              ) : null}
               {contentType ? (
                 <span className="document-editor__type">
                   {selectionLabel(fieldsByName, 'content_type', contentType)}
@@ -236,6 +247,16 @@ export function DocumentEditorBody({
               ) : null}
             </div>
             <div className="document-editor__actions" role="toolbar" aria-label={t('actions.formActions')}>
+              {contentType === 'markdown' ? (
+                <button
+                  type="button"
+                  className="form-actions__btn form-actions__btn--secondary"
+                  aria-pressed={markdownPreviewOpen}
+                  onClick={() => setMarkdownPreviewOpen((current) => !current)}
+                >
+                  {markdownPreviewOpen ? 'Hide preview' : 'Preview'}
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="form-actions__btn form-actions__btn--secondary"
@@ -271,6 +292,7 @@ export function DocumentEditorBody({
               contentType={contentType}
               value={values[contentField]}
               onChange={(nextValue) => setFieldValue(contentField, nextValue)}
+              showMarkdownPreview={markdownPreviewOpen}
             />
           </div>
         </div>

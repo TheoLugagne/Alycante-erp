@@ -1,5 +1,5 @@
+import { HtmlEditor, MarkdownDisplay } from '@/core/fields/richText'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { HtmlEditor, MarkdownEditor } from '@/core/fields/richText'
 
 function useViewportEditorMinHeight(offset = 160): number {
   const [minHeight, setMinHeight] = useState(480)
@@ -14,30 +14,6 @@ function useViewportEditorMinHeight(offset = 160): number {
   }, [offset])
 
   return minHeight
-}
-
-function measureTextHeight(text: string, minHeight: number, extra = 0): number {
-  if (typeof document === 'undefined') {
-    return minHeight
-  }
-
-  const probe = document.createElement('textarea')
-  probe.value = text
-  probe.rows = 1
-  probe.style.position = 'absolute'
-  probe.style.visibility = 'hidden'
-  probe.style.pointerEvents = 'none'
-  probe.style.height = '0'
-  probe.style.width = '720px'
-  probe.style.border = '0'
-  probe.style.padding = '0'
-  probe.style.fontSize = '1.125rem'
-  probe.style.lineHeight = '1.75'
-  probe.style.boxSizing = 'border-box'
-  document.body.appendChild(probe)
-  const measured = probe.scrollHeight + extra
-  document.body.removeChild(probe)
-  return Math.max(minHeight, measured)
 }
 
 interface AutoGrowTextareaProps {
@@ -92,19 +68,22 @@ function AutoGrowTextarea({
 interface DocumentMarkdownEditorProps {
   value: string
   onChange: (value: string) => void
+  showPreview: boolean
 }
 
-function DocumentMarkdownEditor({ value, onChange }: DocumentMarkdownEditorProps) {
-  const minHeight = useViewportEditorMinHeight(180)
-  const height = measureTextHeight(value, minHeight, 96)
-
+function DocumentMarkdownEditor({ value, onChange, showPreview }: DocumentMarkdownEditorProps) {
   return (
-    <MarkdownEditor
-      className="document-editor__markdown"
-      value={value}
-      onChange={onChange}
-      height={height}
-    />
+    <div className="document-editor__markdown">
+      <AutoGrowTextarea
+        className="field-input document-editor__markdown-source"
+        value={value}
+        onChange={onChange}
+        placeholder="Start writing markdown…"
+      />
+      {showPreview ? (
+        <MarkdownDisplay markdown={value} className="document-editor__markdown-preview field-markdown" />
+      ) : null}
+    </div>
   )
 }
 
@@ -112,19 +91,21 @@ export interface DocumentContentEditorProps {
   contentType: unknown
   value: unknown
   onChange: (value: unknown) => void
+  showMarkdownPreview?: boolean
 }
 
 export function DocumentContentEditor({
   contentType,
   value,
   onChange,
+  showMarkdownPreview = false,
 }: DocumentContentEditorProps) {
   const stringValue = value == null ? '' : String(value)
 
   if (contentType === 'html') {
     return (
       <HtmlEditor
-        className="field-html-editor document-editor__html"
+        className="field-html-editor--canvas"
         value={stringValue}
         onChange={onChange}
       />
@@ -132,7 +113,13 @@ export function DocumentContentEditor({
   }
 
   if (contentType === 'markdown') {
-    return <DocumentMarkdownEditor value={stringValue} onChange={onChange} />
+    return (
+      <DocumentMarkdownEditor
+        value={stringValue}
+        onChange={onChange}
+        showPreview={showMarkdownPreview}
+      />
+    )
   }
 
   return (
