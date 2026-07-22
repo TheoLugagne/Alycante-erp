@@ -55,6 +55,19 @@ export interface ListViewTemplateProps {
   actionBar?: ReactNode
 }
 
+export interface KanbanViewTemplateProps {
+  page: PageDefinition
+  rows: ModelRecord[]
+  loading?: boolean
+  refreshing?: boolean
+  error?: string | null
+  onRefresh?: () => void
+  onMoveRecord: (recordId: number | string, targetValue: string | null) => void | Promise<void>
+  movingRecordId?: number | string | null
+  children?: ReactNode
+  actionBar?: ReactNode
+}
+
 export interface DetailViewTemplateProps {
   page: PageDefinition
   record: ModelRecord

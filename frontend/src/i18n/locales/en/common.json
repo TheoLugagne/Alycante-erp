@@ -132,5 +132,11 @@
   },
   "demo": {
     "extensionBanner": "Demo extension: this banner is injected via <1>viewPatches</1> targeting <2>//table[contains(@class,'model-table')]</2>."
+  },
+  "kanban": {
+    "noValue": "No value",
+    "addCard": "Add",
+    "missingConfig": "Kanban configuration is missing for this page.",
+    "failedMove": "Failed to move record."
   }
 }

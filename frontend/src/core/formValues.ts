@@ -74,11 +74,14 @@ export function unlinkApiRouteForPage(
 }
 
 export function detailApiRouteForPage(page: PageDefinition): string | null {
-  if (page.api_route) {
+  if (page.type === 'form' && page.api_route) {
     return page.api_route
   }
   if (page.api_prefix) {
     return `/api/${page.api_prefix}/<id>/`
+  }
+  if (page.api_route?.includes('<id>')) {
+    return page.api_route
   }
   return null
 }

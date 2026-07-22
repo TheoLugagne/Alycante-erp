@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { t } from '@/i18n/translate'
 import { localeFetchInit } from './dedupedFetch'
 import { apiRouteForRecord, dedupedFetchJson, fetchModelOnchange } from './api'
@@ -78,8 +78,13 @@ export function useModelFormContext(): ModelFormContextValue {
 
 function useModelForm(page: PageDefinition): ModelFormContextValue {
   const { id: recordId } = useParams<{ id: string }>()
+  const location = useLocation()
   const isCreate = isCreateFormPage(page.path, recordId)
   const listApiRoute = listApiRouteForPage(page.api_route, page.api_prefix)
+  const createInitialValues =
+    isCreate
+      ? ((location.state as { initialValues?: ModelRecord } | null)?.initialValues ?? {})
+      : {}
 
   const configuredFields = page.fields ?? []
   const { fieldsByName, formTriggers, loading: fieldsLoading, error: fieldsError } = useModelFields(page.model)
@@ -97,7 +102,7 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
   )
 
   const [sourceRecord, setSourceRecord] = useState<ModelRecord | null>(
-    isCreate ? {} : null,
+    isCreate ? createInitialValues : null,
   )
   const [values, setValues] = useState<ModelRecord>({})
   const [loading, setLoading] = useState(!isCreate)
@@ -130,7 +135,7 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
 
   const fetchRecord = useCallback(async () => {
     if (isCreate) {
-      setSourceRecord({})
+      setSourceRecord(createInitialValues)
       setLoading(false)
       setLoadError(null)
       return
@@ -159,7 +164,7 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
     } finally {
       setLoading(false)
     }
-  }, [isCreate, page.api_route, recordId])
+  }, [createInitialValues, isCreate, page.api_route, recordId])
 
   useEffect(() => {
     void fetchRecord()

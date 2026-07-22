@@ -22,7 +22,7 @@ export function apiPrefixFromModel(modelName: string): string {
 }
 
 function apiRouteForPage(pageType: PageType, apiPrefix: string): string | undefined {
-  if (pageType === 'list') {
+  if (pageType === 'list' || pageType === 'kanban') {
     return `/api/${apiPrefix}/`
   }
   if (pageType === 'form') {
@@ -61,5 +61,6 @@ export function enrichPageDefinition(
     create: input.create,
     api_prefix: apiPrefix,
     api_route: apiRoute,
+    kanban: input.kanban,
   }
 }

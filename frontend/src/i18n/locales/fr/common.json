@@ -132,5 +132,11 @@
   },
   "demo": {
     "extensionBanner": "Extension démo : cette bannière est injectée via <1>viewPatches</1> ciblant <2>//table[contains(@class,'model-table')]</2>."
+  },
+  "kanban": {
+    "noValue": "Sans valeur",
+    "addCard": "Ajouter",
+    "missingConfig": "La configuration Kanban est absente pour cette page.",
+    "failedMove": "Échec du déplacement de l'enregistrement."
   }
 }

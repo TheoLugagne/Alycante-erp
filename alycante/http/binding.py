@@ -42,6 +42,17 @@ def _django_path(api_route: str) -> str:
     return path.lstrip("/")
 
 
+def _has_list_page_for_route(page: PageDefinition) -> bool:
+    if not page.api_route:
+        return False
+    for other in page_registry.items():
+        if other.page_id == page.page_id:
+            continue
+        if other.type == "list" and other.api_route == page.api_route:
+            return True
+    return False
+
+
 def _create_list_view(page: PageDefinition) -> type[ModelListCreateView]:
     attrs: dict[str, Any] = {
         "model_name": page.model,
@@ -109,12 +120,15 @@ def _register_model_page_route(
     *,
     methods: tuple[str, ...],
 ) -> None:
+    if page.type == "kanban" and _has_list_page_for_route(page):
+        return
+
     if not page.api_route:
         raise AlycanteError(
             f"Page {page.page_id!r} with model {page.model!r} has no api_route."
         )
 
-    if page.type == "list":
+    if page.type in {"list", "kanban"}:
         view_cls = _create_list_view(page)
     elif page.type == "form":
         view_cls = _create_detail_view(page)
@@ -153,7 +167,7 @@ def _bind_routes_for_addon(addon_name: str) -> None:
     for page in page_registry.items():
         if page.addon != addon_name or not page.model or page.type not in MODEL_PAGE_TYPES:
             continue
-        if page.type == "list":
+        if page.type in {"list", "kanban"}:
             _register_model_page_route(page, methods=_LIST_METHODS)
         else:
             _register_model_page_route(page, methods=_DETAIL_METHODS)
@@ -194,7 +208,7 @@ def _bind_crud_routes() -> None:
     for page in page_registry.items():
         if not page.model or page.type not in MODEL_PAGE_TYPES:
             continue
-        if page.type == "list":
+        if page.type in {"list", "kanban"}:
             _register_model_page_route(page, methods=_LIST_METHODS)
         else:
             _register_model_page_route(page, methods=_DETAIL_METHODS)

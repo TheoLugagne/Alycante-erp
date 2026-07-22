@@ -1,4 +1,4 @@
-export type PageType = 'list' | 'form'
+export type PageType = 'list' | 'form' | 'kanban'
 
 export type ActionType = 'refresh' | 'navigate' | 'api' | 'custom'
 
@@ -34,6 +34,12 @@ export interface PageExtension {
 
 export type PageFieldInput = string | FieldSpec
 
+export interface KanbanConfig {
+  groupBy: string
+  titleField: string
+  cardFields: string[]
+}
+
 export interface PageDefinitionInput {
   id: string
   type: PageType
@@ -49,6 +55,7 @@ export interface PageDefinitionInput {
   delete?: boolean
   api_prefix?: string
   api_route?: string
+  kanban?: KanbanConfig
 }
 
 export interface PageDefinition {
@@ -67,6 +74,7 @@ export interface PageDefinition {
   delete?: boolean
   api_prefix?: string
   api_route?: string
+  kanban?: KanbanConfig
   extensions?: PageExtension[]
 }
 

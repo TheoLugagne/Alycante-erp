@@ -15,6 +15,58 @@ _PAGE_DEFINITION_PATTERN = re.compile(
 )
 
 
+def parse_kanban_config(
+    raw: dict[str, Any],
+    *,
+    page_type: str,
+    context: str,
+) -> dict[str, Any] | None:
+    """Parse and validate the ``kanban`` block from a pageDefinition object."""
+    kanban_raw = raw.get("kanban")
+    if page_type != "kanban":
+        if kanban_raw is not None:
+            raise AlycanteError(
+                f"{context} defines 'kanban' but page type is {page_type!r}; "
+                "kanban config is only allowed for type 'kanban'."
+            )
+        return None
+
+    if not isinstance(kanban_raw, dict):
+        raise AlycanteError(f"{context} type 'kanban' requires a 'kanban' object.")
+
+    group_by = kanban_raw.get("groupBy")
+    if not isinstance(group_by, str) or not group_by.strip():
+        raise AlycanteError(
+            f"{context} kanban.groupBy must be a non-empty string."
+        )
+
+    title_field_raw = kanban_raw.get("titleField", "name")
+    if not isinstance(title_field_raw, str) or not title_field_raw.strip():
+        raise AlycanteError(
+            f"{context} kanban.titleField must be a non-empty string when set."
+        )
+
+    card_fields_raw = kanban_raw.get("cardFields", [])
+    if card_fields_raw is None:
+        card_fields_raw = []
+    if not isinstance(card_fields_raw, list):
+        raise AlycanteError(f"{context} kanban.cardFields must be a list of strings.")
+
+    card_fields: list[str] = []
+    for item in card_fields_raw:
+        if not isinstance(item, str) or not item.strip():
+            raise AlycanteError(
+                f"{context} kanban.cardFields entries must be non-empty strings."
+            )
+        card_fields.append(item.strip())
+
+    return {
+        "groupBy": group_by.strip(),
+        "titleField": title_field_raw.strip(),
+        "cardFields": card_fields,
+    }
+
+
 def _extract_braced_object(source: str, start: int) -> str:
     """Return a balanced ``{ ... }`` substring starting at *start*."""
     if start >= len(source) or source[start] != "{":
@@ -122,4 +174,5 @@ def load_page_definitions_from_manifest(
 __all__ = [
     "extract_page_definition",
     "load_page_definitions_from_manifest",
+    "parse_kanban_config",
 ]

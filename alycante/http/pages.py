@@ -10,15 +10,15 @@ from typing import TYPE_CHECKING, Any
 import yaml
 
 from alycante.exceptions import AlycanteError
-from alycante.http.tsx_pages import load_page_definitions_from_manifest
+from alycante.http.tsx_pages import load_page_definitions_from_manifest, parse_kanban_config
 from alycante.i18n import _, translate_actions
 from alycante.modules.registry import _read_manifest, get_addon_root
 
 if TYPE_CHECKING:
     from alycante.orm.environments import Environment
 
-PAGE_TYPES = frozenset({"list", "form"})
-MODEL_PAGE_TYPES = frozenset({"list", "form"})
+PAGE_TYPES = frozenset({"list", "form", "kanban"})
+MODEL_PAGE_TYPES = frozenset({"list", "form", "kanban"})
 ACTION_TYPES = frozenset({"refresh", "navigate", "api", "custom"})
 
 
@@ -42,7 +42,7 @@ def api_prefix_from_model(model_name: str) -> str:
 
 
 def api_route_for_page(page_type: str, api_prefix: str) -> str | None:
-    if page_type == "list":
+    if page_type in {"list", "kanban"}:
         return f"/api/{api_prefix}/"
     if page_type == "form":
         return f"/api/{api_prefix}/<id>/"
@@ -89,6 +89,7 @@ class PageDefinition:
     delete: bool | None = None
     api_prefix: str | None = None
     api_route: str | None = None
+    kanban: dict[str, Any] | None = None
     extensions: list[PageExtensionDefinition] = field(default_factory=list)
 
     @property
@@ -124,6 +125,8 @@ class PageDefinition:
             payload["api_prefix"] = self.api_prefix
         if self.api_route is not None:
             payload["api_route"] = self.api_route
+        if self.kanban is not None:
+            payload["kanban"] = dict(self.kanban)
         if self.extensions:
             payload["extensions"] = [extension.as_dict() for extension in self.extensions]
         return payload
@@ -332,6 +335,30 @@ def _parse_search_mapping(
     return search
 
 
+def _validate_kanban_group_by_field(
+    env: Environment,
+    page: PageDefinition,
+) -> None:
+    if page.type != "kanban" or not page.kanban or not page.model:
+        return
+
+    from alycante.orm.fields_selection import Selection
+
+    group_by = page.kanban["groupBy"]
+    model_cls = env.registry[page.model]
+    field = model_cls._fields.get(group_by)
+    if field is None:
+        raise AlycanteError(
+            f"Page {page.page_id!r} kanban.groupBy {group_by!r} is not a field on "
+            f"model {page.model!r}."
+        )
+    if not isinstance(field, Selection):
+        raise AlycanteError(
+            f"Page {page.page_id!r} kanban.groupBy {group_by!r} must reference a "
+            f"Selection field on model {page.model!r}."
+        )
+
+
 def _parse_fields_and_specs(
     raw: dict[str, Any],
     *,
@@ -480,6 +507,7 @@ def _build_page_definition(
 
     page_context = f"{context} {page_id!r}"
     fields, field_specs = _parse_fields_and_specs(raw, context=page_context)
+    kanban = parse_kanban_config(raw, page_type=page_type or "", context=page_context)
 
     search_raw = _require_mapping(raw, "search", context=page_context)
     search = _parse_search_mapping(search_raw, context=page_context)
@@ -524,6 +552,17 @@ def _build_page_definition(
     if page_type is None:
         page_type = ""
 
+    if kanban is not None:
+        kanban_field_names = {
+            kanban["groupBy"],
+            kanban["titleField"],
+            *kanban["cardFields"],
+        }
+        for field_name in kanban_field_names:
+            if field_name not in fields:
+                fields.append(field_name)
+                field_specs.append({"name": field_name})
+
     return PageDefinition(
         page_id=page_id,
         addon=addon,
@@ -542,6 +581,7 @@ def _build_page_definition(
         delete=delete,
         api_prefix=resolved_api_prefix,
         api_route=resolved_api_route,
+        kanban=kanban,
     )
 
 
@@ -905,6 +945,7 @@ def _apply_filtered_page_fields(
 
     page.fields = kept_fields
     page.field_specs = kept_specs
+    _validate_kanban_group_by_field(env, page)
 
 
 def _overlay_page_from_db(page: PageDefinition, row: dict[str, Any]) -> None:
