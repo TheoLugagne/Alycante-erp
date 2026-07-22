@@ -23,16 +23,19 @@ def parse_kanban_config(
 ) -> dict[str, Any] | None:
     """Parse and validate the ``kanban`` block from a pageDefinition object."""
     kanban_raw = raw.get("kanban")
-    if page_type != "kanban":
-        if kanban_raw is not None:
-            raise AlycanteError(
-                f"{context} defines 'kanban' but page type is {page_type!r}; "
-                "kanban config is only allowed for type 'kanban'."
-            )
+    if kanban_raw is None:
+        if page_type == "kanban":
+            raise AlycanteError(f"{context} type 'kanban' requires a 'kanban' object.")
         return None
 
+    if page_type not in {"list", "kanban"}:
+        raise AlycanteError(
+            f"{context} defines 'kanban' but page type is {page_type!r}; "
+            "kanban config is only allowed for type 'list' or 'kanban'."
+        )
+
     if not isinstance(kanban_raw, dict):
-        raise AlycanteError(f"{context} type 'kanban' requires a 'kanban' object.")
+        raise AlycanteError(f"{context} 'kanban' must be an object.")
 
     group_by = kanban_raw.get("groupBy")
     if not isinstance(group_by, str) or not group_by.strip():
@@ -60,11 +63,18 @@ def parse_kanban_config(
             )
         card_fields.append(item.strip())
 
-    return {
+    group_by_domain = kanban_raw.get("groupByDomain")
+    if group_by_domain is not None and not isinstance(group_by_domain, list):
+        raise AlycanteError(f"{context} kanban.groupByDomain must be a list when set.")
+
+    payload: dict[str, Any] = {
         "groupBy": group_by.strip(),
         "titleField": title_field_raw.strip(),
         "cardFields": card_fields,
     }
+    if group_by_domain is not None:
+        payload["groupByDomain"] = group_by_domain
+    return payload
 
 
 def _extract_braced_object(source: str, start: int) -> str:

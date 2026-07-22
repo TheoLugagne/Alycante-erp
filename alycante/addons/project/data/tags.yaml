@@ -1,0 +1,11 @@
+- model: project.tag
+  noupdate: true
+  records:
+    - name: Bug
+      color: "#ef4444"
+    - name: Feature
+      color: "#3b82f6"
+    - name: Improvement
+      color: "#22c55e"
+    - name: Documentation
+      color: "#a855f7"

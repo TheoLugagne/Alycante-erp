@@ -52,6 +52,9 @@ export function ActionBar({
   deleting = false,
   deleteRequiresSelection = false,
   disabled = false,
+  viewModes,
+  activeViewMode,
+  onViewModeChange,
 }: ActionBarProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -60,6 +63,13 @@ export function ActionBar({
   const visibleActions = actions.filter(
     (action) => matchesPlacement(action, placement) && isVisible(action, selectedCount),
   )
+
+  const showViewModes =
+    placement === 'toolbar' &&
+    viewModes != null &&
+    viewModes.length > 1 &&
+    activeViewMode != null &&
+    onViewModeChange != null
 
   const showDefaultRefresh =
     placement === 'toolbar' && onRefresh != null && !hasRefreshAction(actions)
@@ -130,6 +140,7 @@ export function ActionBar({
   )
 
   if (
+    !showViewModes &&
     !showDefaultRefresh &&
     !showDefaultCreate &&
     !showDefaultDelete &&
@@ -140,6 +151,32 @@ export function ActionBar({
 
   return (
     <div className="action-bar" role="toolbar" aria-label={t('actions.pageActions')}>
+      {showViewModes ? (
+        <div
+          className="action-bar__view-modes"
+          role="group"
+          aria-label={t('viewMode.label')}
+        >
+          {viewModes.map((mode) => (
+            <button
+              key={mode.id}
+              type="button"
+              className={[
+                'action-bar__btn',
+                'action-bar__btn--view-mode',
+                activeViewMode === mode.id ? 'action-bar__btn--view-mode-active' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              aria-pressed={activeViewMode === mode.id}
+              onClick={() => onViewModeChange(mode.id)}
+            >
+              {mode.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       {showDefaultCreate && (
         <Link
           to={createPath}

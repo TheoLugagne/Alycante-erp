@@ -1,9 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { dedupedFetchJson, localeFetchInit } from './dedupedFetch'
-import { unlinkApiRouteForPage } from './formValues'
-import { ListViewTemplate } from './templates'
-import type { ModelRecord, PageDefinition } from './types'
+import { useSearchParams } from 'react-router-dom'
+import { apiRouteForRecord, dedupedFetchJson } from './api'
+import { localeFetchInit } from './dedupedFetch'
+import { useModelFields } from './fields'
+import { createPathForListPage, detailApiRouteForPage, unlinkApiRouteForPage } from './formValues'
+import { kanbanPatchValue } from './kanbanUtils'
+import { useCreatePathForModel } from './PagePathsContext'
+import { ActionBar, KanbanViewTemplate, ListViewTemplate } from './templates'
+import type { CollectionViewMode, ModelRecord, PageDefinition } from './types'
 
 interface ModelListPageProps {
   page: PageDefinition
@@ -18,20 +23,72 @@ function detailPathForListPage(page: PageDefinition): string {
   return `${page.path}/:id`
 }
 
+function viewModeFromSearchParams(
+  searchParams: URLSearchParams,
+  hasKanban: boolean,
+): CollectionViewMode {
+  if (hasKanban && searchParams.get('view') === 'kanban') {
+    return 'kanban'
+  }
+  return 'list'
+}
+
 export function ModelListPage({ page }: ModelListPageProps) {
   const { t } = useTranslation()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const hasKanban = page.kanban != null
+  const viewMode = viewModeFromSearchParams(searchParams, hasKanban)
   const [rows, setRows] = useState<RecordRow[]>([])
   const [initialLoading, setInitialLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selectedIds, setSelectedIds] = useState<number[]>([])
   const [deleting, setDeleting] = useState(false)
+  const [movingRecordId, setMovingRecordId] = useState<number | string | null>(null)
 
   const apiRoute = page.api_route
   const fields = page.fields ?? []
   const detailPath = detailPathForListPage(page)
   const deleteEnabled = page.delete !== false
   const unlinkRoute = unlinkApiRouteForPage(page.api_route, page.api_prefix)
+  const createPathFromRegistry = useCreatePathForModel(page.model)
+  const createPath = createPathForListPage(page, createPathFromRegistry)
+  const createEnabled = page.create !== false
+  const groupByField = page.kanban?.groupBy
+  const { fieldsByName } = useModelFields(page.model)
+  const groupByFieldMeta = groupByField ? fieldsByName.get(groupByField) : undefined
+
+  const viewModes = useMemo(
+    () =>
+      hasKanban
+        ? [
+            { id: 'list' as const, label: t('viewMode.list') },
+            { id: 'kanban' as const, label: t('viewMode.kanban') },
+          ]
+        : undefined,
+    [hasKanban, t],
+  )
+
+  const handleViewModeChange = useCallback(
+    (mode: CollectionViewMode) => {
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current)
+          if (mode === 'kanban') {
+            next.set('view', 'kanban')
+          } else {
+            next.delete('view')
+          }
+          return next
+        },
+        { replace: true },
+      )
+      if (mode === 'list') {
+        setSelectedIds([])
+      }
+    },
+    [setSearchParams],
+  )
 
   const loadRows = useCallback(
     async (refresh = false) => {
@@ -64,7 +121,7 @@ export function ModelListPage({ page }: ModelListPageProps) {
         }
       }
     },
-    [apiRoute],
+    [apiRoute, t],
   )
 
   useEffect(() => {
@@ -121,9 +178,99 @@ export function ModelListPage({ page }: ModelListPageProps) {
     } finally {
       setDeleting(false)
     }
-  }, [loadRows, selectedIds, unlinkRoute])
+  }, [loadRows, selectedIds, t, unlinkRoute])
+
+  const handleMoveRecord = useCallback(
+    async (recordId: number | string, targetValue: string | null) => {
+      if (!groupByField || !page.api_route) {
+        return
+      }
+
+      const detailRouteTemplate = detailApiRouteForPage(page)
+      if (!detailRouteTemplate) {
+        return
+      }
+      const detailRoute = apiRouteForRecord(detailRouteTemplate, recordId)
+      const previousRows = rows
+      const patchValue = kanbanPatchValue(groupByFieldMeta, targetValue)
+
+      setMovingRecordId(recordId)
+      setRows((current) =>
+        current.map((row) =>
+          String(row.id) === String(recordId)
+            ? { ...row, [groupByField]: patchValue === false ? null : patchValue }
+            : row,
+        ),
+      )
+
+      try {
+        const response = await fetch(
+          detailRoute,
+          localeFetchInit({
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ [groupByField]: patchValue }),
+          }),
+        )
+
+        if (!response.ok) {
+          const body = (await response.json().catch(() => null)) as { error?: string } | null
+          throw new Error(body?.error ?? `${response.status} ${response.statusText}`)
+        }
+
+        const updated = (await response.json()) as RecordRow
+        setRows((current) =>
+          current.map((row) => (String(row.id) === String(recordId) ? updated : row)),
+        )
+        setError(null)
+      } catch (err) {
+        setRows(previousRows)
+        setError(err instanceof Error ? err.message : t('kanban.failedMove'))
+      } finally {
+        setMovingRecordId(null)
+      }
+    },
+    [groupByField, groupByFieldMeta, page, rows, t],
+  )
 
   const columns = fields.length > 0 ? fields : Object.keys(rows[0] ?? {})
+
+  const actionBar = (
+    <ActionBar
+      actions={page.actions ?? []}
+      placement="toolbar"
+      createPath={createPath}
+      createEnabled={createEnabled}
+      deleteEnabled={viewMode === 'list' && deleteEnabled}
+      onRefresh={() => void loadRows(true)}
+      refreshing={refreshing}
+      onDelete={
+        viewMode === 'list' && deleteEnabled && unlinkRoute != null ? handleDelete : undefined
+      }
+      deleting={deleting}
+      selectedCount={selectedIds.length}
+      deleteRequiresSelection
+      viewModes={viewModes}
+      activeViewMode={viewMode}
+      onViewModeChange={handleViewModeChange}
+    />
+  )
+
+  if (viewMode === 'kanban' && hasKanban) {
+    return (
+      <KanbanViewTemplate
+        page={page}
+        rows={rows}
+        loading={initialLoading}
+        refreshing={refreshing}
+        error={error}
+        onRefresh={() => void loadRows(true)}
+        onMoveRecord={handleMoveRecord}
+        movingRecordId={movingRecordId}
+        actionBar={actionBar}
+      />
+    )
+  }
 
   return (
     <ListViewTemplate
@@ -141,6 +288,7 @@ export function ModelListPage({ page }: ModelListPageProps) {
       onToggleAll={toggleAll}
       onDelete={deleteEnabled && unlinkRoute != null ? handleDelete : undefined}
       deleting={deleting}
+      actionBar={actionBar}
     />
   )
 }

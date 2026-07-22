@@ -46,13 +46,43 @@ def test_parse_kanban_config_requires_group_by() -> None:
         )
 
 
-def test_parse_kanban_config_rejects_kanban_on_list_page() -> None:
-    with pytest.raises(AlycanteError, match="kanban config is only allowed"):
-        parse_kanban_config(
-            {"kanban": {"groupBy": "status"}},
-            page_type="list",
-            context="test",
-        )
+def test_parse_kanban_config_allows_kanban_on_list_page() -> None:
+    parsed = parse_kanban_config(
+        {"kanban": {"groupBy": "status_id", "titleField": "name", "cardFields": []}},
+        page_type="list",
+        context="test",
+    )
+    assert parsed == {
+        "groupBy": "status_id",
+        "titleField": "name",
+        "cardFields": [],
+    }
+
+
+def test_build_page_definition_parses_list_page_with_kanban() -> None:
+    page = _build_page_definition(
+        "project",
+        {
+            "id": "project.task.list",
+            "type": "list",
+            "path": "/project/tasks",
+            "model": "project.task",
+            "fields": ["name", "status_id"],
+            "kanban": {
+                "groupBy": "status_id",
+                "titleField": "name",
+                "cardFields": ["priority"],
+            },
+        },
+        context="Addon project",
+    )
+
+    assert page.type == "list"
+    assert page.kanban == {
+        "groupBy": "status_id",
+        "titleField": "name",
+        "cardFields": ["priority"],
+    }
 
 
 def test_build_page_definition_parses_kanban_page() -> None:

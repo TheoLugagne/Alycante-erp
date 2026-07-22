@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+from typing import Any
+
+from alycante.exceptions import ValidationError
+from alycante.orm import Model, fields
+
+from .Status import Status
+
+
+class Task(Model):
+    _name = "project.task"
+    _description = "Project Task"
+
+    name = fields.Char(required=True)
+    description = fields.Text()
+    project_id = fields.Many2One("project.project", required=True, ondelete="cascade")
+    milestone_id = fields.Many2One("project.milestone", ondelete="set null")
+    assignee_id = fields.Many2One("core.users", string="Assignee", ondelete="set null")
+    status_id = fields.Many2One("project.status", string="Status", ondelete="restrict")
+    priority = fields.Selection(
+        [
+            ("low", "Low"),
+            ("medium", "Medium"),
+            ("high", "High"),
+            ("urgent", "Urgent"),
+        ],
+        default="medium",
+    )
+    due_date = fields.Date()
+    sequence = fields.Integer(default=10)
+
+    @classmethod
+    def _validate_milestone_project(
+        cls,
+        env: Any,
+        project_id: int | None,
+        milestone_id: int | None,
+    ) -> None:
+        if milestone_id is None:
+            return
+        if project_id is None:
+            raise ValidationError("A task milestone requires a project.")
+
+        milestone = env["project.milestone"].browse(int(milestone_id)).exists()
+        if not milestone:
+            raise ValidationError("The selected milestone does not exist.")
+
+        rows = milestone.read(["project_id"])
+        milestone_project_id = rows[0].get("project_id")
+        if milestone_project_id != int(project_id):
+            raise ValidationError(
+                "The milestone must belong to the same project as the task."
+            )
+
+    def create(self, vals: dict[str, Any]) -> Any:
+        Status.apply_default(self.env, self._name, vals)
+        Status.validate_for_model(self.env, self._name, vals.get("status_id"))
+        self._validate_milestone_project(
+            self.env,
+            vals.get("project_id"),
+            vals.get("milestone_id"),
+        )
+        return super().create(vals)
+
+    @classmethod
+    def _on_write(cls, recordset: Any, vals: dict[str, Any]) -> None:
+        if "milestone_id" in vals or "project_id" in vals:
+            rows = recordset.read(["project_id", "milestone_id"])
+            for row in rows:
+                project_id = vals.get("project_id", row.get("project_id"))
+                milestone_id = vals.get("milestone_id", row.get("milestone_id"))
+                cls._validate_milestone_project(recordset.env, project_id, milestone_id)
+
+        if "status_id" in vals:
+            rows = recordset.read(["status_id"])
+            for row in rows:
+                status_id = vals.get("status_id", row.get("status_id"))
+                Status.validate_for_model(recordset.env, cls._name, status_id)

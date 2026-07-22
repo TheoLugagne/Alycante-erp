@@ -138,5 +138,10 @@
     "addCard": "Add",
     "missingConfig": "Kanban configuration is missing for this page.",
     "failedMove": "Failed to move record."
+  },
+  "viewMode": {
+    "label": "View",
+    "list": "List",
+    "kanban": "Kanban"
   }
 }

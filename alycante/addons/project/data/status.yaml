@@ -1,0 +1,49 @@
+- model: project.status
+  noupdate: true
+  records:
+    - name: Draft
+      target: project
+      sequence: 10
+      color: "#94a3b8"
+    - name: Active
+      target: project
+      sequence: 20
+      color: "#3b82f6"
+    - name: On Hold
+      target: project
+      sequence: 30
+      color: "#f59e0b"
+    - name: Done
+      target: project
+      sequence: 40
+      color: "#22c55e"
+    - name: Cancelled
+      target: project
+      sequence: 50
+      color: "#ef4444"
+
+    - name: To Do
+      target: task
+      sequence: 10
+      color: "#94a3b8"
+    - name: In Progress
+      target: task
+      sequence: 20
+      color: "#3b82f6"
+    - name: Done
+      target: task
+      sequence: 30
+      color: "#22c55e"
+    - name: Cancelled
+      target: task
+      sequence: 40
+      color: "#ef4444"
+
+    - name: Pending
+      target: milestone
+      sequence: 10
+      color: "#94a3b8"
+    - name: Done
+      target: milestone
+      sequence: 20
+      color: "#22c55e"

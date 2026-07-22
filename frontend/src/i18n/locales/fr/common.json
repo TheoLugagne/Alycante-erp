@@ -138,5 +138,10 @@
     "addCard": "Ajouter",
     "missingConfig": "La configuration Kanban est absente pour cette page.",
     "failedMove": "Échec du déplacement de l'enregistrement."
+  },
+  "viewMode": {
+    "label": "Vue",
+    "list": "Liste",
+    "kanban": "Kanban"
   }
 }

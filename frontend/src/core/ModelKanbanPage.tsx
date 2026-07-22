@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiRouteForRecord, dedupedFetchJson } from './api'
 import { localeFetchInit } from './dedupedFetch'
+import { useModelFields } from './fields'
 import { detailApiRouteForPage } from './formValues'
+import { kanbanPatchValue } from './kanbanUtils'
 import { KanbanViewTemplate } from './templates/KanbanViewTemplate'
 import type { ModelRecord, PageDefinition } from './types'
 
@@ -22,6 +24,8 @@ export function ModelKanbanPage({ page }: ModelKanbanPageProps) {
 
   const apiRoute = page.api_route
   const groupByField = page.kanban?.groupBy
+  const { fieldsByName } = useModelFields(page.model)
+  const groupByFieldMeta = groupByField ? fieldsByName.get(groupByField) : undefined
 
   const loadRows = useCallback(
     async (refresh = false) => {
@@ -73,7 +77,7 @@ export function ModelKanbanPage({ page }: ModelKanbanPageProps) {
       }
       const detailRoute = apiRouteForRecord(detailRouteTemplate, recordId)
       const previousRows = rows
-      const patchValue = targetValue ?? false
+      const patchValue = kanbanPatchValue(groupByFieldMeta, targetValue)
 
       setMovingRecordId(recordId)
       setRows((current) =>
@@ -111,7 +115,7 @@ export function ModelKanbanPage({ page }: ModelKanbanPageProps) {
         setMovingRecordId(null)
       }
     },
-    [groupByField, page.api_route, rows, t],
+    [groupByField, groupByFieldMeta, page, rows, t],
   )
 
   return (

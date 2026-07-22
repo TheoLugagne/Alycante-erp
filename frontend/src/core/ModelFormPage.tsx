@@ -43,6 +43,7 @@ function editableFieldNames(
 }
 
 const ONCHANGE_DEBOUNCE_MS = 300
+const EMPTY_MODEL_RECORD: ModelRecord = {}
 
 function parseRecordId(recordId: string | undefined): number | undefined {
   if (!recordId || recordId === 'new') {
@@ -81,10 +82,10 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
   const location = useLocation()
   const isCreate = isCreateFormPage(page.path, recordId)
   const listApiRoute = listApiRouteForPage(page.api_route, page.api_prefix)
-  const createInitialValues =
-    isCreate
-      ? ((location.state as { initialValues?: ModelRecord } | null)?.initialValues ?? {})
-      : {}
+  const locationInitialValues = useMemo(
+    () => (location.state as { initialValues?: ModelRecord } | null)?.initialValues,
+    [location.state],
+  )
 
   const configuredFields = page.fields ?? []
   const { fieldsByName, formTriggers, loading: fieldsLoading, error: fieldsError } = useModelFields(page.model)
@@ -101,8 +102,8 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
     [columns, fieldsByName],
   )
 
-  const [sourceRecord, setSourceRecord] = useState<ModelRecord | null>(
-    isCreate ? createInitialValues : null,
+  const [sourceRecord, setSourceRecord] = useState<ModelRecord | null>(() =>
+    isCreate ? locationInitialValues ?? null : null,
   )
   const [values, setValues] = useState<ModelRecord>({})
   const [loading, setLoading] = useState(!isCreate)
@@ -135,7 +136,7 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
 
   const fetchRecord = useCallback(async () => {
     if (isCreate) {
-      setSourceRecord(createInitialValues)
+      setSourceRecord(locationInitialValues ?? EMPTY_MODEL_RECORD)
       setLoading(false)
       setLoadError(null)
       return
@@ -164,7 +165,7 @@ function useModelForm(page: PageDefinition): ModelFormContextValue {
     } finally {
       setLoading(false)
     }
-  }, [createInitialValues, isCreate, page.api_route, recordId])
+  }, [isCreate, locationInitialValues, page.api_route, recordId])
 
   useEffect(() => {
     void fetchRecord()

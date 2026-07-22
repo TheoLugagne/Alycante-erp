@@ -339,9 +339,10 @@ def _validate_kanban_group_by_field(
     env: Environment,
     page: PageDefinition,
 ) -> None:
-    if page.type != "kanban" or not page.kanban or not page.model:
+    if not page.kanban or not page.model:
         return
 
+    from alycante.orm.fields_relational import Many2One
     from alycante.orm.fields_selection import Selection
 
     group_by = page.kanban["groupBy"]
@@ -352,10 +353,10 @@ def _validate_kanban_group_by_field(
             f"Page {page.page_id!r} kanban.groupBy {group_by!r} is not a field on "
             f"model {page.model!r}."
         )
-    if not isinstance(field, Selection):
+    if not isinstance(field, (Selection, Many2One)):
         raise AlycanteError(
             f"Page {page.page_id!r} kanban.groupBy {group_by!r} must reference a "
-            f"Selection field on model {page.model!r}."
+            f"Selection or Many2One field on model {page.model!r}."
         )
 
 

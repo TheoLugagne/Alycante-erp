@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type {
   ActionDefinition,
   ActionPlacement,
+  CollectionViewMode,
   ModelRecord,
   PageDefinition,
 } from '../types'
@@ -20,6 +21,11 @@ export interface ViewPageLayoutProps {
   className?: string
 }
 
+export interface ViewModeOption {
+  id: CollectionViewMode
+  label: string
+}
+
 export interface ActionBarProps {
   actions?: ActionDefinition[]
   placement?: ActionPlacement
@@ -34,6 +40,9 @@ export interface ActionBarProps {
   deleting?: boolean
   deleteRequiresSelection?: boolean
   disabled?: boolean
+  viewModes?: ViewModeOption[]
+  activeViewMode?: CollectionViewMode
+  onViewModeChange?: (mode: CollectionViewMode) => void
 }
 
 export interface ListViewTemplateProps {

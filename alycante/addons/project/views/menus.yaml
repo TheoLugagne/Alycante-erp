@@ -1,0 +1,34 @@
+menus:
+  - id: project.menu
+    name: Projects
+    sequence: 15
+
+  - id: project.projects
+    name: Projects
+    parent_id: project.menu
+    page: project.project.list
+    sequence: 10
+
+  - id: project.tasks
+    name: Tasks
+    parent_id: project.menu
+    page: project.task.list
+    sequence: 20
+
+  - id: project.tags
+    name: Tags
+    parent_id: project.menu
+    page: project.tag.list
+    sequence: 30
+
+  - id: project.status
+    name: Status
+    parent_id: project.menu
+    page: project.status.list
+    sequence: 35
+
+  - id: project.milestones
+    name: Milestones
+    parent_id: project.menu
+    page: project.milestone.list
+    sequence: 40

@@ -1,15 +1,18 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
+import { dedupedFetchJson } from '../api'
 import { useModelFields } from '../fields'
 import {
   groupRecordsByField,
   kanbanColumnsFromField,
   kanbanDragPayload,
+  matchesKanbanDomain,
   normalizeGroupValue,
   parseKanbanDragPayload,
 } from '../kanbanUtils'
 import { createPathForListPage } from '../formValues'
+import { apiPrefixFromModel } from '../pageMeta'
 import { useModule } from '../ModuleContext'
 import { useModel } from '../ModelContext'
 import {
@@ -22,6 +25,7 @@ import { KanbanCard } from './KanbanCard'
 import { KanbanColumn } from './KanbanColumn'
 import { ViewPageLayout } from './ViewPageLayout'
 import type { KanbanViewTemplateProps } from './types'
+import type { ModelRecord } from '../types'
 
 function detailPathForKanbanPage(pagePath: string): string {
   if (pagePath.includes(':')) {
@@ -58,14 +62,61 @@ export function KanbanViewTemplate({
   const createEnabled = page.create !== false
   const detailPath = detailPathFromRegistry ?? detailPathForKanbanPage(page.path)
   const [dragOverColumn, setDragOverColumn] = useState<string | null>(null)
+  const [groupByRecords, setGroupByRecords] = useState<ModelRecord[]>([])
+  const [groupByRecordsLoading, setGroupByRecordsLoading] = useState(false)
 
   const groupByField = kanbanConfig?.groupBy ?? ''
+  const groupByFieldMeta = fieldsByName.get(groupByField)
   const titleField = kanbanConfig?.titleField ?? 'name'
   const cardFields = kanbanConfig?.cardFields ?? []
 
+  useEffect(() => {
+    const relatedModel = groupByFieldMeta?.related_model
+    if (groupByFieldMeta?.type !== 'many2one' || !relatedModel) {
+      setGroupByRecords([])
+      setGroupByRecordsLoading(false)
+      return
+    }
+
+    let cancelled = false
+    setGroupByRecordsLoading(true)
+    const apiRoute = `/api/${apiPrefixFromModel(relatedModel)}/`
+
+    void dedupedFetchJson<ModelRecord[]>(apiRoute)
+      .then((records) => {
+        if (cancelled) {
+          return
+        }
+        setGroupByRecords(
+          records.filter((record) =>
+            matchesKanbanDomain(record, kanbanConfig?.groupByDomain),
+          ),
+        )
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setGroupByRecords([])
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setGroupByRecordsLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [groupByFieldMeta, kanbanConfig?.groupByDomain])
+
   const columns = useMemo(
-    () => kanbanColumnsFromField(fieldsByName.get(groupByField), t('kanban.noValue')),
-    [fieldsByName, groupByField, t],
+    () =>
+      kanbanColumnsFromField(
+        groupByFieldMeta,
+        t('kanban.noValue'),
+        groupByRecords,
+      ),
+    [groupByFieldMeta, groupByRecords, t],
   )
 
   const groupedRows = useMemo(
@@ -90,7 +141,7 @@ export function KanbanViewTemplate({
     setDragOverColumn(null)
   }, [])
 
-  if (loading || fieldsLoading) {
+  if (loading || fieldsLoading || groupByRecordsLoading) {
     return <p className="page-status">{t('status.loading')}</p>
   }
 
@@ -132,7 +183,13 @@ export function KanbanViewTemplate({
                 navigate(createPath, {
                   state: {
                     initialValues:
-                      column.value == null ? {} : { [groupByField]: column.value },
+                      column.value == null
+                        ? {}
+                        : {
+                            [groupByField]: Number.isNaN(Number(column.value))
+                              ? column.value
+                              : Number(column.value),
+                          },
                   },
                 })
               }}

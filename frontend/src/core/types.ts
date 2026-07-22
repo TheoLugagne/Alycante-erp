@@ -1,5 +1,7 @@
 export type PageType = 'list' | 'form' | 'kanban'
 
+export type CollectionViewMode = 'list' | 'kanban'
+
 export type ActionType = 'refresh' | 'navigate' | 'api' | 'custom'
 
 export type ActionPlacement = 'toolbar' | 'row' | 'header'
@@ -38,6 +40,7 @@ export interface KanbanConfig {
   groupBy: string
   titleField: string
   cardFields: string[]
+  groupByDomain?: unknown[]
 }
 
 export interface PageDefinitionInput {
