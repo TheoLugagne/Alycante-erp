@@ -16,6 +16,15 @@ export { HtmlDisplay } from './HtmlDisplay'
 export type { HtmlDisplayProps } from './HtmlDisplay'
 export { HtmlEditor } from './HtmlEditor'
 export type { HtmlEditorProps } from './HtmlEditor'
+export { HtmlEditorBubbleMenu } from './HtmlEditorBubbleMenu'
+export type { HtmlEditorBubbleMenuProps } from './HtmlEditorBubbleMenu'
+export {
+  createHtmlSlashCommandsExtension,
+  htmlSlashCommands,
+  SlashCommandList,
+} from './htmlSlashCommands'
+export type { SlashCommandItem, SlashCommandListRef } from './htmlSlashCommands'
+export { applyLinkToSelection, normalizeEditorLinkUrl } from './editorLinkUtils'
 export { MarkdownDisplay } from './MarkdownDisplay'
 export type { MarkdownDisplayProps } from './MarkdownDisplay'
 export { MarkdownEditor } from './MarkdownEditor'

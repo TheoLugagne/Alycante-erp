@@ -31,7 +31,7 @@ describe('HtmlField', () => {
     expect(markup).not.toContain('<textarea')
   })
 
-  it('renders formatting toolbar in edit mode', async () => {
+  it('renders rich text editor content area in edit mode', async () => {
     const { act, createElement } = await import('react')
     const { createRoot } = await import('react-dom/client')
     const { HtmlField } = await import('@/core/fields/Html')
@@ -60,8 +60,8 @@ describe('HtmlField', () => {
       )
     })
 
-    expect(container.querySelector('.field-html-editor__toolbar')).not.toBeNull()
-    expect(container.querySelector('[aria-label="Bold"]')).not.toBeNull()
+    expect(container.querySelector('.field-html-editor')).not.toBeNull()
+    expect(container.querySelector('.field-html-editor__content')).not.toBeNull()
 
     root.unmount()
     container.remove()
