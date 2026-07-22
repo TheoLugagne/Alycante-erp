@@ -732,7 +732,12 @@ def _attach_extensions_to_pages(
         if extension.inherit is None:
             continue
         root_id = _resolve_root_page_id(extension.page_id, pages_by_id)
-        root = base_pages[root_id]
+        root = pages_by_id[root_id]
+        root.extensions = [
+            item
+            for item in root.extensions
+            if item.page_id != extension.page_id
+        ]
         root.extensions.append(
             PageExtensionDefinition(
                 page_id=extension.page_id,
@@ -1108,6 +1113,12 @@ def unregister_addon_from_view_registries(addon_name: str) -> None:
     """Remove one addon's pages, extensions, and view menus from in-memory registries."""
     page_registry.unregister_addon(addon_name)
     page_extension_registry.unregister_addon(addon_name)
+    for page in page_registry.items():
+        page.extensions = [
+            extension
+            for extension in page.extensions
+            if extension.addon != addon_name
+        ]
     view_menu_registry.unregister_addon(addon_name)
 
 
@@ -1161,8 +1172,6 @@ def load_addon_into_view_registries(
 
     for root_id, extensions in extensions_by_root.items():
         root = pages_by_id[root_id]
-        if root_id not in base_pages:
-            continue
         _merge_extension_metadata(root, extensions, pages_by_id=pages_by_id)
         for extension in sorted(
             extensions,

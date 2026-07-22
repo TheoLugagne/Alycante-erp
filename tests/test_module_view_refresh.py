@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
+import pytest
+
+from alycante.exceptions import AlycanteError
 from alycante.http.binding import (
     _bind_routes_for_addon,
     refresh_addon_pages_and_menus,
@@ -75,6 +78,49 @@ def test_bind_routes_for_addon_replaces_only_model_routes() -> None:
         if route.module == "core" and route.name != "core.modules.api.upgrade"
     )
     assert rebound_model_routes == initial_model_routes
+
+
+def test_load_extension_only_addon_attaches_to_existing_parent_pages() -> None:
+    page_registry.clear()
+    from alycante.http.pages import page_extension_registry
+
+    page_extension_registry.clear()
+    load_view_registries(["core", "project", "workspace"])
+
+    project_form = page_registry.get("project.project.form")
+    assert "workspace_ids" not in project_form.fields
+
+    load_addon_into_view_registries("project_workspace")
+
+    project_form = page_registry.get("project.project.form")
+    workspace_form = page_registry.get("workspace.workspace.form")
+    assert "workspace_ids" in project_form.fields
+    assert "project_id" in workspace_form.fields
+    assert page_extension_registry.get("project_workspace.project.form")
+
+
+def test_refresh_extension_only_addon_can_be_reloaded() -> None:
+    page_registry.clear()
+    from alycante.http.pages import page_extension_registry
+
+    page_extension_registry.clear()
+    load_view_registries(["core", "project", "workspace", "project_workspace"])
+    unregister_addon_from_view_registries("project_workspace")
+
+    project_form = page_registry.get("project.project.form")
+    assert not any(
+        extension.addon == "project_workspace" for extension in project_form.extensions
+    )
+    with pytest.raises(AlycanteError):
+        page_extension_registry.get("project_workspace.project.form")
+
+    load_addon_into_view_registries("project_workspace")
+
+    project_form = page_registry.get("project.project.form")
+    assert page_extension_registry.get("project_workspace.project.form")
+    assert any(
+        extension.addon == "project_workspace" for extension in project_form.extensions
+    )
 
 
 def test_url_resolver_sees_in_place_urlpattern_updates() -> None:
