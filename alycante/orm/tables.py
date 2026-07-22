@@ -144,6 +144,7 @@ class TableManager:
         try:
             for model in registry:
                 self.init_model(model, cr)
+            for model in registry:
                 self.sync_model_schema(model, cr)
             for spec in self._collect_relation_specs(registry):
                 self.init_relation_table(spec, cr)

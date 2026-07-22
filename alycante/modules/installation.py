@@ -329,9 +329,9 @@ def install_module(env: Environment, slug: str) -> None:
     if not _is_addon_code_loaded(env, slug):
         load_addon(slug, env.registry, _loaded=set(installed))
 
-    from alycante.orm.tables import init_registry
+    from alycante.orm.tables import sync_registry
 
-    init_registry(env.registry, env.cr)
+    sync_registry(env.registry, env.cr)
     _prepare_and_load_install_data(env, slug, manifest)
     version = manifest.get("version")
     extra: dict[str, Any] = {}
