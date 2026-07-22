@@ -1,0 +1,258 @@
+import type { Editor, Range } from '@tiptap/core'
+import { Extension, Mark, mergeAttributes } from '@tiptap/core'
+import { ReactRenderer } from '@tiptap/react'
+import Suggestion, { type SuggestionProps } from '@tiptap/suggestion'
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useState,
+} from 'react'
+import { pageMentionHtml, wikilinkHtml } from '../../utils/wikilinks'
+import type { SlashCommandListRef } from './htmlSlashCommands'
+
+export interface WikilinkPageOption {
+  id: number | string
+  name: string
+  icon?: string | null
+}
+
+export interface WikilinkExtensionOptions {
+  pages?: WikilinkPageOption[]
+  onPageSelect?: (page: WikilinkPageOption) => void
+}
+
+interface SuggestionItem {
+  id: string
+  label: string
+  pageName: string
+  kind: 'wikilink' | 'mention'
+}
+
+interface SuggestionListRef {
+  onKeyDown: (event: KeyboardEvent) => boolean
+}
+
+type SuggestionListProps = Pick<SuggestionProps<SuggestionItem, SuggestionItem>, 'items' | 'command'>
+
+const WikilinkSuggestionList = forwardRef<SuggestionListRef, SuggestionListProps>(
+  function WikilinkSuggestionList({ items, command }, ref) {
+    const [selectedIndex, setSelectedIndex] = useState(0)
+
+    useEffect(() => {
+      setSelectedIndex(0)
+    }, [items])
+
+    useImperativeHandle(ref, () => ({
+      onKeyDown: (event: KeyboardEvent) => {
+        if (event.key === 'ArrowUp') {
+          event.preventDefault()
+          setSelectedIndex((current) => (current + items.length - 1) % items.length)
+          return true
+        }
+        if (event.key === 'ArrowDown') {
+          event.preventDefault()
+          setSelectedIndex((current) => (current + 1) % items.length)
+          return true
+        }
+        if (event.key === 'Enter') {
+          event.preventDefault()
+          const item = items[selectedIndex]
+          if (item) {
+            command(item)
+          }
+          return true
+        }
+        return false
+      },
+    }))
+
+    if (items.length === 0) {
+      return (
+        <div className="html-slash-menu">
+          <p className="html-slash-menu__empty">No pages found</p>
+        </div>
+      )
+    }
+
+    return (
+      <div className="html-slash-menu" role="listbox">
+        {items.map((item, index) => (
+          <button
+            key={item.id}
+            type="button"
+            className={
+              index === selectedIndex
+                ? 'html-slash-menu__item html-slash-menu__item--active'
+                : 'html-slash-menu__item'
+            }
+            role="option"
+            aria-selected={index === selectedIndex}
+            onClick={() => command(item)}
+          >
+            <span className="html-slash-menu__title">{item.label}</span>
+            <span className="html-slash-menu__description">
+              {item.kind === 'mention' ? 'Page mention' : 'Wikilink'}
+            </span>
+          </button>
+        ))}
+      </div>
+    )
+  },
+)
+
+function filterPages(pages: WikilinkPageOption[], query: string): WikilinkPageOption[] {
+  const normalized = query.trim().toLowerCase()
+  if (!normalized) {
+    return pages.slice(0, 12)
+  }
+  return pages
+    .filter((page) => page.name.toLowerCase().includes(normalized))
+    .slice(0, 12)
+}
+
+export const WikilinkMark = Mark.create({
+  name: 'wikilink',
+
+  addAttributes() {
+    return {
+      'data-wikilink': {
+        default: null,
+        parseHTML: (element) => element.getAttribute('data-wikilink'),
+        renderHTML: (attributes) => ({
+          'data-wikilink': attributes['data-wikilink'],
+        }),
+      },
+    }
+  },
+
+  parseHTML() {
+    return [{ tag: 'a[data-wikilink]' }, { tag: 'span[data-wikilink]' }]
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return ['a', mergeAttributes(HTMLAttributes, { href: '#' }), 0]
+  },
+})
+
+export const PageMentionMark = Mark.create({
+  name: 'pageMention',
+
+  addAttributes() {
+    return {
+      'data-page-mention': {
+        default: null,
+        parseHTML: (element) => element.getAttribute('data-page-mention'),
+        renderHTML: (attributes) => ({
+          'data-page-mention': attributes['data-page-mention'],
+        }),
+      },
+    }
+  },
+
+  parseHTML() {
+    return [{ tag: 'span[data-page-mention]' }]
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return ['span', mergeAttributes(HTMLAttributes, { class: 'page-mention' }), 0]
+  },
+})
+
+function createWikilinkSuggestionExtension(
+  name: string,
+  char: string,
+  kind: 'wikilink' | 'mention',
+  getPages: () => WikilinkPageOption[],
+  insertContent: (pageName: string) => string,
+) {
+  return Extension.create({
+    name,
+    addProseMirrorPlugins() {
+      return [
+        Suggestion<SuggestionItem, SuggestionItem>({
+          editor: this.editor,
+          char,
+          startOfLine: false,
+          allowSpaces: kind === 'wikilink',
+          items: ({ query }: { query: string }) =>
+            filterPages(getPages(), query).map((page) => ({
+              id: `${kind}-${page.id}`,
+              label: page.icon ? `${page.icon} ${page.name}` : page.name,
+              pageName: page.name,
+              kind,
+            })),
+          command: ({
+            editor,
+            range,
+            props,
+          }: {
+            editor: Editor
+            range: Range
+            props: SuggestionItem
+          }) => {
+            editor
+              .chain()
+              .focus()
+              .deleteRange(range)
+              .insertContent(insertContent(props.pageName))
+              .run()
+          },
+          render: () => {
+            let reactRenderer: ReactRenderer | null = null
+            let unmountPopup: (() => void) | null = null
+
+            return {
+              onStart: (props: SuggestionProps<SuggestionItem, SuggestionItem>) => {
+                reactRenderer = new ReactRenderer(WikilinkSuggestionList, {
+                  props,
+                  editor: props.editor,
+                })
+                unmountPopup = props.mount(reactRenderer.element)
+              },
+              onUpdate: (props: SuggestionProps<SuggestionItem, SuggestionItem>) => {
+                reactRenderer?.updateProps(props)
+              },
+              onKeyDown: (props: { event: KeyboardEvent }) => {
+                if (props.event.key === 'Escape') {
+                  return true
+                }
+                const listRef = reactRenderer?.ref as SlashCommandListRef | null
+                return listRef?.onKeyDown(props.event) ?? false
+              },
+              onExit: () => {
+                unmountPopup?.()
+                reactRenderer?.destroy()
+                reactRenderer = null
+                unmountPopup = null
+              },
+            }
+          },
+        }),
+      ]
+    },
+  })
+}
+
+export function createWikilinkExtensions(options: WikilinkExtensionOptions = {}) {
+  const getPages = () => options.pages ?? []
+
+  return [
+    WikilinkMark,
+    PageMentionMark,
+    createWikilinkSuggestionExtension(
+      'wikilinkSuggestions',
+      '[[',
+      'wikilink',
+      getPages,
+      (pageName) => wikilinkHtml(pageName),
+    ),
+    createWikilinkSuggestionExtension(
+      'pageMentionSuggestions',
+      '@',
+      'mention',
+      getPages,
+      (pageName) => pageMentionHtml(pageName),
+    ),
+  ]
+}

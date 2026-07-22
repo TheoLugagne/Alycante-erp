@@ -103,13 +103,31 @@ export const htmlSlashCommands: SlashCommandItem[] = [
   },
 ]
 
+const registeredSlashCommands: SlashCommandItem[] = []
+
+export function registerSlashCommands(items: readonly SlashCommandItem[]): void {
+  registeredSlashCommands.push(...items)
+}
+
+export function getRegisteredSlashCommands(): readonly SlashCommandItem[] {
+  return registeredSlashCommands
+}
+
+export function clearRegisteredSlashCommands(): void {
+  registeredSlashCommands.length = 0
+}
+
+function allSlashCommands(): SlashCommandItem[] {
+  return [...htmlSlashCommands, ...registeredSlashCommands]
+}
+
 function filterSlashCommands(query: string): SlashCommandItem[] {
   const normalized = query.trim().toLowerCase()
   if (!normalized) {
-    return htmlSlashCommands
+    return allSlashCommands()
   }
 
-  return htmlSlashCommands.filter((item) => {
+  return allSlashCommands().filter((item) => {
     const haystack = [item.title, item.description, ...(item.keywords ?? [])]
       .join(' ')
       .toLowerCase()

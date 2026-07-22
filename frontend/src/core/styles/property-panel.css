@@ -1,0 +1,59 @@
+.property-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 240px;
+  border-left: 1px solid var(--color-border, #e2e8f0);
+  padding-left: 16px;
+}
+
+.property-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.property-panel__toggle,
+.property-panel__save {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.property-panel__save {
+  font-size: 0.875rem;
+  color: var(--color-accent, #2563eb);
+}
+
+.property-panel__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.property-panel__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.property-panel__label {
+  font-size: 0.75rem;
+  color: var(--color-text-muted, #64748b);
+}
+
+.property-panel__input {
+  width: 100%;
+}
+
+.property-panel__checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.property-panel__status {
+  font-size: 0.875rem;
+  color: var(--color-text-muted, #64748b);
+}

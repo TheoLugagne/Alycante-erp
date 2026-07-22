@@ -24,6 +24,7 @@
     "i18next": "^26.3.6",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
+    "react-force-graph-2d": "^1.29.1",
     "react-i18next": "^17.0.10",
     "react-markdown": "^10.1.0",
     "react-router-dom": "^7.18.1"

@@ -1,7 +1,8 @@
 import Placeholder from '@tiptap/extension-placeholder'
 import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import { useEffect } from 'react'
+import type { Extensions } from '@tiptap/core'
+import { useEffect, useMemo } from 'react'
 import { HtmlEditorBubbleMenu } from './HtmlEditorBubbleMenu'
 import { createHtmlSlashCommandsExtension } from './htmlSlashCommands'
 
@@ -10,6 +11,7 @@ export interface HtmlEditorProps {
   onChange: (value: string) => void
   className?: string
   placeholder?: string
+  extensions?: Extensions
 }
 
 const DEFAULT_PLACEHOLDER = "Type '/' for commands…"
@@ -19,10 +21,10 @@ export function HtmlEditor({
   onChange,
   className,
   placeholder = DEFAULT_PLACEHOLDER,
+  extensions: extraExtensions,
 }: HtmlEditorProps) {
-  const editor = useEditor({
-    immediatelyRender: true,
-    extensions: [
+  const extensions = useMemo(
+    () => [
       StarterKit.configure({
         link: {
           openOnClick: false,
@@ -39,7 +41,14 @@ export function HtmlEditor({
         placeholder,
       }),
       createHtmlSlashCommandsExtension(),
+      ...(extraExtensions ?? []),
     ],
+    [extraExtensions, placeholder],
+  )
+
+  const editor = useEditor({
+    immediatelyRender: true,
+    extensions,
     content: value,
     onUpdate: ({ editor: currentEditor }) => {
       onChange(currentEditor.getHTML())

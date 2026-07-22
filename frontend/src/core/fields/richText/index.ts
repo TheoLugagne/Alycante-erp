@@ -20,10 +20,19 @@ export { HtmlEditorBubbleMenu } from './HtmlEditorBubbleMenu'
 export type { HtmlEditorBubbleMenuProps } from './HtmlEditorBubbleMenu'
 export {
   createHtmlSlashCommandsExtension,
+  clearRegisteredSlashCommands,
+  getRegisteredSlashCommands,
   htmlSlashCommands,
+  registerSlashCommands,
   SlashCommandList,
 } from './htmlSlashCommands'
 export type { SlashCommandItem, SlashCommandListRef } from './htmlSlashCommands'
+export {
+  createWikilinkExtensions,
+  PageMentionMark,
+  WikilinkMark,
+} from './WikilinkExtension'
+export type { WikilinkExtensionOptions, WikilinkPageOption } from './WikilinkExtension'
 export { applyLinkToSelection, normalizeEditorLinkUrl } from './editorLinkUtils'
 export { MarkdownDisplay } from './MarkdownDisplay'
 export type { MarkdownDisplayProps } from './MarkdownDisplay'

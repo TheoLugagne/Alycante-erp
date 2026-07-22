@@ -1,5 +1,5 @@
 import { dedupedFetchJson } from './dedupedFetch'
-import type { FieldMeta, ModelFieldsMetadata, ModelFormTriggers, RelationalRef, X2ManyRecord } from './fields/types'
+import type { FieldMeta, ModelFieldsMetadata, RelationalRef, X2ManyRecord } from './fields/types'
 import { apiPrefixFromModel } from './pageMeta'
 import type { MenuNode, ModelRecord, PageDefinition, StyleDefinition } from './types'
 

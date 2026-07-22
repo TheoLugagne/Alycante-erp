@@ -6,3 +6,8 @@
 @import './templates.css';
 @import './kanban.css';
 @import './fields.css';
+@import './tree-sidebar.css';
+@import './graph-canvas.css';
+@import './property-panel.css';
+@import './table-of-contents.css';
+@import './embedded-view.css';

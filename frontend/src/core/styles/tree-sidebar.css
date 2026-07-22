@@ -1,0 +1,62 @@
+.tree-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 220px;
+}
+
+.tree-sidebar__toolbar {
+  padding: 0 8px;
+}
+
+.tree-sidebar__create {
+  width: 100%;
+  text-align: left;
+  padding: 6px 8px;
+  border: 1px dashed var(--color-border, #cbd5e1);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.tree-sidebar__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tree-sidebar__node {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tree-sidebar__node--selected,
+.tree-sidebar__node:hover {
+  background: var(--color-surface-muted, #f1f5f9);
+}
+
+.tree-sidebar__node[data-dragging] {
+  opacity: 0.55;
+}
+
+.tree-sidebar__item--drop-target > .tree-sidebar__node {
+  outline: 2px dashed var(--color-accent, #2563eb);
+}
+
+.tree-sidebar__icon {
+  flex-shrink: 0;
+}
+
+.tree-sidebar__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

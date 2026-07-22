@@ -55,7 +55,7 @@ export function kanbanColumnsFromRecords(
   records: ModelRecord[],
   noValueLabel: string,
 ): KanbanColumnDefinition[] {
-  const columns = records
+  const columns: KanbanColumnDefinition[] = records
     .slice()
     .sort(
       (left, right) =>

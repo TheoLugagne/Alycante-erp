@@ -1,0 +1,14 @@
+.graph-canvas {
+  position: relative;
+  width: 100%;
+  min-height: 320px;
+  border: 1px solid var(--color-border, #cbd5e1);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--color-surface, #fff);
+}
+
+.graph-canvas__empty {
+  padding: 24px;
+  color: var(--color-text-muted, #64748b);
+}
