@@ -55,5 +55,6 @@ export interface FieldSnippetProps {
   mode: FieldDisplayMode
   widget?: string
   options?: FieldSpec['options']
+  domain?: FieldSpec['domain']
   onChange?: (value: unknown) => void
 }

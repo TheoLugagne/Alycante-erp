@@ -77,6 +77,10 @@ export function useModelFormContext(): ModelFormContextValue {
   return context
 }
 
+export function useOptionalModelFormContext(): ModelFormContextValue | null {
+  return useContext(ModelFormContext)
+}
+
 function useModelForm(
   page: PageDefinition,
   recordIdOverride?: string | number,

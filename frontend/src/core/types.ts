@@ -25,6 +25,7 @@ export interface FieldSpec {
   name: string
   widget?: string
   options?: { edit?: 'full' | 'link' | 'readonly' }
+  domain?: unknown[]
 }
 
 export interface PageExtension {

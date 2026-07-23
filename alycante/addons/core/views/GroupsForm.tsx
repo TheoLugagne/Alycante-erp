@@ -6,7 +6,7 @@ import type { AddonPageProps } from '@/core/types'
  *
  * Each entry is either a field name string or a field spec object:
  *
- *   { name: string, widget?: string, options?: { edit?: 'full' | 'link' | 'readonly' } }
+ *   { name: string, widget?: string, options?: { edit?: 'full' | 'link' | 'readonly' }, domain?: unknown[] }
  *
  * **Edit modes** (`options.edit`, default `full` in form edit context):
  *

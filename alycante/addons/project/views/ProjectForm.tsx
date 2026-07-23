@@ -16,8 +16,8 @@ export const pageDefinition = {
     'end_date',
     'responsible_id',
     { name: 'tag_ids', widget: 'many2many_badge', options: { edit: 'link' } },
-    { name: 'milestone_ids', widget: 'one2many_list', options: { edit: 'full' } },
-    { name: 'task_ids', widget: 'one2many_list', options: { edit: 'full' } },
+    { name: 'milestone_ids', widget: 'one2many_list', options: { edit: 'full' }, domain: [['project_id', '=', '']] },
+    { name: 'task_ids', widget: 'one2many_list', options: { edit: 'full' }, domain: [['project_id', '=', '']] },
   ],
 } as const
 

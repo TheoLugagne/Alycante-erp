@@ -35,6 +35,7 @@ export function FieldCell({
       mode={mode}
       widget={spec?.widget}
       options={spec?.options}
+      domain={spec?.domain}
       onChange={onChange}
     />
   )

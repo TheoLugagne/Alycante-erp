@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { fetchModelRecordsRead } from '../../api'
+import { useOptionalModelFormContext } from '../../ModelFormPage'
 import { useModel } from '../../ModelContext'
 import { useDetailPathForModel, useListPageForModel } from '../../PagePathsContext'
 import { Search } from '../../search/Search'
@@ -25,6 +26,7 @@ export interface X2ManyEditableProps {
   value: unknown
   onChange: (value: unknown) => void
   editMode: 'full' | 'link'
+  domain?: unknown[]
 }
 
 function recordsFromValue(value: unknown): X2ManyRecord[] {
@@ -45,9 +47,12 @@ export function X2ManyEditable({
   value,
   onChange,
   editMode,
+  domain,
 }: X2ManyEditableProps) {
   const modelName = field.related_model!
   const { id: parentModelName } = useModel()
+  const formContext = useOptionalModelFormContext()
+  const domainContext = formContext?.values
   const detailPath = useDetailPathForModel(modelName)
   const listPage = useListPageForModel(modelName)
   const { fieldsByName, loading: fieldsLoading } = useModelFields(modelName)
@@ -172,6 +177,8 @@ export function X2ManyEditable({
         <Search
           model={modelName}
           excludeIds={workingRecords.filter((record) => record.id > 0).map((record) => record.id)}
+          domain={domain}
+          domainContext={domainContext}
           multi
           onSelect={(selected) => {
             void handleSelect(selected)

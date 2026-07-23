@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Modal } from '../components/Modal'
+import type { DomainContext } from '../domain/matchesDomain'
+import { matchesDomain } from '../domain/matchesDomain'
 import { fieldLabel, useModelFields } from '../fields'
 import { FieldCell } from '../fields/FieldCell'
 import { parseRelationalRef } from '../fields/parseValues'
@@ -12,6 +14,8 @@ import { useSearch } from './useSearch'
 export interface SearchProps {
   model: string
   excludeIds?: number[]
+  domain?: unknown[]
+  domainContext?: DomainContext
   multi?: boolean
   onSelect: (records: RelationalRef[]) => void
   onClose: () => void
@@ -36,6 +40,8 @@ function rowToRelationalRef(row: ModelRecord, columns: string[]): RelationalRef 
 export function Search({
   model,
   excludeIds = [],
+  domain,
+  domainContext,
   multi = true,
   onSelect,
   onClose,
@@ -51,8 +57,13 @@ export function Search({
   const excludeSet = useMemo(() => new Set(excludeIds), [excludeIds])
 
   const visibleRows = useMemo(
-    () => rows.filter((row) => !excludeSet.has(Number(row.id))),
-    [excludeSet, rows],
+    () =>
+      rows.filter(
+        (row) =>
+          !excludeSet.has(Number(row.id)) &&
+          matchesDomain(row, domain, domainContext),
+      ),
+    [domain, domainContext, excludeSet, rows],
   )
 
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds])

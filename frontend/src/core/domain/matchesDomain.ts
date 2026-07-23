@@ -1,0 +1,141 @@
+import { parseRelationalRef } from '../fields/parseValues'
+import type { ModelRecord } from '../types'
+
+export type DomainContext = ModelRecord
+
+function normalizeDomainValue(value: unknown): unknown {
+  if (value === '' || value === false || value === null || value === undefined) {
+    return null
+  }
+  const ref = parseRelationalRef(value)
+  if (ref) {
+    return ref.id
+  }
+  return value
+}
+
+function recordFieldValue(record: ModelRecord, fieldName: string): unknown {
+  return normalizeDomainValue(record[fieldName])
+}
+
+function valuesEqual(left: unknown, right: unknown): boolean {
+  return normalizeDomainValue(left) === normalizeDomainValue(right)
+}
+
+function resolveDomainExpected(value: unknown, context?: DomainContext): unknown {
+  if (
+    value != null &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    'ref' in value &&
+    typeof (value as { ref: unknown }).ref === 'string'
+  ) {
+    const fieldName = (value as { ref: string }).ref
+    return context?.[fieldName]
+  }
+  return value
+}
+
+function compareOrdered(actual: unknown, expected: unknown, operator: string): boolean {
+  const left = normalizeDomainValue(actual)
+  const right = normalizeDomainValue(expected)
+  if (left == null || right == null) {
+    return false
+  }
+  if (typeof left === 'number' && typeof right === 'number') {
+    switch (operator) {
+      case '>':
+        return left > right
+      case '<':
+        return left < right
+      case '>=':
+        return left >= right
+      case '<=':
+        return left <= right
+    }
+  }
+  const leftText = String(left)
+  const rightText = String(right)
+  switch (operator) {
+    case '>':
+      return leftText > rightText
+    case '<':
+      return leftText < rightText
+    case '>=':
+      return leftText >= rightText
+    case '<=':
+      return leftText <= rightText
+    default:
+      return false
+  }
+}
+
+function matchesLike(actual: unknown, expected: unknown, caseInsensitive: boolean): boolean {
+  const left = String(normalizeDomainValue(actual) ?? '')
+  const right = String(normalizeDomainValue(expected) ?? '')
+  if (caseInsensitive) {
+    return left.toLowerCase().includes(right.toLowerCase())
+  }
+  return left.includes(right)
+}
+
+function matchesTerm(
+  record: ModelRecord,
+  term: unknown,
+  context?: DomainContext,
+): boolean | null {
+  if (!Array.isArray(term) || term.length !== 3) {
+    return null
+  }
+
+  const [field, operator, expectedRaw] = term
+  if (typeof field !== 'string' || typeof operator !== 'string') {
+    return null
+  }
+
+  const expected = resolveDomainExpected(expectedRaw, context)
+  const actual = recordFieldValue(record, field)
+
+  switch (operator) {
+    case '=':
+      return valuesEqual(actual, expected)
+    case '!=':
+      return !valuesEqual(actual, expected)
+    case 'in':
+      if (!Array.isArray(expected)) {
+        return false
+      }
+      return expected.some((item) => valuesEqual(actual, item))
+    case '>':
+    case '<':
+    case '>=':
+    case '<=':
+      return compareOrdered(actual, expected, operator)
+    case 'like':
+      return matchesLike(actual, expected, false)
+    case 'ilike':
+      return matchesLike(actual, expected, true)
+    default:
+      return null
+  }
+}
+
+/** Client-side domain filter aligned with ORM Phase 1 domain terms. */
+export function matchesDomain(
+  record: ModelRecord,
+  domain: unknown[] | undefined,
+  context?: DomainContext,
+): boolean {
+  if (!domain?.length) {
+    return true
+  }
+
+  for (const term of domain) {
+    const result = matchesTerm(record, term, context)
+    if (result === false) {
+      return false
+    }
+  }
+
+  return true
+}
