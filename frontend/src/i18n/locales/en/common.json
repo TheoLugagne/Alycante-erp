@@ -17,6 +17,7 @@
     "uninstalling": "Uninstalling…",
     "updating": "Updating…",
     "createNew": "Create new",
+    "clear": "Clear",
     "pageActions": "Page actions",
     "formActions": "Form actions",
     "rowActions": "Row actions"
@@ -77,6 +78,7 @@
   "search": {
     "title": "Search {{title}}",
     "placeholder": "Search…",
+    "selectPlaceholder": "Select…",
     "select": "Select",
     "selectAll": "Select all",
     "selectAllRows": "Select all rows",

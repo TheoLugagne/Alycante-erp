@@ -84,6 +84,14 @@ export function Search({
     )
   }
 
+  function handleRowActivate(row: ModelRecord) {
+    if (!multi) {
+      onSelect([rowToRelationalRef(row, columns)])
+      return
+    }
+    toggleRow(row)
+  }
+
   function handleConfirm() {
     const selectedRows = visibleRows.filter((row) => selectedSet.has(Number(row.id)))
     onSelect(selectedRows.map((row) => rowToRelationalRef(row, columns)))
@@ -150,7 +158,13 @@ export function Search({
                   return (
                     <tr
                       key={String(row.id ?? JSON.stringify(row))}
-                      className={checked ? 'search__row--selected' : undefined}
+                      className={[
+                        checked ? 'search__row--selected' : undefined,
+                        !multi ? 'search__row--clickable' : undefined,
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      onClick={() => handleRowActivate(row)}
                     >
                       <td className="search__select-cell">
                         <input
@@ -160,7 +174,7 @@ export function Search({
                           aria-label={t('search.selectRecord', { id })}
                           onClick={(event) => {
                             event.stopPropagation()
-                            toggleRow(row)
+                            handleRowActivate(row)
                           }}
                         />
                       </td>

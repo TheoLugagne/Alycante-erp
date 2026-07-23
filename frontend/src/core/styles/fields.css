@@ -77,6 +77,53 @@
   width: 1rem;
 }
 
+.field-relational-picker {
+  align-items: center;
+  display: flex;
+  gap: 0.35rem;
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
+}
+
+.field-relational-picker__trigger {
+  background: var(--color-surface);
+  color: inherit;
+  cursor: pointer;
+  min-width: 0;
+  text-align: left;
+}
+
+.field-relational-picker__trigger:hover {
+  background: #f8fafc;
+}
+
+.field-relational-picker__placeholder {
+  color: var(--color-text-subtle, #94a3b8);
+}
+
+.field-relational-picker__clear {
+  background: transparent;
+  border: none;
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+  font-size: 1.2rem;
+  line-height: 1;
+  padding: 0.15rem 0.35rem;
+}
+
+.field-relational-picker__clear:hover {
+  color: var(--color-text);
+}
+
+.search__row--clickable {
+  cursor: pointer;
+}
+
+.search__row--clickable:hover {
+  background: #f8fafc;
+}
+
 .field-x2many--edit {
   color: var(--color-text-subtle, #94a3b8);
   font-style: italic;

@@ -17,6 +17,7 @@
     "uninstalling": "Désinstallation…",
     "updating": "Mise à jour…",
     "createNew": "Créer",
+    "clear": "Effacer",
     "pageActions": "Actions de la page",
     "formActions": "Actions du formulaire",
     "rowActions": "Actions de ligne"
@@ -77,6 +78,7 @@
   "search": {
     "title": "Rechercher {{title}}",
     "placeholder": "Rechercher…",
+    "selectPlaceholder": "Sélectionner…",
     "select": "Sélectionner",
     "selectAll": "Tout sélectionner",
     "selectAllRows": "Sélectionner toutes les lignes",
