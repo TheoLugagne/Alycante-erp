@@ -70,6 +70,7 @@
 .workspace-view-bar .action-bar__btn--view-mode-active,
 .workspace-view-bar .action-bar__btn--view-mode-active.action-bar__btn--link,
 .workspace-view-bar .action-bar__btn--view-mode-active.action-bar__btn--link:hover {
+  background: var(--color-primary, #2563eb);
   color: #fff;
 }
 

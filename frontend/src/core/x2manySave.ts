@@ -126,9 +126,20 @@ export async function saveNestedX2ManyRecords(
         continue
       }
 
+      // many2many links are persisted on the parent record only.
+      if (field.type === 'many2many') {
+        continue
+      }
+
+      const originalRecord = originalById.get(record.id)
+      if (!originalRecord) {
+        // one2many: record linked via "Add existing" — inverse is set on the parent.
+        continue
+      }
+
       const patch = recordPatchChanges(
         record,
-        originalById.get(record.id),
+        originalRecord,
         editableColumns,
         comodelFieldsByName,
       )
