@@ -1,4 +1,6 @@
 import { HtmlEditor, MarkdownDisplay } from '../../fields/richText'
+import { MarkdownWikilinkTextarea } from '../../fields/richText/MarkdownWikilinkTextarea'
+import type { WikilinkPageOption } from '../../fields/richText/WikilinkExtension'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Extensions } from '@tiptap/core'
 
@@ -73,6 +75,7 @@ export interface DocumentContentEditorProps {
   showMarkdownPreview?: boolean
   htmlEditorExtensions?: Extensions
   htmlEditorPlaceholder?: string
+  wikiPageOptions?: WikilinkPageOption[]
 }
 
 export function DocumentContentEditor({
@@ -82,8 +85,10 @@ export function DocumentContentEditor({
   showMarkdownPreview = false,
   htmlEditorExtensions,
   htmlEditorPlaceholder,
+  wikiPageOptions,
 }: DocumentContentEditorProps) {
   const stringValue = value == null ? '' : String(value)
+  const minHeight = useViewportEditorMinHeight()
 
   if (contentType === 'html') {
     return (
@@ -98,14 +103,28 @@ export function DocumentContentEditor({
   }
 
   if (contentType === 'markdown') {
-    return (
-      <div className="document-editor__markdown">
+    const textarea =
+      wikiPageOptions && wikiPageOptions.length > 0 ? (
+        <MarkdownWikilinkTextarea
+          className="field-input document-editor__markdown-source"
+          value={stringValue}
+          onChange={onChange}
+          pages={wikiPageOptions}
+          placeholder="Start writing markdown… Type [[ for page links."
+          minHeight={minHeight}
+        />
+      ) : (
         <AutoGrowTextarea
           className="field-input document-editor__markdown-source"
           value={stringValue}
           onChange={onChange}
           placeholder="Start writing markdown…"
         />
+      )
+
+    return (
+      <div className="document-editor__markdown">
+        {textarea}
         {showMarkdownPreview ? (
           <MarkdownDisplay
             markdown={stringValue}

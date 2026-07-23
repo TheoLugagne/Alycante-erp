@@ -1,5 +1,9 @@
+import { useEffect, useState } from 'react'
 import { ModelFormPage } from '@/core/ModelFormPage'
 import type { AddonPageProps } from '@/core/types'
+import { useParams } from 'react-router-dom'
+import { WorkspaceShellHeader } from './WorkspaceShellHeader'
+import { fetchWorkspaceRecord } from './workspaceApi'
 
 export const pageDefinition = {
   id: 'workspace.workspace.form',
@@ -24,5 +28,37 @@ export const pageDefinition = {
 } as const
 
 export default function WorkspaceForm({ page }: AddonPageProps) {
-  return <ModelFormPage page={page} />
+  const { id } = useParams<{ id: string }>()
+  const workspaceId = id && id !== 'new' ? id : null
+  const [workspaceName, setWorkspaceName] = useState('Workspace')
+
+  useEffect(() => {
+    if (workspaceId == null) {
+      return
+    }
+
+    void fetchWorkspaceRecord(Number(workspaceId))
+      .then((record) => setWorkspaceName(String(record.name ?? 'Workspace')))
+      .catch(() => {
+        setWorkspaceName('Workspace')
+      })
+  }, [workspaceId])
+
+  return (
+    <div className="workspace-page workspace-form-page">
+      {workspaceId != null ? (
+        <WorkspaceShellHeader
+          title={workspaceName}
+          subtitle="Workspace settings"
+          workspaceId={workspaceId}
+          activeView="settings"
+        />
+      ) : null}
+      <ModelFormPage
+        page={page}
+        stayOnPage
+        afterSave={(saved) => setWorkspaceName(String(saved.name ?? 'Workspace'))}
+      />
+    </div>
+  )
 }

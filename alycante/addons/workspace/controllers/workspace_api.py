@@ -48,6 +48,7 @@ PROPERTY_VALUE_FIELDS = (
     "value_user_id",
 )
 RECENT_PAGE_LIMIT = 20
+TEMPLATE_FIELDS = ("id", "name", "description", "is_default")
 
 
 def _utcnow() -> datetime:
@@ -404,7 +405,7 @@ class WorkspaceGraphView(AuthenticatedAPIView, WorkspaceMixin):
             page_ids = {int(row["id"]) for row in page_rows}
 
             Link = env["workspace.link"]
-            links = Link.search([])
+            links = Link.search([("source_id", "in", list(page_ids))])
             link_rows = links.read(["source_id", "target_id", "link_type"])
 
             nodes = [
@@ -479,6 +480,39 @@ class WorkspaceSidebarView(AuthenticatedAPIView, WorkspaceMixin):
                     "tree": _build_tree(page_rows),
                     "favorites": favorite_rows,
                     "recents": recents,
+                }
+            )
+
+        return self._handle(handler)
+
+
+@route(
+    "workspace/workspaces/<int:workspace_id>/templates/",
+    name="workspace.api.templates",
+    module="workspace",
+)
+class WorkspaceTemplatesView(AuthenticatedAPIView, WorkspaceMixin):
+    def get(self, request: Request, workspace_id: int) -> Response:
+        def handler() -> Response:
+            env = get_env()
+            _get_workspace(env, workspace_id)
+
+            templates = env["workspace.template"].search(
+                [("workspace_id", "=", int(workspace_id))],
+                order="is_default desc, name asc, id asc",
+            )
+            rows = templates.read(list(TEMPLATE_FIELDS))
+            return Response(
+                {
+                    "templates": [
+                        {
+                            "id": row["id"],
+                            "name": row["name"],
+                            "description": row.get("description"),
+                            "is_default": bool(row.get("is_default")),
+                        }
+                        for row in rows
+                    ]
                 }
             )
 

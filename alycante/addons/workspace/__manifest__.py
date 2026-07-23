@@ -5,7 +5,16 @@ manifest = {
     "pages": [
         "views/WorkspaceList.tsx",
         "views/WorkspaceForm.tsx",
+        "views/WorkspaceBrowser.tsx",
+        "views/WorkspaceGraph.tsx",
         "views/EmbeddedDatabaseConfig.tsx",
+        "views/TemplateList.tsx",
+        "views/TemplateForm.tsx",
+        "views/TemplateCreate.tsx",
+        "views/PropertyDefinitionList.tsx",
+        "views/PropertyDefinitionForm.tsx",
+        "views/PropertyDefinitionCreate.tsx",
     ],
     "menus": "views/menus.yaml",
+    "styles": ["styles/workspace-browser.css", "styles/graph.css"],
 }

@@ -1,0 +1,15 @@
+import { ModelFormPage } from '@/core/ModelFormPage'
+import type { AddonPageProps } from '@/core/types'
+
+export const pageDefinition = {
+  id: 'workspace.property.definition.form',
+  name: 'Property Definition',
+  type: 'form',
+  model: 'workspace.property.definition',
+  path: '/workspace/property-definitions/:id',
+  fields: ['name', 'property_type', 'options', 'sequence', 'workspace_id'],
+} as const
+
+export default function PropertyDefinitionForm({ page }: AddonPageProps) {
+  return <ModelFormPage page={page} />
+}

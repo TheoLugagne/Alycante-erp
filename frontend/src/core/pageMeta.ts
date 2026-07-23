@@ -14,7 +14,12 @@ function pluralize(name: string): string {
 }
 
 export function apiPrefixFromModel(modelName: string): string {
-  const [module, model] = modelName.split('.', 2)
+  const dotIndex = modelName.indexOf('.')
+  if (dotIndex === -1) {
+    throw new Error(`Invalid model name "${modelName}"; expected format 'module.model'.`)
+  }
+  const module = modelName.slice(0, dotIndex)
+  const model = modelName.slice(dotIndex + 1)
   if (!module || !model) {
     throw new Error(`Invalid model name "${modelName}"; expected format 'module.model'.`)
   }

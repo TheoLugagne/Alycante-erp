@@ -23,6 +23,7 @@ from alycante.addons.workspace.controllers.workspace_api import (
     WorkspacePageViewView,
     WorkspacePropertiesView,
     WorkspaceSidebarView,
+    WorkspaceTemplatesView,
     WorkspaceTreeView,
     _build_tree,
     _html_to_markdown,
@@ -216,6 +217,62 @@ def test_sidebar_view_returns_tree_favorites_and_recents(api_factory: APIRequest
     assert response.data["recents"][0]["id"] == 1
 
 
+def test_templates_view_returns_workspace_templates(api_factory: APIRequestFactory) -> None:
+    request = api_factory.get("/api/workspace/workspaces/1/templates/")
+    _attach_session(request)
+
+    workspace = _recordset(ids=[1])
+    workspace.exists.return_value = workspace
+
+    templates = _chainable_search(_recordset(ids=[3, 4]))
+    templates.read.return_value = [
+        {
+            "id": 3,
+            "name": "Meeting notes",
+            "description": "Agenda + notes",
+            "is_default": True,
+        },
+        {
+            "id": 4,
+            "name": "Project brief",
+            "description": None,
+            "is_default": False,
+        },
+    ]
+    Template = MagicMock()
+    Template.search.return_value = templates
+
+    env = _env(
+        {
+            "workspace.workspace": MagicMock(browse=MagicMock(return_value=workspace)),
+            "workspace.template": Template,
+        }
+    )
+
+    with _patch_env(env):
+        response = WorkspaceTemplatesView.as_view()(request, workspace_id=1)
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.data["templates"] == [
+        {
+            "id": 3,
+            "name": "Meeting notes",
+            "description": "Agenda + notes",
+            "is_default": True,
+        },
+        {
+            "id": 4,
+            "name": "Project brief",
+            "description": None,
+            "is_default": False,
+        },
+    ]
+    Template.search.assert_called_once_with(
+        [("workspace_id", "=", 1)],
+        order="is_default desc, name asc, id asc",
+    )
+
+
 def test_backlinks_view_returns_source_pages(api_factory: APIRequestFactory) -> None:
     request = api_factory.get("/api/workspace/documents/2/backlinks/")
     _attach_session(request)
@@ -247,6 +304,69 @@ def test_backlinks_view_returns_source_pages(api_factory: APIRequestFactory) -> 
 
     assert response.status_code == status.HTTP_200_OK
     assert response.data["backlinks"][0]["id"] == 1
+
+
+def test_properties_get_returns_definitions_and_values(api_factory: APIRequestFactory) -> None:
+    request = api_factory.get("/api/workspace/documents/5/properties/")
+    _attach_session(request)
+
+    document = _recordset(ids=[5])
+    document.read.return_value = [{"workspace_id": 1}]
+
+    definitions = _recordset(ids=[11, 12])
+    definitions.read.return_value = [
+        {
+            "id": 11,
+            "name": "Status",
+            "property_type": "text",
+            "options": None,
+            "sequence": 10,
+        },
+        {
+            "id": 12,
+            "name": "Done",
+            "property_type": "checkbox",
+            "options": None,
+            "sequence": 20,
+        },
+    ]
+
+    values = _recordset(ids=[99])
+    values.read.return_value = [
+        {
+            "id": 99,
+            "property_id": 11,
+            "value_text": "In progress",
+            "value_number": None,
+            "value_date": None,
+            "value_bool": None,
+            "value_user_id": None,
+        }
+    ]
+
+    PropertyDefinition = MagicMock()
+    PropertyDefinition.search.return_value = definitions
+    PropertyValue = MagicMock()
+    PropertyValue.search.return_value = values
+
+    document.exists.return_value = document
+
+    env = _env(
+        {
+            "document.document": MagicMock(browse=MagicMock(return_value=document)),
+            "workspace.property.definition": PropertyDefinition,
+            "workspace.property.value": PropertyValue,
+        }
+    )
+
+    with _patch_env(env):
+        response = WorkspacePropertiesView.as_view()(request, document_id=5)
+
+    assert response.status_code == status.HTTP_200_OK
+    assert len(response.data["properties"]) == 2
+    assert response.data["properties"][0]["definition"]["name"] == "Status"
+    assert response.data["properties"][0]["value"] == "In progress"
+    assert response.data["properties"][1]["value"] is None
 
 
 def test_properties_patch_creates_value(api_factory: APIRequestFactory) -> None:

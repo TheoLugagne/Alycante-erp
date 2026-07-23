@@ -19,6 +19,11 @@
   padding: 12px 32px;
 }
 
+.document-editor__header--actions-only {
+  justify-content: flex-end;
+  padding: 8px 20px;
+}
+
 .document-editor__meta {
   flex: 1;
   min-width: 0;

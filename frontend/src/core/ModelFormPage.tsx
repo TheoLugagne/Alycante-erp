@@ -77,8 +77,13 @@ export function useModelFormContext(): ModelFormContextValue {
   return context
 }
 
-function useModelForm(page: PageDefinition): ModelFormContextValue {
-  const { id: recordId } = useParams<{ id: string }>()
+function useModelForm(
+  page: PageDefinition,
+  recordIdOverride?: string | number,
+): ModelFormContextValue {
+  const { id: routeRecordId } = useParams<{ id: string }>()
+  const recordId =
+    recordIdOverride != null ? String(recordIdOverride) : routeRecordId
   const location = useLocation()
   const isCreate = isCreateFormPage(page.path, recordId)
   const listApiRoute = listApiRouteForPage(page.api_route, page.api_prefix)
@@ -539,6 +544,7 @@ interface ModelFormPageProps {
   page: PageDefinition
   afterSave?: (saved: ModelRecord) => void
   stayOnPage?: boolean
+  recordIdOverride?: string | number
   children?: ReactNode
 }
 
@@ -631,10 +637,11 @@ function ModelFormPageContent({
 function ModelFormShell({
   page,
   afterSave,
+  recordIdOverride,
   children,
 }: ModelFormPageProps) {
   const { t } = useTranslation()
-  const form = useModelForm(page)
+  const form = useModelForm(page, recordIdOverride)
 
   const contextValue = useMemo(
     () => ({
@@ -682,19 +689,25 @@ export function ModelFormPage({
   page,
   afterSave,
   stayOnPage,
+  recordIdOverride,
   children,
 }: ModelFormPageProps) {
   const { t } = useTranslation()
 
   if (children) {
     return (
-      <ModelFormShell page={page} afterSave={afterSave} stayOnPage={stayOnPage}>
+      <ModelFormShell
+        page={page}
+        afterSave={afterSave}
+        stayOnPage={stayOnPage}
+        recordIdOverride={recordIdOverride}
+      >
         {children}
       </ModelFormShell>
     )
   }
 
-  const form = useModelForm(page)
+  const form = useModelForm(page, recordIdOverride)
 
   const contextValue = useMemo(
     () => ({

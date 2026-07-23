@@ -1,0 +1,159 @@
+.workspace-page {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: calc(100vh - 120px);
+}
+
+.workspace-graph {
+  flex: 1;
+  min-height: 0;
+}
+
+.workspace-graph__canvas {
+  flex: 1;
+  min-height: 520px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.workspace-shell-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-color, #e5e7eb);
+  flex-shrink: 0;
+}
+
+.workspace-shell-header__intro {
+  min-width: 0;
+}
+
+.workspace-shell-header__title {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.workspace-shell-header__subtitle {
+  margin: 4px 0 0;
+  color: var(--text-muted, #6b7280);
+  font-size: 0.875rem;
+}
+
+.workspace-view-bar {
+  flex-shrink: 0;
+}
+
+.workspace-view-bar__extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.workspace-view-bar .action-bar__btn--view-mode {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.workspace-view-bar .action-bar__btn--link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.workspace-view-bar .action-bar__btn--link:hover {
+  text-decoration: none;
+}
+
+.workspace-view-bar--compact {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.workspace-view-bar--compact .action-bar__view-modes {
+  width: 100%;
+}
+
+.workspace-view-bar--compact .action-bar__btn--view-mode {
+  flex: 1;
+  justify-content: center;
+  text-align: center;
+}
+
+.workspace-view-bar--table-cell {
+  justify-content: flex-end;
+}
+
+.workspace-form-page {
+  flex: 1;
+  min-height: 0;
+}
+
+.workspace-form-page .model-page > .model-page__header {
+  display: none;
+}
+
+.workspace-list-page__table-wrap {
+  overflow-x: auto;
+}
+
+.workspace-list-page__table {
+  table-layout: auto;
+}
+
+.workspace-list-page__views-heading,
+.workspace-list-page__views-cell {
+  min-width: 16.5rem;
+  width: 16.5rem;
+}
+
+.workspace-list-page__views-cell {
+  overflow: visible;
+  vertical-align: middle;
+}
+
+.workspace-list-page .workspace-shell-header .action-bar {
+  flex-shrink: 0;
+}
+
+.workspace-list-page .action-bar__btn--link {
+  align-items: center;
+  display: inline-flex;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.workspace-list-page .action-bar__btn--primary.action-bar__btn--link {
+  color: #fff;
+}
+
+.workspace-list-page .action-bar__btn--primary.action-bar__btn--link:hover {
+  color: #fff;
+  filter: brightness(1.05);
+  text-decoration: none;
+}
+
+.wikilink-textarea {
+  position: relative;
+}
+
+.wikilink-textarea__menu {
+  position: absolute;
+  z-index: 20;
+  min-width: 220px;
+  max-width: 320px;
+}
+
+.field-html-editor .page-mention,
+.field-html-editor a[data-wikilink] {
+  color: var(--link-color, #2563eb);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

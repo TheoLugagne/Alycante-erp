@@ -4,6 +4,11 @@ from typing import Any
 
 from alycante.exceptions import ValidationError
 from alycante.orm import Model, fields
+from alycante.tools.wikilinks import sync_document_links
+
+CONTENT_FIELDS = frozenset(
+    {"content_html", "content_markdown", "content_text", "content_type"}
+)
 
 
 class DocumentWorkspaceExtension(Model):
@@ -65,19 +70,25 @@ class DocumentWorkspaceExtension(Model):
             parent_value = rows[0].get("parent_id")
             current_id = int(parent_value) if parent_value is not None else None
 
-    def create(self, vals: dict[str, Any]) -> Any:
-        return super().create(vals)
+    @classmethod
+    def _on_create(cls, recordset: Any, vals_list: list[dict[str, Any]]) -> None:
+        rows = recordset.read(["id"])
+        for row in rows:
+            sync_document_links(recordset.env, int(row["id"]))
 
     @classmethod
     def _on_write(cls, recordset: Any, vals: dict[str, Any]) -> None:
-        if "parent_id" not in vals:
-            return
+        if "parent_id" in vals:
+            parent_id = vals.get("parent_id")
+            rows = recordset.read(["id"])
+            for row in rows:
+                cls._validate_parent_cycle(
+                    recordset.env,
+                    int(row["id"]),
+                    parent_id,
+                )
 
-        parent_id = vals.get("parent_id")
-        rows = recordset.read(["id"])
-        for row in rows:
-            cls._validate_parent_cycle(
-                recordset.env,
-                int(row["id"]),
-                parent_id,
-            )
+        if CONTENT_FIELDS.intersection(vals.keys()):
+            rows = recordset.read(["id"])
+            for row in rows:
+                sync_document_links(recordset.env, int(row["id"]))

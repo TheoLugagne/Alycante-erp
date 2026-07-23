@@ -1,10 +1,10 @@
 menus:
   - id: workspace.menu
     name: Workspace
-    sequence: 10
+    sequence: 12
 
-  - id: workspace.pages
-    name: Pages
+  - id: workspace.workspaces
+    name: Workspaces
     parent_id: workspace.menu
     page: workspace.workspace.list
     sequence: 10

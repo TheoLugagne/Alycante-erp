@@ -1,5 +1,6 @@
 import type { Editor, Range } from '@tiptap/core'
 import { Extension, Mark, mergeAttributes } from '@tiptap/core'
+import { Plugin } from '@tiptap/pm/state'
 import { ReactRenderer } from '@tiptap/react'
 import Suggestion, { type SuggestionProps } from '@tiptap/suggestion'
 import {
@@ -237,9 +238,62 @@ function createWikilinkSuggestionExtension(
 export function createWikilinkExtensions(options: WikilinkExtensionOptions = {}) {
   const getPages = () => options.pages ?? []
 
+  const clickHandler = Extension.create({
+    name: 'wikilinkClickHandler',
+    addProseMirrorPlugins() {
+      return [
+        new Plugin({
+          props: {
+            handleClick: (_view, _pos, event) => {
+              const target = event.target
+              if (!(target instanceof Element)) {
+                return false
+              }
+
+              const wikilinkElement = target.closest('[data-wikilink]')
+              if (wikilinkElement) {
+                event.preventDefault()
+                const pageName = wikilinkElement.getAttribute('data-wikilink')?.trim()
+                if (!pageName) {
+                  return true
+                }
+                const page = getPages().find(
+                  (item) => item.name.trim().toLowerCase() === pageName.toLowerCase(),
+                )
+                if (page) {
+                  options.onPageSelect?.(page)
+                }
+                return true
+              }
+
+              const mentionElement = target.closest('[data-page-mention]')
+              if (mentionElement) {
+                event.preventDefault()
+                const pageName = mentionElement.getAttribute('data-page-mention')?.trim()
+                if (!pageName) {
+                  return true
+                }
+                const page = getPages().find(
+                  (item) => item.name.trim().toLowerCase() === pageName.toLowerCase(),
+                )
+                if (page) {
+                  options.onPageSelect?.(page)
+                }
+                return true
+              }
+
+              return false
+            },
+          },
+        }),
+      ]
+    },
+  })
+
   return [
     WikilinkMark,
     PageMentionMark,
+    clickHandler,
     createWikilinkSuggestionExtension(
       'wikilinkSuggestions',
       '[[',

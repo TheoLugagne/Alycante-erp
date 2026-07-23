@@ -9,6 +9,7 @@ import type { FieldMeta } from '../../fields/types'
 import { listPathForFormPage, validateFormRecord } from '../../formValues'
 import { ModelFormSaveButton, useModelFormContext } from '../../ModelFormPage'
 import type { PageDefinition } from '../../types'
+import type { WikilinkPageOption } from '../../fields/richText/WikilinkExtension'
 import { DocumentContentEditor } from './DocumentContentEditor'
 import { contentFieldForType } from './documentEditorShared'
 
@@ -162,7 +163,11 @@ export interface DocumentEditorBodyProps {
   requireSettingsFirst?: boolean
   htmlEditorExtensions?: Extensions
   htmlEditorPlaceholder?: string
+  wikiPageOptions?: WikilinkPageOption[]
   headerExtra?: ReactNode
+  showCancel?: boolean
+  showSettings?: boolean
+  showTitle?: boolean
 }
 
 export function DocumentEditorBody({
@@ -171,7 +176,11 @@ export function DocumentEditorBody({
   requireSettingsFirst = false,
   htmlEditorExtensions,
   htmlEditorPlaceholder,
+  wikiPageOptions,
   headerExtra,
+  showCancel = true,
+  showSettings = true,
+  showTitle = true,
 }: DocumentEditorBodyProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -232,28 +241,36 @@ export function DocumentEditorBody({
 
       {showEditor ? (
         <div className="document-editor">
-          <header className="document-editor__header">
-            <div className="document-editor__meta">
-              <input
-                type="text"
-                className="document-editor__title-input"
-                value={values.name == null ? '' : String(values.name)}
-                placeholder="Untitled document"
-                aria-label={fieldLabel('name', fieldsByName)}
-                onChange={(event) => setFieldValue('name', event.target.value)}
-              />
-              {fieldErrors.name ? (
-                <p className="model-form__error" role="alert">
-                  {fieldErrors.name}
-                </p>
-              ) : null}
-              {contentType ? (
-                <span className="document-editor__type">
-                  {selectionLabel(fieldsByName, 'content_type', contentType)}
-                </span>
-              ) : null}
-              {headerExtra}
-            </div>
+          <header
+            className={
+              showTitle
+                ? 'document-editor__header'
+                : 'document-editor__header document-editor__header--actions-only'
+            }
+          >
+            {showTitle ? (
+              <div className="document-editor__meta">
+                <input
+                  type="text"
+                  className="document-editor__title-input"
+                  value={values.name == null ? '' : String(values.name)}
+                  placeholder="Untitled document"
+                  aria-label={fieldLabel('name', fieldsByName)}
+                  onChange={(event) => setFieldValue('name', event.target.value)}
+                />
+                {fieldErrors.name ? (
+                  <p className="model-form__error" role="alert">
+                    {fieldErrors.name}
+                  </p>
+                ) : null}
+                {contentType ? (
+                  <span className="document-editor__type">
+                    {selectionLabel(fieldsByName, 'content_type', contentType)}
+                  </span>
+                ) : null}
+                {headerExtra}
+              </div>
+            ) : null}
             <div className="document-editor__actions" role="toolbar" aria-label={t('actions.formActions')}>
               {contentType === 'markdown' ? (
                 <button
@@ -265,6 +282,7 @@ export function DocumentEditorBody({
                   {markdownPreviewOpen ? 'Hide preview' : 'Preview'}
                 </button>
               ) : null}
+              {showSettings ? (
               <button
                 type="button"
                 className="form-actions__btn form-actions__btn--secondary"
@@ -272,6 +290,8 @@ export function DocumentEditorBody({
               >
                 Document settings
               </button>
+              ) : null}
+              {showCancel ? (
               <button
                 type="button"
                 className="form-actions__btn form-actions__btn--secondary"
@@ -279,6 +299,7 @@ export function DocumentEditorBody({
               >
                 {t('actions.cancel')}
               </button>
+              ) : null}
               <ModelFormSaveButton />
             </div>
           </header>
@@ -303,6 +324,7 @@ export function DocumentEditorBody({
               showMarkdownPreview={markdownPreviewOpen}
               htmlEditorExtensions={htmlEditorExtensions}
               htmlEditorPlaceholder={htmlEditorPlaceholder}
+              wikiPageOptions={wikiPageOptions}
             />
           </div>
         </div>
