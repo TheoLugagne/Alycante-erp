@@ -158,6 +158,68 @@ def test_write_one2many_command_link_and_unlink() -> None:
     assert update_queries == [[1, 101], [1, 103]]
 
 
+def test_write_one2many_unlink_deletes_children_when_inverse_required() -> None:
+    reg = ModelRegistry()
+
+    class Project(Model):
+        _name = "test.project"
+        _registry = reg
+
+        milestone_ids = fields.One2Many("test.milestone", inverse="project_id")
+
+    class Milestone(Model):
+        _name = "test.milestone"
+        _registry = reg
+
+        project_id = fields.Many2One("test.project", required=True)
+
+    reg.resolve_inheritance()
+    executed: list[tuple[str, Any]] = []
+
+    class MockCursor:
+        def execute(self, query: str, params: Any = None) -> None:
+            executed.append((query, params))
+
+        def fetchone(self) -> dict[str, int]:
+            return {"id": 1}
+
+        def fetchall(self) -> list[dict[str, Any]]:
+            query, params = executed[-1]
+            if "SELECT id FROM" in query and '"test_milestone"' in query:
+                parent_id = params[0] if params else None
+                rows = [
+                    {"id": 2, "project_id": 4},
+                    {"id": 5, "project_id": 4},
+                ]
+                return [row for row in rows if row["project_id"] == parent_id]
+            return []
+
+    mock_cr = MagicMock()
+    mock_cr.cursor.return_value.__enter__.return_value = MockCursor()
+    env = MagicMock()
+    env.cr = mock_cr
+    env.uid = 1
+    env.registry = reg
+
+    recordset = Recordset(env, Project, (4,))
+    recordset.write({"milestone_ids": [5]})
+
+    delete_queries = [
+        (query, params)
+        for query, params in executed
+        if "DELETE FROM" in query and '"test_milestone"' in query
+    ]
+    null_updates = [
+        (query, params)
+        for query, params in executed
+        if "UPDATE" in query and '"test_milestone"' in query and "NULL" in query
+    ]
+
+    assert len(delete_queries) == 1
+    assert delete_queries[0][1] == [4, 2]
+    assert null_updates == []
+
+
 def test_create_many2many_inserts_junction_rows() -> None:
     reg = ModelRegistry()
 

@@ -318,6 +318,15 @@ def _resolve_x2many_target_ids(
     return linked
 
 
+def _inverse_unlink_deletes_comodel(comodel: type[Model], inverse: str) -> bool:
+    inverse_field = comodel._fields.get(inverse)
+    return (
+        inverse_field is not None
+        and inverse_field._type == "many2one"
+        and getattr(inverse_field, "required", False)
+    )
+
+
 def _write_one2many_links(
     cursor: Any,
     env: Any,
@@ -347,11 +356,18 @@ def _write_one2many_links(
 
     if to_unlink:
         placeholders = ", ".join("%s" for _ in to_unlink)
-        cursor.execute(
-            f'UPDATE "{comodel_table}" SET "{inverse}" = NULL '
-            f'WHERE "{inverse}" = %s AND id IN ({placeholders})',
-            [parent_id, *to_unlink],
-        )
+        if _inverse_unlink_deletes_comodel(comodel, inverse):
+            cursor.execute(
+                f'DELETE FROM "{comodel_table}" '
+                f'WHERE "{inverse}" = %s AND id IN ({placeholders})',
+                [parent_id, *to_unlink],
+            )
+        else:
+            cursor.execute(
+                f'UPDATE "{comodel_table}" SET "{inverse}" = NULL '
+                f'WHERE "{inverse}" = %s AND id IN ({placeholders})',
+                [parent_id, *to_unlink],
+            )
     if to_link:
         placeholders = ", ".join("%s" for _ in to_link)
         cursor.execute(
