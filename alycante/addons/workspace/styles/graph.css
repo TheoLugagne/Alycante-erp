@@ -67,6 +67,12 @@
   text-decoration: none;
 }
 
+.workspace-view-bar .action-bar__btn--view-mode-active,
+.workspace-view-bar .action-bar__btn--view-mode-active.action-bar__btn--link,
+.workspace-view-bar .action-bar__btn--view-mode-active.action-bar__btn--link:hover {
+  color: #fff;
+}
+
 .workspace-view-bar .action-bar__btn--link:hover {
   text-decoration: none;
 }

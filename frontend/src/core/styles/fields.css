@@ -251,6 +251,12 @@
   width: 100%;
 }
 
+.modal__backdrop:hover,
+.modal__backdrop:focus,
+.modal__backdrop:focus-visible {
+  background: rgba(15, 23, 42, 0.45);
+}
+
 .modal__panel {
   background: var(--color-surface);
   border-radius: var(--radius-md);
