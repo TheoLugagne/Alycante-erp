@@ -25,7 +25,7 @@ export const pageDefinition = {
   },
   kanban: {
     groupBy: 'status_id',
-    groupByDomain: [['target', '=', 'task']],
+    groupByDomain: [['target_slug', '=', 'project.task']],
     titleField: 'name',
     cardFields: ['priority', 'due_date', 'assignee_id', 'project_id'],
   },

@@ -2,48 +2,48 @@
   noupdate: true
   records:
     - name: Draft
-      target: project
+      target_model: project.project
       sequence: 10
       color: "#94a3b8"
     - name: Active
-      target: project
+      target_model: project.project
       sequence: 20
       color: "#3b82f6"
     - name: On Hold
-      target: project
+      target_model: project.project
       sequence: 30
       color: "#f59e0b"
     - name: Done
-      target: project
+      target_model: project.project
       sequence: 40
       color: "#22c55e"
     - name: Cancelled
-      target: project
+      target_model: project.project
       sequence: 50
       color: "#ef4444"
 
     - name: To Do
-      target: task
+      target_model: project.task
       sequence: 10
       color: "#94a3b8"
     - name: In Progress
-      target: task
+      target_model: project.task
       sequence: 20
       color: "#3b82f6"
     - name: Done
-      target: task
+      target_model: project.task
       sequence: 30
       color: "#22c55e"
     - name: Cancelled
-      target: task
+      target_model: project.task
       sequence: 40
       color: "#ef4444"
 
     - name: Pending
-      target: milestone
+      target_model: project.milestone
       sequence: 10
       color: "#94a3b8"
     - name: Done
-      target: milestone
+      target_model: project.milestone
       sequence: 20
       color: "#22c55e"

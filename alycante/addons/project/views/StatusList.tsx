@@ -8,7 +8,7 @@ export const pageDefinition = {
   model: 'project.status',
   path: '/project/status',
   fields: ['name', 'target', 'sequence', 'color'],
-  search: { name: 'ilike', target: '=' },
+  search: { name: 'ilike', target: 'ilike' },
 } as const
 
 export default function StatusList({ page }: AddonPageProps) {
