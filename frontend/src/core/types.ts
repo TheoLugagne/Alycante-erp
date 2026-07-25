@@ -24,7 +24,7 @@ export interface ActionDefinition {
 export interface FieldSpec {
   name: string
   widget?: string
-  options?: { edit?: 'full' | 'link' | 'readonly' }
+  options?: { edit?: 'full' | 'link' | 'readonly'; no_create?: boolean }
   domain?: unknown[]
 }
 

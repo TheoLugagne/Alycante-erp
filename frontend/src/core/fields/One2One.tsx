@@ -4,7 +4,7 @@ import { parseRelationalRef } from './parseValues'
 import { RelationalPicker } from './relational/RelationalPicker'
 import type { FieldSnippetProps } from './types'
 
-export function One2OneField({ field, value, mode, domain, onChange }: FieldSnippetProps) {
+export function One2OneField({ field, value, mode, options, domain, onChange }: FieldSnippetProps) {
   const detailPath = useDetailPathForModel(field.related_model)
   const ref = parseRelationalRef(value)
 
@@ -20,6 +20,7 @@ export function One2OneField({ field, value, mode, domain, onChange }: FieldSnip
         onChange={onChange}
         domain={domain}
         required={field.required}
+        noCreate={options?.no_create === true}
         inputClassName="field-input field-input--one2one"
       />
     )

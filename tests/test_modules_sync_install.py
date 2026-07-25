@@ -117,6 +117,22 @@ def test_sync_available_modules_upserts_writing_modules() -> None:
         assert stored[slug]["version"] == manifest["version"]
 
 
+def test_load_manifest_data_syncs_models_before_seed_files() -> None:
+    from alycante.modules.installation import _load_manifest_data
+
+    env = MagicMock()
+    manifest = {"data": ["data/status.yaml"]}
+
+    with (
+        patch("alycante.modules.metadata_sync.sync_models_and_fields") as sync_models,
+        patch("alycante.modules.data_loader.load_manifest_data_file") as load_data,
+    ):
+        _load_manifest_data(env, "project", manifest)
+
+    sync_models.assert_called_once_with(env, ["project"])
+    load_data.assert_called_once_with(env, "project", "data/status.yaml", upgrade=False)
+
+
 def test_install_project_workspace_requires_project_dependency() -> None:
     env = MagicMock()
     installed = ["core", "document", "workspace"]

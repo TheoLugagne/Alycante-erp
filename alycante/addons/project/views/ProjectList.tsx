@@ -11,7 +11,7 @@ export const pageDefinition = {
   search: { name: 'ilike', status_id: '=', priority: '=' },
   kanban: {
     groupBy: 'status_id',
-    groupByDomain: [['target_slug', '=', 'project']],
+    groupByDomain: [['target_slug', '=', 'project.project']],
     titleField: 'name',
     cardFields: ['priority', 'start_date', 'end_date', 'responsible_id'],
   },

@@ -149,10 +149,9 @@ def _load_manifest_data(
     if not isinstance(data_files, list):
         raise AlycanteError(f"Addon {slug!r} manifest 'data' must be a list.")
 
-    if slug == CORE_SLUG:
-        from alycante.modules.metadata_sync import sync_models_and_fields
+    from alycante.modules.metadata_sync import sync_models_and_fields
 
-        sync_models_and_fields(env, [CORE_SLUG])
+    sync_models_and_fields(env, [slug])
 
     try:
         from alycante.modules.data_loader import load_manifest_data_file

@@ -12,7 +12,7 @@ export const pageDefinition = {
     'description',
     'project_id',
     'milestone_id',
-    'status_id',
+    { name: 'status_id', domain: [['target_slug', '=', 'project.task']] },
     'priority',
     'due_date',
     'assignee_id',

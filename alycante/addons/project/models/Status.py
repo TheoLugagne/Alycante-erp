@@ -25,31 +25,12 @@ class Status(Model):
     color = fields.Char(string="Color")
 
     @classmethod
-    def _resolve_target_model_id(cls, env: Any, model_name: str) -> int:
-        existing = env["core.model"].search([("name", "=", model_name)], limit=1)
-        if existing:
-            return int(existing.id)
-
-        model_cls = env.registry.get(model_name)
-        if model_cls is None:
-            raise ValidationError(f"Unknown target model {model_name!r}.")
-
-        created = env["core.model"].create(
-            {
-                "name": model_name,
-                "table": model_cls._table,
-                "description": getattr(model_cls, "_description", None),
-            }
-        )
-        return int(created.id)
-
-    @classmethod
     def apply_default(cls, env: Any, model_name: str, vals: dict[str, Any]) -> None:
         if vals.get("status_id"):
             return
 
         default = env[cls._name].search(
-            [("target_slug", "=", model_name.rsplit(".", 1)[-1])],
+            [("target_slug", "=", model_name)],
             order="sequence asc",
             limit=1,
         )
@@ -72,8 +53,7 @@ class Status(Model):
 
         rows = status.read(["target_slug", "target"])
         row = rows[0]
-        expected_slug = model_name.rsplit(".", 1)[-1]
-        if row.get("target_slug") != expected_slug:
+        if row.get("target_slug") != model_name:
             raise ValidationError(
                 f"The status must apply to {model_name!r} records, not {row.get('target')!r}."
             )
@@ -86,10 +66,13 @@ class Status(Model):
         if not vals.get("target_model_id"):
             raw_target = vals.pop("target_model", None)
             if raw_target is not None:
-                vals["target_model_id"] = self._resolve_target_model_id(
-                    self.env,
-                    str(raw_target),
+                existing = self.env["core.model"].search(
+                    [("name", "=", str(raw_target))],
+                    limit=1,
                 )
+                if not existing:
+                    raise ValidationError(f"Unknown target model {str(raw_target)!r}.")
+                vals["target_model_id"] = int(existing.id)
 
         if not vals.get("target_model_id"):
             raise ValidationError("Status requires target_model_id or target_model.")
@@ -108,4 +91,4 @@ class Status(Model):
             row = rows[0] if rows else {}
             model_name = row.get("name")
             status.target = row.get("description") or model_name
-            status.target_slug = model_name.rsplit(".", 1)[-1] if model_name else None
+            status.target_slug = model_name

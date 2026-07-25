@@ -4,7 +4,7 @@ import { parseRelationalRef } from './parseValues'
 import { RelationalPicker } from './relational/RelationalPicker'
 import type { FieldSnippetProps } from './types'
 
-export function Many2OneField({ field, value, mode, widget, domain, onChange }: FieldSnippetProps) {
+export function Many2OneField({ field, value, mode, widget, options, domain, onChange }: FieldSnippetProps) {
   const detailPath = useDetailPathForModel(field.related_model)
   const ref = parseRelationalRef(value)
   const useBadge = widget === 'many2one_badge'
@@ -21,6 +21,7 @@ export function Many2OneField({ field, value, mode, widget, domain, onChange }: 
         onChange={onChange}
         domain={domain}
         required={field.required}
+        noCreate={options?.no_create === true}
       />
     )
   }

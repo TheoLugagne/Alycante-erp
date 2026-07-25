@@ -10,7 +10,7 @@ export const pageDefinition = {
   fields: [
     'name',
     'description',
-    'status_id',
+    { name: 'status_id', domain: [['target_slug', '=', 'project.project']] },
     'priority',
     'start_date',
     'end_date',

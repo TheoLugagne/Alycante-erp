@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router-dom'
 import { useOptionalModelFormContext } from '../../ModelFormPage'
+import { useCreatePathForModel } from '../../PagePathsContext'
 import { Search } from '../../search/Search'
 import { parseRelationalRef } from '../parseValues'
 import type { RelationalRef } from '../types'
@@ -11,6 +13,7 @@ export interface RelationalPickerProps {
   onChange?: (value: RelationalRef | null) => void
   domain?: unknown[]
   required?: boolean
+  noCreate?: boolean
   inputClassName?: string
 }
 
@@ -20,13 +23,17 @@ export function RelationalPicker({
   onChange,
   domain,
   required = false,
+  noCreate = false,
   inputClassName = 'field-input field-input--many2one',
 }: RelationalPickerProps) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const formContext = useOptionalModelFormContext()
+  const createPath = useCreatePathForModel(relatedModel)
   const [searchOpen, setSearchOpen] = useState(false)
   const ref = parseRelationalRef(value)
   const canClear = Boolean(ref && onChange && !required)
+  const canCreate = !noCreate && createPath != null
 
   return (
     <div className="field-relational-picker">
@@ -61,6 +68,14 @@ export function RelationalPicker({
             setSearchOpen(false)
           }}
           onClose={() => setSearchOpen(false)}
+          onCreateNew={
+            canCreate
+              ? () => {
+                  setSearchOpen(false)
+                  navigate(createPath)
+                }
+              : undefined
+          }
         />
       ) : null}
     </div>

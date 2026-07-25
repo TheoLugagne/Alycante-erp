@@ -23,11 +23,10 @@ def test_validate_for_model_rejects_wrong_target() -> None:
     reg.resolve_inheritance()
 
     env = MagicMock()
-    env.registry = reg
 
     status_rs = MagicMock()
     status_rs.exists.return_value = status_rs
-    status_rs.read.return_value = [{"target_slug": "task", "target": "Task"}]
+    status_rs.read.return_value = [{"target_slug": "project.task", "target": "Task"}]
 
     env.__getitem__.return_value.browse.return_value = status_rs
 
