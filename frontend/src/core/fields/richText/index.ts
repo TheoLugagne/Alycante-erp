@@ -28,6 +28,27 @@ export {
 } from './htmlSlashCommands'
 export type { SlashCommandItem, SlashCommandListRef } from './htmlSlashCommands'
 export {
+  buildHtmlSlashCommandItems,
+  buildTextAreaSlashCommandItems,
+  filterSlashCommandMenuItems,
+  getSlashCommandExecutor,
+  parseSlashCommandKeywords,
+  slashCommandExecutors,
+} from './slashCommandExecutors'
+export { clearSlashCommandsCache, useSlashCommands } from './useSlashCommands'
+export type {
+  ContentType,
+  HtmlSlashCommandContext,
+  HtmlSlashCommandItem,
+  SlashCommandConfig,
+  SlashCommandExecutor,
+  SlashCommandMenuItem,
+  TargetContentType,
+  TextAreaSlashCommandContext,
+  TextAreaSlashCommandItem,
+  UseSlashCommandsResult,
+} from './slashCommandTypes'
+export {
   createWikilinkExtensions,
   PageMentionMark,
   WikilinkMark,
