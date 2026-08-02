@@ -40,7 +40,7 @@ async function renderList(items: HtmlSlashCommandItem[]) {
 }
 
 describe('SlashCommandList', () => {
-  it('scrolls the active item into view when selectedIndex changes', async () => {
+  it('scrolls the active item into view when selectedIndex changes via ArrowDown', async () => {
     const scrollIntoView = vi.fn()
     HTMLElement.prototype.scrollIntoView = scrollIntoView
 
@@ -58,5 +58,42 @@ describe('SlashCommandList', () => {
 
     expect(scrollIntoView).toHaveBeenCalledTimes(1)
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
+  })
+
+  it('scrolls the active item into view when selectedIndex changes via ArrowUp', async () => {
+    const scrollIntoView = vi.fn()
+    HTMLElement.prototype.scrollIntoView = scrollIntoView
+
+    const { listRef } = await renderList(makeItems(5))
+    scrollIntoView.mockClear()
+
+    await act(async () => {
+      listRef.current?.onKeyDown(
+        new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }),
+      )
+    })
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
+  })
+
+  it('runs the selected command on Enter', async () => {
+    const items = makeItems(3)
+    const { listRef, command } = await renderList(items)
+
+    await act(async () => {
+      listRef.current?.onKeyDown(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+      )
+    })
+
+    await act(async () => {
+      listRef.current?.onKeyDown(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+      )
+    })
+
+    expect(command).toHaveBeenCalledTimes(1)
+    expect(command).toHaveBeenCalledWith(items[1])
   })
 })

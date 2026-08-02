@@ -91,6 +91,21 @@ describe('slash command registry', () => {
     expect(filterSlashCommandMenuItems(items, 'missing')).toHaveLength(0)
   })
 
+  it('returns all items when the filter query is empty or whitespace', () => {
+    const items = buildHtmlSlashCommandItems(CORE_CONFIGS)
+    expect(filterSlashCommandMenuItems(items, '')).toEqual(items)
+    expect(filterSlashCommandMenuItems(items, '   ')).toEqual(items)
+  })
+
+  it('preserves API config order when building menu items', () => {
+    const items = buildHtmlSlashCommandItems(CORE_CONFIGS)
+    expect(items.map((item) => item.actionKey)).toEqual([
+      'heading_1',
+      'workspace_toggle',
+      'wikilink',
+    ])
+  })
+
   it('inserts markdown snippets via textarea executors', () => {
     const taskList = buildTextAreaSlashCommandItems(
       [
@@ -121,5 +136,69 @@ describe('slash command registry', () => {
     inserted = ''
     callout?.command({ insertText: (text) => { inserted = text } })
     expect(inserted).toBe('> [!info] Callout text\n')
+  })
+
+  it('inserts text snippets with plain formatting distinct from markdown', () => {
+    const callout = buildTextAreaSlashCommandItems(
+      [
+        {
+          title: 'Callout',
+          description: 'Highlighted info block',
+          action_key: 'workspace_callout',
+        },
+      ],
+      'text',
+    )[0]
+
+    let inserted = ''
+    callout?.command({ insertText: (text) => { inserted = text } })
+    expect(inserted).toBe('[info] Callout text\n')
+
+    const heading = buildTextAreaSlashCommandItems(
+      [
+        {
+          title: 'Heading 2',
+          description: 'Medium section heading',
+          action_key: 'heading_2',
+        },
+      ],
+      'text',
+    )[0]
+
+    inserted = ''
+    heading?.command({ insertText: (text) => { inserted = text } })
+    expect(inserted).toBe('## ')
+  })
+
+  it('inserts wikilink snippets for markdown and text editors', () => {
+    const wikilink = buildTextAreaSlashCommandItems(
+      [
+        {
+          title: 'Page link',
+          description: 'Insert a wikilink to another page',
+          action_key: 'wikilink',
+        },
+      ],
+      'markdown',
+    )[0]
+
+    let inserted = ''
+    wikilink?.command({ insertText: (text) => { inserted = text } })
+    expect(inserted).toBe('[[Page name]]')
+
+    const textWikilink = buildTextAreaSlashCommandItems(
+      [
+        {
+          title: 'Page link',
+          description: 'Insert a wikilink to another page',
+          action_key: 'wikilink',
+        },
+      ],
+      'text',
+    )[0]
+
+    inserted = ''
+    textWikilink?.command({ insertText: (text) => { inserted = text } })
+    expect(inserted).toBe('[[Page name]]')
   })
 })

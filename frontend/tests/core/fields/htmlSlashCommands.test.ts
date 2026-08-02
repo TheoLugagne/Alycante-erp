@@ -38,4 +38,20 @@ describe('html slash commands extension', () => {
     expect(filtered[0]?.actionKey).toBe('workspace_callout')
     expect(filtered.some((item) => item.actionKey === 'heading_1')).toBe(false)
   })
+
+  it('returns all config-driven commands when the query is empty', () => {
+    const commands = buildHtmlSlashCommandItems(SAMPLE_CONFIGS)
+    const filtered = filterSlashCommandMenuItems(commands, '')
+
+    expect(filtered).toHaveLength(2)
+    expect(filtered.map((item) => item.actionKey)).toEqual(['heading_1', 'workspace_callout'])
+  })
+
+  it('matches commands by keyword metadata from the API config', () => {
+    const commands = buildHtmlSlashCommandItems(SAMPLE_CONFIGS)
+    const filtered = filterSlashCommandMenuItems(commands, 'h1')
+
+    expect(filtered).toHaveLength(1)
+    expect(filtered[0]?.actionKey).toBe('heading_1')
+  })
 })
