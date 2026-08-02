@@ -3,6 +3,7 @@ import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import type { Extensions } from '@tiptap/core'
 import { useEffect, useMemo } from 'react'
+import { replacePlainWikilinksInHtml } from '../../utils/wikilinks'
 import { HtmlEditorBubbleMenu } from './HtmlEditorBubbleMenu'
 import { createHtmlSlashCommandsExtension } from './htmlSlashCommands'
 
@@ -49,9 +50,9 @@ export function HtmlEditor({
   const editor = useEditor({
     immediatelyRender: true,
     extensions,
-    content: value,
+    content: replacePlainWikilinksInHtml(value),
     onUpdate: ({ editor: currentEditor }) => {
-      onChange(currentEditor.getHTML())
+      onChange(replacePlainWikilinksInHtml(currentEditor.getHTML()))
     },
   })
 
@@ -60,9 +61,10 @@ export function HtmlEditor({
       return
     }
 
+    const normalized = replacePlainWikilinksInHtml(value)
     const current = editor.getHTML()
-    if (value !== current) {
-      editor.commands.setContent(value, { emitUpdate: false })
+    if (normalized !== current) {
+      editor.commands.setContent(normalized, { emitUpdate: false })
     }
   }, [editor, value])
 

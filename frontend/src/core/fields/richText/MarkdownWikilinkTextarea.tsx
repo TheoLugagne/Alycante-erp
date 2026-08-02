@@ -7,7 +7,10 @@ import {
   type KeyboardEvent,
 } from 'react'
 import {
+  findPageMentionAtCursor,
+  findWikilinkAtCursor,
   pageMentionMarkdown,
+  resolvePageNameToId,
   wikilinkMarkdown,
 } from '../../utils/wikilinks'
 import type { WikilinkPageOption } from './WikilinkExtension'
@@ -23,6 +26,7 @@ interface MarkdownWikilinkTextareaProps {
   value: string
   onChange: (value: string) => void
   pages?: WikilinkPageOption[]
+  onPageSelect?: (pageId: number) => void
   className?: string
   placeholder?: string
   minHeight?: number
@@ -122,6 +126,7 @@ export function MarkdownWikilinkTextarea({
   value,
   onChange,
   pages = [],
+  onPageSelect,
   className,
   placeholder,
   minHeight = 480,
@@ -209,37 +214,64 @@ export function MarkdownWikilinkTextarea({
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLTextAreaElement>) => {
-      if (!activeSuggestion || suggestions.length === 0) {
-        return
-      }
-
-      if (event.key === 'ArrowDown') {
-        event.preventDefault()
-        setSelectedIndex((current) => (current + 1) % suggestions.length)
-        return
-      }
-
-      if (event.key === 'ArrowUp') {
-        event.preventDefault()
-        setSelectedIndex((current) => (current + suggestions.length - 1) % suggestions.length)
-        return
-      }
-
-      if (event.key === 'Enter' || event.key === 'Tab') {
-        event.preventDefault()
-        const page = suggestions[selectedIndex]
-        if (page) {
-          applySuggestion(page)
+      if (activeSuggestion && suggestions.length > 0) {
+        if (event.key === 'ArrowDown') {
+          event.preventDefault()
+          setSelectedIndex((current) => (current + 1) % suggestions.length)
+          return
         }
-        return
-      }
 
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        setMenuPosition(null)
+        if (event.key === 'ArrowUp') {
+          event.preventDefault()
+          setSelectedIndex((current) => (current + suggestions.length - 1) % suggestions.length)
+          return
+        }
+
+        if (event.key === 'Enter' || event.key === 'Tab') {
+          event.preventDefault()
+          const page = suggestions[selectedIndex]
+          if (page) {
+            applySuggestion(page)
+          }
+          return
+        }
+
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          setMenuPosition(null)
+          return
+        }
       }
     },
     [activeSuggestion, applySuggestion, selectedIndex, suggestions],
+  )
+
+  const handleClick = useCallback(
+    (event: React.MouseEvent<HTMLTextAreaElement>) => {
+      const cursor = event.currentTarget.selectionStart ?? 0
+      setCursor(cursor)
+
+      if (!onPageSelect || pages.length === 0) {
+        return
+      }
+      if (!event.metaKey && !event.ctrlKey) {
+        return
+      }
+
+      const wikilink = findWikilinkAtCursor(value, cursor)
+      const mention = wikilink ? null : findPageMentionAtCursor(value, cursor)
+      const pageName = wikilink?.pageName ?? mention?.pageName
+      if (!pageName) {
+        return
+      }
+
+      event.preventDefault()
+      const pageId = resolvePageNameToId(pageName, pages)
+      if (pageId != null) {
+        onPageSelect(Number(pageId))
+      }
+    },
+    [onPageSelect, pages, value],
   )
 
   const showMenu = Boolean(activeSuggestion && suggestions.length > 0 && menuPosition)
@@ -252,7 +284,7 @@ export function MarkdownWikilinkTextarea({
         value={value}
         placeholder={placeholder}
         rows={1}
-        onClick={(event) => setCursor(event.currentTarget.selectionStart ?? 0)}
+        onClick={handleClick}
         onKeyUp={(event) => setCursor(event.currentTarget.selectionStart ?? 0)}
         onSelect={(event) => setCursor(event.currentTarget.selectionStart ?? 0)}
         onKeyDown={handleKeyDown}

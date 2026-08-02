@@ -195,7 +195,86 @@ export function wikilinkHtml(pageName: string, label?: string | null): string {
     return ''
   }
   const text = label?.trim() || trimmed
-  return `<a href="#" data-wikilink="${trimmed}">${text}</a>`
+  const escapedPageName = trimmed
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+  const escapedText = text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+  return `<a href="#" data-wikilink="${escapedPageName}">${escapedText}</a>`
+}
+
+export function findWikilinkAtCursor(content: string, cursor: number): WikilinkMatch | null {
+  for (const link of extractWikilinksFromMarkdown(content)) {
+    if (cursor >= link.start && cursor <= link.end) {
+      return link
+    }
+  }
+  return null
+}
+
+export function findPageMentionAtCursor(content: string, cursor: number): PageMentionMatch | null {
+  for (const mention of extractPageMentionsFromMarkdown(content)) {
+    if (cursor >= mention.start && cursor <= mention.end) {
+      return mention
+    }
+  }
+  return null
+}
+
+/** Convert plain `[[Page]]` / `@Page` syntax embedded in HTML to marked-up links. */
+export function replacePlainWikilinksInHtml(html: string): string {
+  if (!html || (!html.includes('[[') && !html.includes('@'))) {
+    return html
+  }
+
+  return html.replace(/>([^<]*)</g, (segment, text: string) => {
+    if (!text.includes('[[') && !/@\w/.test(text)) {
+      return segment
+    }
+
+    let next = text.replace(WIKILINK_PATTERN, (_match, pageName: string, alias?: string) => {
+      const trimmed = pageName.trim()
+      if (!trimmed) {
+        return _match
+      }
+      return wikilinkHtml(trimmed, alias?.trim() ?? null)
+    })
+
+    next = next.replace(PAGE_MENTION_PATTERN, (match, pageName: string) => {
+      const trimmed = pageName.trim()
+      if (!trimmed) {
+        return match
+      }
+      return pageMentionHtml(trimmed)
+    })
+
+    return `>${next}<`
+  })
+}
+
+export function preprocessMarkdownWikilinks(markdown: string): string {
+  let next = markdown.replace(WIKILINK_PATTERN, (match, pageName: string, alias?: string) => {
+    const trimmed = pageName.trim()
+    if (!trimmed) {
+      return match
+    }
+    const label = alias?.trim() || trimmed
+    const encoded = encodeURIComponent(trimmed)
+    return `[${label}](wikilink:${encoded})`
+  })
+
+  next = next.replace(PAGE_MENTION_PATTERN, (match, pageName: string) => {
+    const trimmed = pageName.trim()
+    if (!trimmed) {
+      return match
+    }
+    const encoded = encodeURIComponent(trimmed)
+    return `[@${trimmed}](page-mention:${encoded})`
+  })
+
+  return next
 }
 
 export function pageMentionHtml(pageName: string): string {

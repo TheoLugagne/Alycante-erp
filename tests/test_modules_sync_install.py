@@ -37,6 +37,12 @@ def test_writing_modules_manifest_dependencies() -> None:
     assert bridge["depends"] == ["project", "workspace"]
 
 
+def test_workspace_manifest_declares_blank_template_seed() -> None:
+    workspace = _read_manifest("workspace")
+
+    assert workspace["data"] == ["data/templates.yaml"]
+
+
 def test_discover_addons_resolves_writing_module_order() -> None:
     ordered = discover_addons(list(WRITING_MODULES))
 
@@ -156,11 +162,11 @@ def test_load_view_registries_registers_writing_module_pages() -> None:
 
     workspace_browser = page_registry.get("workspace.browser")
     assert workspace_browser is not None
-    assert workspace_browser.path == "/workspace/:id/browse"
+    assert workspace_browser.path == "/workspace/workspaces/:id/browse"
 
     workspace_graph = page_registry.get("workspace.graph")
     assert workspace_graph is not None
-    assert workspace_graph.path == "/workspace/:id/graph"
+    assert workspace_graph.path == "/workspace/workspaces/:id/graph"
 
     template_list = page_registry.get("workspace.template.list")
     assert template_list is not None

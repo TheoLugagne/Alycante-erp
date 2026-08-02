@@ -4,6 +4,7 @@ import {
   extractEmbeddedDatabaseIds,
   findTreeNode,
   flattenTree,
+  insertTreeNode,
 } from '@addons/workspace/workspaceApi'
 import type { TreeNode } from '@/core/components/TreeSidebar'
 
@@ -48,6 +49,16 @@ describe('workspaceApi tree helpers', () => {
       'Child',
       'Grandchild',
     ])
+  })
+
+  it('inserts a root node sorted by sequence', () => {
+    const next = insertTreeNode(tree, {
+      id: 4,
+      name: 'Another root',
+      parent_id: null,
+      sequence: 5,
+    })
+    expect(next.map((node) => node.id)).toEqual([4, 1])
   })
 })
 

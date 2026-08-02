@@ -76,6 +76,7 @@ export interface DocumentContentEditorProps {
   htmlEditorExtensions?: Extensions
   htmlEditorPlaceholder?: string
   wikiPageOptions?: WikilinkPageOption[]
+  onPageSelect?: (pageId: number) => void
 }
 
 export function DocumentContentEditor({
@@ -86,6 +87,7 @@ export function DocumentContentEditor({
   htmlEditorExtensions,
   htmlEditorPlaceholder,
   wikiPageOptions,
+  onPageSelect,
 }: DocumentContentEditorProps) {
   const stringValue = value == null ? '' : String(value)
   const minHeight = useViewportEditorMinHeight()
@@ -110,7 +112,8 @@ export function DocumentContentEditor({
           value={stringValue}
           onChange={onChange}
           pages={wikiPageOptions}
-          placeholder="Start writing markdown… Type [[ for page links."
+          onPageSelect={onPageSelect}
+          placeholder="Start writing markdown… Type [[ for page links. Ctrl+click a link to open it."
           minHeight={minHeight}
         />
       ) : (
@@ -129,6 +132,8 @@ export function DocumentContentEditor({
           <MarkdownDisplay
             markdown={stringValue}
             className="document-editor__markdown-preview field-markdown"
+            pages={wikiPageOptions}
+            onPageSelect={onPageSelect}
           />
         ) : null}
       </div>

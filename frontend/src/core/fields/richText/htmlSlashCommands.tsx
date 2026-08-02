@@ -1,5 +1,6 @@
 import type { Editor, Range } from '@tiptap/core'
 import { Extension } from '@tiptap/core'
+import { PluginKey } from '@tiptap/pm/state'
 import { ReactRenderer } from '@tiptap/react'
 import Suggestion, { type SuggestionProps } from '@tiptap/suggestion'
 import {
@@ -218,6 +219,7 @@ export function createHtmlSlashCommandsExtension() {
     addProseMirrorPlugins() {
       return [
         Suggestion<SlashCommandItem, SlashCommandItem>({
+          pluginKey: new PluginKey('htmlSlashCommands'),
           editor: this.editor,
           char: '/',
           startOfLine: false,

@@ -338,15 +338,31 @@
   white-space: nowrap;
 }
 
+.modal__header-actions {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.25rem;
+}
+
+.modal__extend,
 .modal__close {
   background: transparent;
   border: none;
   color: var(--color-text-muted);
-  font-size: 1.35rem;
   line-height: 1;
   padding: 0.15rem 0.45rem;
 }
 
+.modal__extend {
+  font-size: 1rem;
+}
+
+.modal__close {
+  font-size: 1.35rem;
+}
+
+.modal__extend:hover,
 .modal__close:hover {
   background: #f8fafc;
   color: var(--color-text);

@@ -3,12 +3,20 @@ import { parseX2ManyValue } from './fields/parseValues'
 import {
   findInverseFieldName,
   isNewX2ManyRecordId,
+  isPersistedX2ManyRow,
+  mergePreservedX2ManyRecord,
+  recordsFromX2ManyValue,
+  resolveX2ManyBaselineRecord,
 } from './fields/relational/x2manyRecordUtils'
 import type { FieldMeta, X2ManyRecord } from './fields/types'
 import { serializeRecordPayload } from './formValues'
 import type { ModelRecord } from './types'
 
 const comodelFieldsCache = new Map<string, FieldMeta[]>()
+
+export function clearComodelFieldsCache(): void {
+  comodelFieldsCache.clear()
+}
 
 async function getComodelFieldsByName(
   modelName: string,
@@ -59,7 +67,9 @@ function replaceRecordId(
   tempId: number,
   saved: X2ManyRecord,
 ): X2ManyRecord[] {
-  return records.map((record) => (record.id === tempId ? saved : record))
+  return records.map((record) =>
+    record.id === tempId ? mergePreservedX2ManyRecord(record, saved) : record,
+  )
 }
 
 export interface SaveNestedX2ManyOptions {
@@ -88,21 +98,20 @@ export async function saveNestedX2ManyRecords(
     }
 
     const current = parseX2ManyValue(values[fieldName])
-    if (!current?.records?.length) {
+    if (!current || current.count === 0) {
       continue
     }
 
     const original = parseX2ManyValue(sourceRecord?.[fieldName])
-    const originalById = new Map((original?.records ?? []).map((record) => [record.id, record]))
     const comodelFieldsByName = await getComodelFieldsByName(field.related_model)
     const editableColumns = editableComodelColumns(comodelFieldsByName)
-    let records = [...current.records]
+    let records = recordsFromX2ManyValue(current)
     const inverseFieldName =
       field.type === 'one2many'
         ? findInverseFieldName(comodelFieldsByName, parentModelName)
         : undefined
 
-    for (const record of current.records) {
+    for (const record of records) {
       if (!isNewX2ManyRecordId(record.id)) {
         continue
       }
@@ -131,12 +140,12 @@ export async function saveNestedX2ManyRecords(
         continue
       }
 
-      const originalRecord = originalById.get(record.id)
-      if (!originalRecord) {
-        // one2many: record linked via "Add existing" — inverse is set on the parent.
+      if (!isPersistedX2ManyRow(original, record.id)) {
+        // one2many: row linked via "Add existing" in this session — inverse set on parent.
         continue
       }
 
+      const originalRecord = resolveX2ManyBaselineRecord(original, record.id)
       const patch = recordPatchChanges(
         record,
         originalRecord,

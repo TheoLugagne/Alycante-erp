@@ -231,12 +231,14 @@ def test_templates_view_returns_workspace_templates(api_factory: APIRequestFacto
             "name": "Meeting notes",
             "description": "Agenda + notes",
             "is_default": True,
+            "is_global": False,
         },
         {
             "id": 4,
             "name": "Project brief",
             "description": None,
             "is_default": False,
+            "is_global": False,
         },
     ]
     Template = MagicMock()
@@ -259,17 +261,23 @@ def test_templates_view_returns_workspace_templates(api_factory: APIRequestFacto
             "name": "Meeting notes",
             "description": "Agenda + notes",
             "is_default": True,
+            "is_global": False,
         },
         {
             "id": 4,
             "name": "Project brief",
             "description": None,
             "is_default": False,
+            "is_global": False,
         },
     ]
     Template.search.assert_called_once_with(
-        [("workspace_id", "=", 1)],
-        order="is_default desc, name asc, id asc",
+        [
+            "|",
+            ("workspace_id", "=", 1),
+            ("is_global", "=", True),
+        ],
+        order="is_default desc, is_global desc, name asc, id asc",
     )
 
 
@@ -572,13 +580,27 @@ def test_create_page_view_uses_template_snapshot(api_factory: APIRequestFactory)
     _attach_session(request)
 
     workspace = _recordset(ids=[1])
-    template = _recordset(ids=[4], rows=[{"workspace_id": 1, "source_document_id": 9}])
+    template = _recordset(
+        ids=[4],
+        rows=[
+            {
+                "workspace_id": 1,
+                "source_document_id": 9,
+                "is_global": False,
+                "content_type": "markdown",
+                "content_html": None,
+                "content_markdown": None,
+                "content_text": None,
+            }
+        ],
+    )
     source = _recordset(
         ids=[9],
         rows=[
             {
                 "id": 9,
                 "name": "Template source",
+                "is_template": True,
                 "content_type": "markdown",
                 "content_html": None,
                 "content_markdown": "Template body",
@@ -623,6 +645,101 @@ def test_create_page_view_uses_template_snapshot(api_factory: APIRequestFactory)
 
     assert response.status_code == status.HTTP_201_CREATED
     assert Document.create.call_args.args[0]["content_markdown"] == "Template body"
+
+
+def test_create_page_view_requires_template_id(api_factory: APIRequestFactory) -> None:
+    request = api_factory.post(
+        "/api/workspace/workspaces/1/pages/",
+        {"name": "Untitled"},
+        format="json",
+    )
+    _attach_session(request)
+
+    workspace = _recordset(ids=[1])
+    workspace.exists.return_value = workspace
+
+    env = _env({"workspace.workspace": MagicMock(browse=MagicMock(return_value=workspace))})
+
+    with _patch_env(env), patch(
+        "alycante.addons.workspace.controllers.workspace_api._",
+        side_effect=lambda message: message,
+    ):
+        response = WorkspaceCreatePageView.as_view()(request, workspace_id=1)
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+
+def test_create_page_view_uses_global_blank_template(api_factory: APIRequestFactory) -> None:
+    request = api_factory.post(
+        "/api/workspace/workspaces/1/pages/",
+        {"name": "Blank page", "template_id": 2},
+        format="json",
+    )
+    _attach_session(request)
+
+    workspace = _recordset(ids=[1])
+    template = _recordset(
+        ids=[2],
+        rows=[
+            {
+                "workspace_id": None,
+                "source_document_id": 5,
+                "is_global": True,
+            }
+        ],
+    )
+    source = _recordset(
+        ids=[5],
+        rows=[
+            {
+                "id": 5,
+                "name": "Blank page",
+                "is_template": True,
+                "content_type": "markdown",
+                "content_html": None,
+                "content_markdown": "",
+                "content_text": None,
+                "icon": None,
+                "workspace_id": None,
+                "sequence": 10,
+            }
+        ],
+    )
+    created = _recordset(
+        ids=[10],
+        rows=[{"id": 10, "name": "Blank page", "icon": None, "parent_id": None, "sequence": 10}],
+    )
+
+    Document = MagicMock()
+    Document.browse.side_effect = lambda doc_id: source if doc_id == 5 else created
+    Document.create.return_value = created
+    source.exists.return_value = source
+    created.exists.return_value = created
+
+    Template = MagicMock()
+    Template.browse.return_value = template
+    template.exists.return_value = template
+
+    PropertyValue = MagicMock()
+    PropertyValue.search.return_value = _recordset(ids=[])
+
+    workspace.exists.return_value = workspace
+
+    env = _env(
+        {
+            "workspace.workspace": MagicMock(browse=MagicMock(return_value=workspace)),
+            "workspace.template": Template,
+            "document.document": Document,
+            "workspace.property.value": PropertyValue,
+        }
+    )
+
+    with _patch_env(env):
+        response = WorkspaceCreatePageView.as_view()(request, workspace_id=1)
+
+    assert response.status_code == status.HTTP_201_CREATED
+    assert Document.create.call_args.args[0]["content_type"] == "markdown"
+    assert Document.create.call_args.args[0]["content_markdown"] == ""
 
 
 def test_favorite_view_toggles_state(api_factory: APIRequestFactory) -> None:

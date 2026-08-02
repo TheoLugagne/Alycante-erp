@@ -4,7 +4,10 @@ import {
   extractPageMentionsFromMarkdown,
   extractWikilinksFromHtml,
   extractWikilinksFromMarkdown,
+  findWikilinkAtCursor,
   pageMentionMarkdown,
+  preprocessMarkdownWikilinks,
+  replacePlainWikilinksInHtml,
   resolvePageNameToId,
   wikilinkHtml,
   wikilinkMarkdown,
@@ -63,5 +66,23 @@ describe('wikilinks utils', () => {
       ]),
     ).toBe(1)
     expect(resolvePageNameToId('Missing', [{ id: 1, name: 'Home' }])).toBeNull()
+  })
+
+  it('replaces plain wikilinks embedded in html text nodes', () => {
+    expect(replacePlainWikilinksInHtml('<p>Go to [[Home]] now</p>')).toBe(
+      '<p>Go to <a href="#" data-wikilink="Home">Home</a> now</p>',
+    )
+  })
+
+  it('preprocesses markdown wikilinks for display', () => {
+    expect(preprocessMarkdownWikilinks('See [[Home|Start here]]')).toBe(
+      'See [Start here](wikilink:Home)',
+    )
+  })
+
+  it('finds wikilink at cursor position', () => {
+    const content = 'See [[Home]] for details'
+    expect(findWikilinkAtCursor(content, 8)?.pageName).toBe('Home')
+    expect(findWikilinkAtCursor(content, 0)).toBeNull()
   })
 })

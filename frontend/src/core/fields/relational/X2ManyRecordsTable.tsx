@@ -9,6 +9,7 @@ export interface X2ManyRecordsTableProps {
   columns: string[]
   fieldsByName: Map<string, FieldMeta>
   fieldSpecs?: FieldSpec[]
+  x2ManyFieldName?: string
   mode: FieldDisplayMode
   onCellChange?: (recordId: number, fieldName: string, value: unknown) => void
   onRemove?: (recordId: number) => void
@@ -19,6 +20,7 @@ export function X2ManyRecordsTable({
   columns,
   fieldsByName,
   fieldSpecs,
+  x2ManyFieldName,
   mode,
   onCellChange,
   onRemove,
@@ -56,6 +58,15 @@ export function X2ManyRecordsTable({
                     mode={mode}
                     fieldsByName={fieldsByName}
                     fieldSpecs={fieldSpecs}
+                    pickerTarget={
+                      x2ManyFieldName
+                        ? {
+                            fieldName: x2ManyFieldName,
+                            nestedFieldName: column,
+                            x2ManyRecordId: row.id,
+                          }
+                        : undefined
+                    }
                     onChange={
                       editable && onCellChange
                         ? (value) => onCellChange(row.id, column, value)

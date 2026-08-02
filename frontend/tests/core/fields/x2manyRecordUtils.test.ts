@@ -4,8 +4,10 @@ import {
   createEmptyX2ManyRecord,
   findInverseFieldName,
   isNewX2ManyRecordId,
+  mergePreservedX2ManyRecord,
   nextTempX2ManyRecordId,
   persistedX2ManyIds,
+  recordsForX2ManyCellEdit,
 } from '@/core/fields/relational/x2manyRecordUtils'
 import type { FieldMeta } from '@/core/fields/types'
 
@@ -86,5 +88,63 @@ describe('x2manyRecordUtils', () => {
     ])
 
     expect(findInverseFieldName(fieldsByName, 'core.groups')).toBe('group_id')
+  })
+
+  it('preserves many2one display values when saved rows omit them', () => {
+    const merged = mergePreservedX2ManyRecord(
+      { id: -1, name: 'Task', milestone_id: { id: 8, display_name: 'Sprint 1' } },
+      { id: 42, name: 'Task', project_id: 5 },
+    )
+
+    expect(merged).toEqual({
+      id: 42,
+      name: 'Task',
+      project_id: 5,
+      milestone_id: { id: 8, display_name: 'Sprint 1' },
+    })
+  })
+
+  it('merges embedded row edits with fetched rows for cell updates', () => {
+    const rows = [{ id: 9, name: 'Task', assignee_id: null, milestone_id: null }]
+    const value = {
+      ids: [9],
+      count: 1,
+      records: [{ id: 9, milestone_id: { id: 8, display_name: 'Sprint 1' } }],
+    }
+
+    const baseRecords = recordsForX2ManyCellEdit(rows, value)
+    const nextRecords = baseRecords.map((record) =>
+      record.id === 9
+        ? { ...record, assignee_id: { id: 2, display_name: 'Bob' } }
+        : record,
+    )
+
+    expect(nextRecords[0]).toEqual({
+      id: 9,
+      name: 'Task',
+      milestone_id: { id: 8, display_name: 'Sprint 1' },
+      assignee_id: { id: 2, display_name: 'Bob' },
+    })
+  })
+
+  it('keeps unedited rows when embedded records only contain edited rows', () => {
+    const rows = [
+      { id: 9, name: 'Task A', milestone_id: null },
+      { id: 10, name: 'Task B', milestone_id: null },
+    ]
+    const value = {
+      ids: [9, 10],
+      count: 2,
+      records: [{ id: 9, milestone_id: { id: 8, display_name: 'Sprint 1' } }],
+    }
+
+    expect(recordsForX2ManyCellEdit(rows, value)).toEqual([
+      {
+        id: 9,
+        name: 'Task A',
+        milestone_id: { id: 8, display_name: 'Sprint 1' },
+      },
+      { id: 10, name: 'Task B', milestone_id: null },
+    ])
   })
 })

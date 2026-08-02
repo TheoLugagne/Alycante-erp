@@ -164,6 +164,7 @@ export interface DocumentEditorBodyProps {
   htmlEditorExtensions?: Extensions
   htmlEditorPlaceholder?: string
   wikiPageOptions?: WikilinkPageOption[]
+  onPageSelect?: (pageId: number) => void
   headerExtra?: ReactNode
   showCancel?: boolean
   showSettings?: boolean
@@ -177,6 +178,7 @@ export function DocumentEditorBody({
   htmlEditorExtensions,
   htmlEditorPlaceholder,
   wikiPageOptions,
+  onPageSelect,
   headerExtra,
   showCancel = true,
   showSettings = true,
@@ -325,6 +327,7 @@ export function DocumentEditorBody({
               htmlEditorExtensions={htmlEditorExtensions}
               htmlEditorPlaceholder={htmlEditorPlaceholder}
               wikiPageOptions={wikiPageOptions}
+              onPageSelect={onPageSelect}
             />
           </div>
         </div>

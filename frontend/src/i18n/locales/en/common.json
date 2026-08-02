@@ -86,7 +86,8 @@
   },
   "modal": {
     "closeDialog": "Close dialog",
-    "close": "Close"
+    "close": "Close",
+    "extend": "Open full page"
   },
   "table": {
     "id": "id"

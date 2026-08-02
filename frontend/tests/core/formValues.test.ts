@@ -8,10 +8,12 @@ import {
   detailPathForFormPage,
   fieldTriggersOnchange,
   isCreateFormPage,
+  isFormChanged,
   listApiRouteForPage,
   listPathForFormPage,
   parseFieldErrorMessage,
   pickFormValues,
+  savedRecordToRelationalRef,
   serializeOnchangePayload,
   serializeRecordPayload,
   unlinkApiRouteForPage,
@@ -318,6 +320,48 @@ describe('serializeOnchangePayload', () => {
   })
 })
 
+describe('isFormChanged', () => {
+  it('returns false when draft matches the loaded record', () => {
+    const fieldsByName = fieldsMap([
+      ['name', {}],
+      ['content_markdown', {}],
+    ])
+    const columns = ['name', 'content_markdown']
+    const source = { id: 1, name: 'Home', content_markdown: 'Hello' }
+
+    expect(
+      isFormChanged(
+        { name: 'Home', content_markdown: 'Hello' },
+        source,
+        columns,
+        columns,
+        fieldsByName,
+        false,
+      ),
+    ).toBe(false)
+  })
+
+  it('returns true when draft differs from the loaded record', () => {
+    const fieldsByName = fieldsMap([
+      ['name', {}],
+      ['content_markdown', {}],
+    ])
+    const columns = ['name', 'content_markdown']
+    const source = { id: 1, name: 'Home', content_markdown: 'Hello' }
+
+    expect(
+      isFormChanged(
+        { name: 'Home', content_markdown: 'Hello world' },
+        source,
+        columns,
+        columns,
+        fieldsByName,
+        false,
+      ),
+    ).toBe(true)
+  })
+})
+
 describe('parseFieldErrorMessage', () => {
   it('maps readonly onchange errors to field names', () => {
     const fieldsByName = fieldsMap([['code', { readonly: true }]])
@@ -420,5 +464,34 @@ describe('createPathForListPage', () => {
     expect(
       createPathForListPage({ ...listPage, model: undefined }, undefined),
     ).toBeUndefined()
+  })
+})
+
+describe('savedRecordToRelationalRef', () => {
+  const page: PageDefinition = {
+    page_id: 'project.status.create',
+    type: 'form',
+    path: '/project/status/new',
+    addon: 'project',
+    model: 'project.status',
+    fields: ['name'],
+  }
+
+  it('prefers display_name from the saved record', () => {
+    expect(savedRecordToRelationalRef({ id: 3, display_name: 'Open' }, page)).toEqual({
+      id: 3,
+      display_name: 'Open',
+    })
+  })
+
+  it('falls back to name and then field columns', () => {
+    expect(savedRecordToRelationalRef({ id: 4, name: 'Closed' }, page)).toEqual({
+      id: 4,
+      display_name: 'Closed',
+    })
+    expect(savedRecordToRelationalRef({ id: 5, name: '  ' }, page)).toEqual({
+      id: 5,
+      display_name: '#5',
+    })
   })
 })

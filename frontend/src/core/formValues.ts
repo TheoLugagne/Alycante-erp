@@ -1,7 +1,242 @@
 import { parseRelationalRef, parseX2ManyValue } from './fields/parseValues'
+import { buildX2ManyValueFromRecords, mergePreservedX2ManyRecord, recordsFromX2ManyValue } from './fields/relational/x2manyRecordUtils'
+import type { RelationalRef, X2ManyRecord } from './fields/types'
 import type { FieldMeta, ModelFormTriggers } from './fields/types'
 import { t } from '@/i18n/translate'
 import type { ModelRecord, PageDefinition } from './types'
+
+export interface PickerReturnTarget {
+  /** Top-level form field, or x2many field name when picking inside a row. */
+  fieldName: string
+  /** Many2one field on the x2many row (e.g. milestone_id on task_ids). */
+  nestedFieldName?: string
+  /** Row id inside the x2many value (including temporary negative ids). */
+  x2ManyRecordId?: number
+}
+
+export interface PickerReturnState {
+  returnTo: string
+  pickerReturn: PickerReturnTarget
+  parentFormDraft: ModelRecord
+}
+
+/** Router state when opening full-page create from a picker (modal extend or direct navigate). */
+export interface PickerCreateNavigationState extends PickerReturnState {
+  initialValues?: ModelRecord
+}
+
+export interface PickerSelection extends PickerReturnTarget {
+  value: RelationalRef | null
+}
+
+export interface PickerRestoreState {
+  parentFormDraft: ModelRecord
+  pickerSelection?: PickerSelection
+}
+
+export function isPickerRestoreState(state: unknown): state is PickerRestoreState {
+  if (!state || typeof state !== 'object') {
+    return false
+  }
+  const record = state as Record<string, unknown>
+  return record.parentFormDraft != null && record.returnTo == null
+}
+
+export function isPickerReturnState(state: unknown): state is PickerReturnState {
+  if (!state || typeof state !== 'object') {
+    return false
+  }
+  const record = state as Record<string, unknown>
+  return typeof record.returnTo === 'string' && record.parentFormDraft != null
+}
+
+let pendingPickerRestore: { path: string; state: PickerRestoreState } | null = null
+
+function applyPickerSelectionToDraft(draft: ModelRecord, selection: PickerSelection): ModelRecord {
+  const { fieldName, nestedFieldName, x2ManyRecordId, value } = selection
+
+  if (
+    nestedFieldName != null &&
+    nestedFieldName !== '' &&
+    x2ManyRecordId != null &&
+    fieldName !== ''
+  ) {
+    return applyX2ManyRowFieldChange(draft, fieldName, x2ManyRecordId, nestedFieldName, value)
+  }
+
+  if (fieldName !== '') {
+    return { ...draft, [fieldName]: value }
+  }
+
+  return draft
+}
+
+/** Update one field on an x2many row (all nested edit paths should use this). */
+export function applyX2ManyRowFieldChange(
+  draft: ModelRecord,
+  x2ManyFieldName: string,
+  recordId: number,
+  columnName: string,
+  value: unknown,
+): ModelRecord {
+  const x2Many = parseX2ManyValue(draft[x2ManyFieldName])
+  if (!x2Many) {
+    return draft
+  }
+
+  const records = recordsFromX2ManyValue(x2Many)
+  const hasRow = records.some((record) => record.id === recordId)
+  const nextRecords = hasRow
+    ? records.map((record) =>
+        record.id === recordId ? { ...record, [columnName]: value } : record,
+      )
+    : [...records, { id: recordId, [columnName]: value }]
+
+  return {
+    ...draft,
+    [x2ManyFieldName]: buildX2ManyValueFromRecords(nextRecords),
+  }
+}
+
+/** Snapshot x2many field values at load/save for nested row diff baselines. */
+export function snapshotNestedX2ManyBaselines(
+  record: ModelRecord,
+  fieldNames: string[],
+  fieldsByName: Map<string, FieldMeta>,
+): ModelRecord {
+  const snapshot: ModelRecord = {}
+  for (const fieldName of fieldNames) {
+    const field = fieldsByName.get(fieldName)
+    if (field?.type === 'one2many' || field?.type === 'many2many') {
+      snapshot[fieldName] = record[fieldName]
+    }
+  }
+  return snapshot
+}
+
+/** Merge frozen x2many baselines into the server record used for nested save diffs. */
+export function mergeNestedSaveBaseline(
+  sourceRecord: ModelRecord | null,
+  nestedBaseline: ModelRecord,
+): ModelRecord | null {
+  if (!sourceRecord) {
+    return null
+  }
+  return { ...sourceRecord, ...nestedBaseline }
+}
+
+export function mergePickerRestoreDraft(state: PickerRestoreState): ModelRecord {
+  const selection = state.pickerSelection
+  if (!selection) {
+    return state.parentFormDraft
+  }
+  return applyPickerSelectionToDraft(state.parentFormDraft, selection)
+}
+
+/** Server baseline for save diffs — parent draft before the picker selection. */
+export function pickerRestoreBaseline(state: PickerRestoreState): ModelRecord {
+  return state.parentFormDraft
+}
+
+export function applyPickerSelection(
+  draft: ModelRecord,
+  target: PickerReturnTarget,
+  value: RelationalRef | null,
+): ModelRecord {
+  if (target.fieldName === '') {
+    return draft
+  }
+  return applyPickerSelectionToDraft(draft, { ...target, value })
+}
+
+/** Pre-fill related create forms opened from a parent form (e.g. milestone.project_id). */
+export function resolveRelationalCreateInitialValues(
+  relatedModel: string,
+  parentModel: string | null | undefined,
+  parentValues: ModelRecord,
+): ModelRecord | undefined {
+  if (relatedModel !== 'project.milestone' || parentModel !== 'project.project') {
+    return undefined
+  }
+
+  const projectId = Number(parentValues.id)
+  if (Number.isNaN(projectId) || projectId <= 0) {
+    return undefined
+  }
+
+  const displayName =
+    typeof parentValues.display_name === 'string' && parentValues.display_name.trim()
+      ? parentValues.display_name
+      : typeof parentValues.name === 'string' && parentValues.name.trim()
+        ? parentValues.name
+        : `#${projectId}`
+
+  return { project_id: { id: projectId, display_name: displayName } }
+}
+
+function currentPath(pathname: string, search: string): string {
+  return `${pathname}${search}`
+}
+
+/** Read restore payload from router state or a pending stash (survives Strict Mode remounts). */
+export function resolvePickerRestoreState(
+  pathname: string,
+  search: string,
+  state: unknown,
+): PickerRestoreState | null {
+  const path = currentPath(pathname, search)
+  if (isPickerRestoreState(state)) {
+    pendingPickerRestore = { path, state }
+    return state
+  }
+  if (pendingPickerRestore?.path === path) {
+    return pendingPickerRestore.state
+  }
+  return null
+}
+
+export function clearPendingPickerRestore(pathname?: string, search = ''): void {
+  if (pathname == null) {
+    pendingPickerRestore = null
+    return
+  }
+  const path = currentPath(pathname, search)
+  if (pendingPickerRestore?.path === path) {
+    pendingPickerRestore = null
+  }
+}
+
+export function savedRecordToRelationalRef(
+  record: ModelRecord,
+  page: PageDefinition,
+): RelationalRef {
+  const id = Number(record.id)
+  if (Number.isNaN(id)) {
+    throw new Error('Saved record has no id')
+  }
+
+  if (typeof record.display_name === 'string' && record.display_name.trim()) {
+    return { id, display_name: record.display_name }
+  }
+
+  if (typeof record.name === 'string' && record.name.trim()) {
+    return { id, display_name: record.name }
+  }
+
+  const columns = page.fields ?? []
+  for (const column of columns) {
+    const value = record[column]
+    if (typeof value === 'string' && value.trim()) {
+      return { id, display_name: value }
+    }
+    const ref = parseRelationalRef(value)
+    if (ref) {
+      return ref
+    }
+  }
+
+  return { id, display_name: `#${id}` }
+}
 
 export interface ValidateFormRecordOptions {
   isCreate?: boolean
@@ -94,6 +329,39 @@ export function pickFormValues(record: ModelRecord, fieldNames: string[]): Model
   return values
 }
 
+export function mergeSavedFormRecord(
+  saved: ModelRecord,
+  working: ModelRecord,
+  fieldNames: string[],
+  fieldsByName: Map<string, FieldMeta>,
+): ModelRecord {
+  const merged: ModelRecord = { ...saved }
+
+  for (const fieldName of fieldNames) {
+    const field = fieldsByName.get(fieldName)
+    if (!field || (field.type !== 'one2many' && field.type !== 'many2many')) {
+      continue
+    }
+
+    const workingValue = parseX2ManyValue(working[fieldName])
+    if (!workingValue?.records?.length) {
+      continue
+    }
+
+    const savedValue = parseX2ManyValue(saved[fieldName])
+    const savedById = new Map((savedValue?.records ?? []).map((record) => [record.id, record]))
+
+    const records = workingValue.records.map((record) => {
+      const savedRecord = savedById.get(record.id)
+      return savedRecord ? mergePreservedX2ManyRecord(record, savedRecord) : record
+    })
+
+    merged[fieldName] = buildX2ManyValueFromRecords(records)
+  }
+
+  return merged
+}
+
 function isComputedField(field: FieldMeta): boolean {
   return Boolean(field.compute)
 }
@@ -176,6 +444,29 @@ export function serializeOnchangePayload(
     }
   }
   return payload
+}
+
+export function isFormChanged(
+  values: ModelRecord,
+  sourceRecord: ModelRecord | null,
+  editableColumns: string[],
+  columns: string[],
+  fieldsByName: Map<string, FieldMeta>,
+  isCreate: boolean,
+): boolean {
+  const current = serializeRecordPayload(values, editableColumns, fieldsByName)
+  if (isCreate) {
+    return JSON.stringify(current) !== '{}'
+  }
+  if (!sourceRecord) {
+    return false
+  }
+  const baseline = serializeRecordPayload(
+    pickFormValues(sourceRecord, columns),
+    editableColumns,
+    fieldsByName,
+  )
+  return JSON.stringify(current) !== JSON.stringify(baseline)
 }
 
 export function serializeRecordPayload(

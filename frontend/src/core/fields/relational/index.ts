@@ -1,3 +1,5 @@
+export { RelationalCreateModal } from './RelationalCreateModal'
+export type { RelationalCreateModalProps } from './RelationalCreateModal'
 export { resolveX2ManyColumns } from './resolveX2ManyColumns'
 export { resolveX2ManyDisplayMode } from './resolveX2ManyDisplayMode'
 export type { X2ManyDisplayMode } from './resolveX2ManyDisplayMode'

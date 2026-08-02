@@ -1,6 +1,6 @@
 import type { Editor, Range } from '@tiptap/core'
-import { Extension, Mark, mergeAttributes } from '@tiptap/core'
-import { Plugin } from '@tiptap/pm/state'
+import { Extension, InputRule, Mark, mergeAttributes } from '@tiptap/core'
+import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { ReactRenderer } from '@tiptap/react'
 import Suggestion, { type SuggestionProps } from '@tiptap/suggestion'
 import {
@@ -9,7 +9,7 @@ import {
   useImperativeHandle,
   useState,
 } from 'react'
-import { pageMentionHtml, wikilinkHtml } from '../../utils/wikilinks'
+import { pageMentionHtml, replacePlainWikilinksInHtml, wikilinkHtml } from '../../utils/wikilinks'
 import type { SlashCommandListRef } from './htmlSlashCommands'
 
 export interface WikilinkPageOption {
@@ -134,6 +134,25 @@ export const WikilinkMark = Mark.create({
   renderHTML({ HTMLAttributes }) {
     return ['a', mergeAttributes(HTMLAttributes, { href: '#' }), 0]
   },
+
+  addInputRules() {
+    return [
+      new InputRule({
+        find: /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/,
+        handler: ({ range, match, chain }) => {
+          const pageName = match[1]?.trim()
+          if (!pageName) {
+            return null
+          }
+          const alias = match[2]?.trim()
+          chain()
+            .deleteRange(range)
+            .insertContent(wikilinkHtml(pageName, alias))
+            .run()
+        },
+      }),
+    ]
+  },
 })
 
 export const PageMentionMark = Mark.create({
@@ -158,6 +177,24 @@ export const PageMentionMark = Mark.create({
   renderHTML({ HTMLAttributes }) {
     return ['span', mergeAttributes(HTMLAttributes, { class: 'page-mention' }), 0]
   },
+
+  addInputRules() {
+    return [
+      new InputRule({
+        find: /@([^\s@]+)$/,
+        handler: ({ range, match, chain }) => {
+          const pageName = match[1]?.trim()
+          if (!pageName) {
+            return null
+          }
+          chain()
+            .deleteRange(range)
+            .insertContent(pageMentionHtml(pageName))
+            .run()
+        },
+      }),
+    ]
+  },
 })
 
 function createWikilinkSuggestionExtension(
@@ -172,6 +209,7 @@ function createWikilinkSuggestionExtension(
     addProseMirrorPlugins() {
       return [
         Suggestion<SuggestionItem, SuggestionItem>({
+          pluginKey: new PluginKey(`${name}Suggestion`),
           editor: this.editor,
           char,
           startOfLine: false,
@@ -238,6 +276,17 @@ function createWikilinkSuggestionExtension(
 export function createWikilinkExtensions(options: WikilinkExtensionOptions = {}) {
   const getPages = () => options.pages ?? []
 
+  const normalizer = Extension.create({
+    name: 'wikilinkNormalizer',
+    onCreate() {
+      const html = this.editor.getHTML()
+      const normalized = replacePlainWikilinksInHtml(html)
+      if (normalized !== html) {
+        this.editor.commands.setContent(normalized, { emitUpdate: true })
+      }
+    },
+  })
+
   const clickHandler = Extension.create({
     name: 'wikilinkClickHandler',
     addProseMirrorPlugins() {
@@ -293,6 +342,7 @@ export function createWikilinkExtensions(options: WikilinkExtensionOptions = {})
   return [
     WikilinkMark,
     PageMentionMark,
+    normalizer,
     clickHandler,
     createWikilinkSuggestionExtension(
       'wikilinkSuggestions',

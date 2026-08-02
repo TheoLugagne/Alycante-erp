@@ -7,12 +7,13 @@ export interface ModalProps {
   onClose: () => void
   children: ReactNode
   footer?: ReactNode
+  headerActions?: ReactNode
 }
 
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-export function Modal({ title, onClose, children, footer }: ModalProps) {
+export function Modal({ title, onClose, children, footer, headerActions }: ModalProps) {
   const { t } = useTranslation()
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
@@ -77,9 +78,12 @@ export function Modal({ title, onClose, children, footer }: ModalProps) {
           <h2 id={titleId} className="modal__title">
             {title}
           </h2>
-          <button type="button" className="modal__close" aria-label={t('modal.close')} onClick={onClose}>
-            ×
-          </button>
+          <div className="modal__header-actions">
+            {headerActions}
+            <button type="button" className="modal__close" aria-label={t('modal.close')} onClick={onClose}>
+              ×
+            </button>
+          </div>
         </header>
         <div className="modal__body">{children}</div>
         {footer ? <footer className="modal__footer">{footer}</footer> : null}

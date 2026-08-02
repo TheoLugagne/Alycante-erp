@@ -2,6 +2,7 @@ import TaskItem from '@tiptap/extension-task-item'
 import TaskList from '@tiptap/extension-task-list'
 import type { Extensions } from '@tiptap/core'
 import { registerSlashCommands } from '../fields/richText/htmlSlashCommands'
+import { wikilinkHtml } from '../utils/wikilinks'
 
 registerSlashCommands([
   {
@@ -54,7 +55,7 @@ registerSlashCommands([
     description: 'Insert a wikilink to another page',
     keywords: ['wikilink', 'internal', 'page'],
     command: ({ editor, range }) => {
-      editor.chain().focus().deleteRange(range).insertContent('[[Page name]]').run()
+      editor.chain().focus().deleteRange(range).insertContent(wikilinkHtml('Page name')).run()
     },
   },
   {

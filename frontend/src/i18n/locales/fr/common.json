@@ -86,7 +86,8 @@
   },
   "modal": {
     "closeDialog": "Fermer la boîte de dialogue",
-    "close": "Fermer"
+    "close": "Fermer",
+    "extend": "Agrandir"
   },
   "table": {
     "id": "id"

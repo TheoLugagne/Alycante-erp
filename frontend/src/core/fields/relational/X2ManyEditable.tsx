@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { fetchModelRecordsRead } from '../../api'
+import { applyX2ManyRowFieldChange } from '../../formValues'
 import { useOptionalModelFormContext } from '../../ModelFormPage'
 import { useModel } from '../../ModelContext'
 import { useDetailPathForModel, useListPageForModel } from '../../PagePathsContext'
@@ -17,6 +18,7 @@ import {
   buildX2ManyValueFromRecords,
   createEmptyX2ManyRecord,
   nextTempX2ManyRecordId,
+  recordsForX2ManyCellEdit,
 } from './x2manyRecordUtils'
 
 export interface X2ManyEditableProps {
@@ -76,7 +78,11 @@ export function X2ManyEditable({
     error: recordsError,
   } = useX2ManyRecords(showAsBadges ? modelName : null, value)
 
-  const workingRecords = showAsTable ? rows : recordsFromValue(value)
+  const tableRows = useMemo(
+    () => recordsForX2ManyCellEdit(rows, value),
+    [rows, value],
+  )
+  const workingRecords = showAsTable ? tableRows : recordsFromValue(value)
   const loading = showAsTable ? rowsLoading || fieldsLoading : recordsLoading
   const error = showAsTable ? rowsError : recordsError
   const [searchOpen, setSearchOpen] = useState(false)
@@ -91,12 +97,25 @@ export function X2ManyEditable({
 
   const handleCellChange = useCallback(
     (recordId: number, fieldName: string, fieldValue: unknown) => {
-      const nextRecords = rows.map((record) =>
+      if (formContext) {
+        const draft = formContext.getDraftValues()
+        const nextDraft = applyX2ManyRowFieldChange(
+          draft,
+          field.name,
+          recordId,
+          fieldName,
+          fieldValue,
+        )
+        formContext.setFieldValue(field.name, nextDraft[field.name])
+        return
+      }
+
+      const nextRecords = workingRecords.map((record) =>
         record.id === recordId ? { ...record, [fieldName]: fieldValue } : record,
       )
       onChange(buildX2ManyValueFromRecords(nextRecords))
     },
-    [onChange, rows],
+    [field.name, formContext, onChange, workingRecords],
   )
 
   const handleSelect = useCallback(
@@ -146,10 +165,11 @@ export function X2ManyEditable({
       ) : null}
       {showAsTable ? (
         <X2ManyRecordsTable
-          rows={rows}
+          rows={tableRows}
           columns={columns}
           fieldsByName={fieldsByName}
           fieldSpecs={listPage?.field_specs}
+          x2ManyFieldName={field.name}
           mode={isLinkMode ? 'detail' : 'edit'}
           onCellChange={isLinkMode ? undefined : handleCellChange}
           onRemove={handleRemove}

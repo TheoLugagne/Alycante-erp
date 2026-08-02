@@ -24,7 +24,13 @@ export interface ActionDefinition {
 export interface FieldSpec {
   name: string
   widget?: string
-  options?: { edit?: 'full' | 'link' | 'readonly'; no_create?: boolean }
+  options?: {
+    edit?: 'full' | 'link' | 'readonly'
+    /** Hide the create action in relational pickers. */
+    no_create?: boolean
+    /** Open create in a modal (default true). Set false to navigate to the full-page create form. */
+    create_in_modal?: boolean
+  }
   domain?: unknown[]
 }
 

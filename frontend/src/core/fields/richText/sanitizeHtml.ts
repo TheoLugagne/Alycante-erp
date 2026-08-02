@@ -29,9 +29,24 @@ export const ALLOWED_TAGS = [
   'code',
   'span',
   'div',
+  'details',
+  'summary',
 ] as const
 
-export const ALLOWED_ATTR = ['class', 'href', 'title', 'target', 'rel'] as const
+export const ALLOWED_ATTR = [
+  'class',
+  'href',
+  'title',
+  'target',
+  'rel',
+  'data-wikilink',
+  'data-page-mention',
+  'data-embedded-database-id',
+  'data-callout',
+  'data-type',
+  'data-checked',
+  'contenteditable',
+] as const
 
 export const ALLOWED_PROTOCOLS = ['http', 'https', 'mailto', 'tel'] as const
 

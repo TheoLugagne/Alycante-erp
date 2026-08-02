@@ -20,6 +20,11 @@ def test_extract_linked_page_names_from_html() -> None:
     assert extract_linked_page_names(content, "html") == ["Home", "Tasks"]
 
 
+def test_extract_linked_page_names_from_html_plain_wikilinks() -> None:
+    content = "<p>See [[Target]] and @Mention for details.</p>"
+    assert extract_linked_page_names(content, "html") == ["Mention", "Target"]
+
+
 def test_resolve_page_name_to_id_is_case_insensitive() -> None:
     pages = [{"id": 5, "name": "Home Page"}]
     assert resolve_page_name_to_id("home page", pages) == 5

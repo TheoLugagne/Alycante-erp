@@ -166,6 +166,23 @@ describe('html rich text helpers', () => {
     expect(clean).toContain('Hi')
   })
 
+  it('sanitizeHtml preserves workspace markup attributes', () => {
+    const html =
+      '<a href="#" data-wikilink="Home">Home</a>' +
+      '<span data-page-mention="Tasks">@Tasks</span>' +
+      '<div data-embedded-database-id="12" contenteditable="false"></div>' +
+      '<ul data-type="taskList"><li data-type="taskItem" data-checked="false"><p>Task</p></li></ul>' +
+      '<details class="workspace-toggle"><summary>Toggle</summary><p>Hidden</p></details>'
+    const clean = sanitizeHtml(html)
+    expect(clean).toContain('data-wikilink="Home"')
+    expect(clean).toContain('data-page-mention="Tasks"')
+    expect(clean).toContain('data-embedded-database-id="12"')
+    expect(clean).toContain('data-type="taskList"')
+    expect(clean).toContain('data-checked="false"')
+    expect(clean).toContain('<details')
+    expect(clean).toContain('<summary')
+  })
+
   it('htmlPreview strips tags and truncates', () => {
     const preview = htmlPreview('<p>' + 'word '.repeat(40) + '</p>', 20)
     expect(preview).not.toContain('<')

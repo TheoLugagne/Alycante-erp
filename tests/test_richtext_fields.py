@@ -33,6 +33,17 @@ def test_sanitize_html_preserves_safe_markup() -> None:
     assert sanitize_html(safe) == safe
 
 
+def test_sanitize_html_preserves_workspace_markup() -> None:
+    safe = (
+        '<a href="#" data-wikilink="Home">Home</a>'
+        '<span data-page-mention="Tasks">@Tasks</span>'
+        '<div data-embedded-database-id="12" contenteditable="false"></div>'
+        '<ul data-type="taskList"><li data-type="taskItem" data-checked="false"><p>Task</p></li></ul>'
+        '<details class="workspace-toggle"><summary>Toggle</summary><p>Hidden</p></details>'
+    )
+    assert sanitize_html(safe) == safe
+
+
 def test_html_convert_to_column_sanitizes_on_write() -> None:
     field = fields.Html()
     stored = field.convert_to_column(

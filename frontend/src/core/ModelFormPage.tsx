@@ -25,10 +25,22 @@ import {
   listApiRouteForPage,
   listPathForFormPage,
   parseFieldErrorMessage,
+  isFormChanged,
   pickFormValues,
+  savedRecordToRelationalRef,
   serializeOnchangePayload,
   serializeRecordPayload,
   validateFormRecord,
+  clearPendingPickerRestore,
+  isPickerRestoreState,
+  isPickerReturnState,
+  mergePickerRestoreDraft,
+  mergeNestedSaveBaseline,
+  mergeSavedFormRecord,
+  pickerRestoreBaseline,
+  resolvePickerRestoreState,
+  snapshotNestedX2ManyBaselines,
+  type PickerRestoreState,
 } from './formValues'
 import { saveNestedX2ManyRecords } from './x2manySave'
 import { detailUrlForRecord } from './PagePathsContext'
@@ -59,9 +71,11 @@ interface ModelFormContextValue {
   fieldsByName: Map<string, FieldMeta>
   loading: boolean
   saving: boolean
+  isFormChanged: boolean
   loadError: string | null
   error: string | null
   fieldErrors: Record<string, string>
+  getDraftValues: () => ModelRecord
   setFieldValue: (name: string, value: unknown) => void
   save: () => Promise<ModelRecord | null>
   afterSave?: (saved: ModelRecord) => void
@@ -84,17 +98,20 @@ export function useOptionalModelFormContext(): ModelFormContextValue | null {
 function useModelForm(
   page: PageDefinition,
   recordIdOverride?: string | number,
+  initialValues?: ModelRecord,
 ): ModelFormContextValue {
   const { id: routeRecordId } = useParams<{ id: string }>()
   const recordId =
     recordIdOverride != null ? String(recordIdOverride) : routeRecordId
   const location = useLocation()
+  const navigate = useNavigate()
   const isCreate = isCreateFormPage(page.path, recordId)
   const listApiRoute = listApiRouteForPage(page.api_route, page.api_prefix)
   const locationInitialValues = useMemo(
     () => (location.state as { initialValues?: ModelRecord } | null)?.initialValues,
     [location.state],
   )
+  const createInitialValues = initialValues ?? locationInitialValues
 
   const configuredFields = page.fields ?? []
   const { fieldsByName, formTriggers, loading: fieldsLoading, error: fieldsError } = useModelFields(page.model)
@@ -111,28 +128,75 @@ function useModelForm(
     [columns, fieldsByName],
   )
 
-  const [sourceRecord, setSourceRecord] = useState<ModelRecord | null>(() =>
-    isCreate ? locationInitialValues ?? null : null,
+  const initialPickerRestore = resolvePickerRestoreState(
+    location.pathname,
+    location.search,
+    location.state,
   )
-  const [values, setValues] = useState<ModelRecord>({})
-  const [loading, setLoading] = useState(!isCreate)
+  const hadInitialPickerRestore = initialPickerRestore != null
+  const initialColumns =
+    configuredFields.length > 0 ? configuredFields : [...fieldsByName.keys()].filter((name) => name !== 'id')
+
+  const [sourceRecord, setSourceRecord] = useState<ModelRecord | null>(() => {
+    if (initialPickerRestore) {
+      return pickerRestoreBaseline(initialPickerRestore)
+    }
+    if (isCreate) {
+      return createInitialValues ?? null
+    }
+    return null
+  })
+  const [values, setValues] = useState<ModelRecord>(() => {
+    if (initialPickerRestore) {
+      return pickFormValues(mergePickerRestoreDraft(initialPickerRestore), initialColumns)
+    }
+    return {}
+  })
+  const [loading, setLoading] = useState(!isCreate && !hadInitialPickerRestore)
   const [saving, setSaving] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const valuesRef = useRef<ModelRecord>({})
+  const nestedBaselineRef = useRef<ModelRecord>({})
   const onchangeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const onchangeSeqRef = useRef(0)
+  const pickerRestoreAppliedRef = useRef(hadInitialPickerRestore)
+
+  const snapshotNestedBaselines = useCallback(
+    (record: ModelRecord) => snapshotNestedX2ManyBaselines(record, columns, fieldsByName),
+    [columns, fieldsByName],
+  )
+
+  const applyLoadedRecord = useCallback(
+    (record: ModelRecord, options: { syncValues?: boolean } = {}) => {
+      const { syncValues = true } = options
+      setSourceRecord(record)
+      if (!syncValues) {
+        nestedBaselineRef.current = snapshotNestedBaselines(record)
+        return
+      }
+      const picked = pickFormValues(record, columns)
+      valuesRef.current = picked
+      setValues(picked)
+      nestedBaselineRef.current = snapshotNestedBaselines(picked)
+    },
+    [columns, snapshotNestedBaselines],
+  )
+
+  const getDraftValues = useCallback(() => valuesRef.current, [])
 
   useEffect(() => {
     valuesRef.current = values
   }, [values])
 
   useEffect(() => {
-    if (sourceRecord) {
-      setValues(pickFormValues(sourceRecord, columns))
+    if (hadInitialPickerRestore && initialPickerRestore) {
+      nestedBaselineRef.current = snapshotNestedBaselines(
+        pickFormValues(pickerRestoreBaseline(initialPickerRestore), columns),
+      )
     }
-  }, [sourceRecord, columns])
+  }, [columns, hadInitialPickerRestore, initialPickerRestore, snapshotNestedBaselines])
 
   useEffect(() => {
     return () => {
@@ -144,8 +208,36 @@ function useModelForm(
   }, [])
 
   const fetchRecord = useCallback(async () => {
+    if (pickerRestoreAppliedRef.current) {
+      if (isPickerRestoreState(location.state)) {
+        navigate(`${location.pathname}${location.search}`, { replace: true, state: {} })
+      }
+      return
+    }
+
+    const restoreState = resolvePickerRestoreState(
+      location.pathname,
+      location.search,
+      location.state,
+    )
+    if (restoreState) {
+      pickerRestoreAppliedRef.current = true
+      const baseline = pickerRestoreBaseline(restoreState)
+      const working = pickFormValues(mergePickerRestoreDraft(restoreState), columns)
+      applyLoadedRecord(baseline)
+      valuesRef.current = working
+      setValues(working)
+      nestedBaselineRef.current = snapshotNestedBaselines(pickFormValues(baseline, columns))
+      setLoading(false)
+      setLoadError(null)
+      navigate(`${location.pathname}${location.search}`, { replace: true, state: {} })
+      return
+    }
+
+    clearPendingPickerRestore(location.pathname, location.search)
+
     if (isCreate) {
-      setSourceRecord(locationInitialValues ?? EMPTY_MODEL_RECORD)
+      applyLoadedRecord(createInitialValues ?? EMPTY_MODEL_RECORD)
       setLoading(false)
       setLoadError(null)
       return
@@ -168,13 +260,23 @@ function useModelForm(
       const data = await dedupedFetchJson<ModelRecord>(
         apiRouteForRecord(page.api_route, recordId),
       )
-      setSourceRecord(data)
+      applyLoadedRecord(data)
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : t('errors.failedLoadRecord'))
     } finally {
       setLoading(false)
     }
-  }, [isCreate, locationInitialValues, page.api_route, recordId])
+  }, [
+    createInitialValues,
+    isCreate,
+    applyLoadedRecord,
+    location.pathname,
+    location.search,
+    location.state,
+    navigate,
+    page.api_route,
+    recordId,
+  ])
 
   useEffect(() => {
     void fetchRecord()
@@ -271,7 +373,21 @@ function useModelForm(
       return null
     }
 
-    const validationErrors = validateFormRecord(values, editableColumns, fieldsByName, {
+    if (
+      !isCreate &&
+      !isFormChanged(
+        valuesRef.current,
+        sourceRecord,
+        editableColumns,
+        columns,
+        fieldsByName,
+        isCreate,
+      )
+    ) {
+      return null
+    }
+
+    const validationErrors = validateFormRecord(valuesRef.current, editableColumns, fieldsByName, {
       isCreate,
     })
     if (Object.keys(validationErrors).length > 0) {
@@ -284,7 +400,8 @@ function useModelForm(
     setFormError(null)
     setFieldErrors({})
 
-    let workingValues = values
+    const nestedSaveBaseline = mergeNestedSaveBaseline(sourceRecord, nestedBaselineRef.current)
+    let workingValues = valuesRef.current
 
     try {
       if (isCreate) {
@@ -312,7 +429,7 @@ function useModelForm(
         const parentId = Number(created.id)
         workingValues = await saveNestedX2ManyRecords(
           workingValues,
-          sourceRecord,
+          nestedSaveBaseline,
           fieldsByName,
           editableColumns,
           {
@@ -322,7 +439,7 @@ function useModelForm(
         )
 
         const linkPayload = serializeRecordPayload(workingValues, editableColumns, fieldsByName)
-        const initialPayload = serializeRecordPayload(values, editableColumns, fieldsByName)
+        const initialPayload = serializeRecordPayload(valuesRef.current, editableColumns, fieldsByName)
         const needsLinkPatch = JSON.stringify(linkPayload) !== JSON.stringify(initialPayload)
 
         if (needsLinkPatch && page.api_route && created.id != null) {
@@ -340,23 +457,23 @@ function useModelForm(
           }
 
           const saved = (await patchResponse.json()) as ModelRecord
-          setSourceRecord(saved)
-          setValues(pickFormValues(saved, columns))
+          const merged = mergeSavedFormRecord(saved, workingValues, columns, fieldsByName)
+          applyLoadedRecord(merged)
           setFormError(null)
           setFieldErrors({})
-          return saved
+          return merged
         }
 
-        setSourceRecord(created)
-        setValues(pickFormValues(created, columns))
+        const merged = mergeSavedFormRecord(created, workingValues, columns, fieldsByName)
+        applyLoadedRecord(merged)
         setFormError(null)
         setFieldErrors({})
-        return created
+        return merged
       }
 
       workingValues = await saveNestedX2ManyRecords(
         workingValues,
-        sourceRecord,
+        nestedSaveBaseline,
         fieldsByName,
         editableColumns,
         {
@@ -395,11 +512,11 @@ function useModelForm(
       }
 
       const saved = (await response.json()) as ModelRecord
-      setSourceRecord(saved)
-      setValues(pickFormValues(saved, columns))
+      const merged = mergeSavedFormRecord(saved, workingValues, columns, fieldsByName)
+      applyLoadedRecord(merged)
       setFormError(null)
       setFieldErrors({})
-      return saved
+      return merged
     } catch (err) {
       setFormError(err instanceof Error ? err.message : t('errors.failedSaveRecord'))
       return null
@@ -407,6 +524,7 @@ function useModelForm(
       setSaving(false)
     }
   }, [
+    applyLoadedRecord,
     columns,
     editableColumns,
     fieldsByName,
@@ -416,11 +534,11 @@ function useModelForm(
     page.model,
     recordId,
     sourceRecord,
-    values,
   ])
 
   const pageLoading = loading || fieldsLoading
   const pageLoadError = loadError ?? fieldsError
+  const formChanged = isFormChanged(values, sourceRecord, editableColumns, columns, fieldsByName, isCreate)
 
   return useMemo(
     () => ({
@@ -429,9 +547,11 @@ function useModelForm(
       fieldsByName,
       loading: pageLoading,
       saving,
+      isFormChanged: formChanged,
       loadError: pageLoadError,
       error: formError,
       fieldErrors,
+      getDraftValues,
       setFieldValue,
       save,
     }),
@@ -441,9 +561,11 @@ function useModelForm(
       fieldsByName,
       pageLoading,
       saving,
+      formChanged,
       pageLoadError,
       formError,
       fieldErrors,
+      getDraftValues,
       setFieldValue,
       save,
     ],
@@ -520,10 +642,15 @@ interface ModelFormSaveButtonProps {
 }
 
 export function ModelFormSaveButton({
-  className = 'form-actions__btn form-actions__btn--primary',
+  className,
 }: ModelFormSaveButtonProps) {
   const { t } = useTranslation()
-  const { saving, save, afterSave } = useModelFormContext()
+  const { saving, isFormChanged, save, afterSave } = useModelFormContext()
+  const resolvedClassName =
+    className ??
+    (isFormChanged
+      ? 'form-actions__btn form-actions__btn--primary'
+      : 'form-actions__btn form-actions__btn--secondary')
 
   const handleClick = useCallback(async () => {
     const saved = await save()
@@ -535,7 +662,7 @@ export function ModelFormSaveButton({
   return (
     <button
       type="button"
-      className={className}
+      className={resolvedClassName}
       disabled={saving}
       onClick={() => void handleClick()}
     >
@@ -544,11 +671,12 @@ export function ModelFormSaveButton({
   )
 }
 
-interface ModelFormPageProps {
+export interface ModelFormPageProps {
   page: PageDefinition
   afterSave?: (saved: ModelRecord) => void
   stayOnPage?: boolean
   recordIdOverride?: string | number
+  initialValues?: ModelRecord
   children?: ReactNode
 }
 
@@ -558,6 +686,7 @@ function ModelFormPageContent({
   stayOnPage = false,
 }: ModelFormPageProps) {
   const navigate = useNavigate()
+  const location = useLocation()
   const { id } = useParams<{ id: string }>()
   const { saving, save, error, loading } = useModelFormContext()
   const [deleting, setDeleting] = useState(false)
@@ -568,10 +697,21 @@ function ModelFormPageContent({
   const isCreate = isCreateFormPage(page.path, id)
   const deleteEnabled = page.delete !== false
   const detailApiRoute = detailApiRouteForPage(page)
+  const pickerReturnState = isPickerReturnState(location.state) ? location.state : null
+  const returnTo = pickerReturnState?.returnTo
+  const parentFormDraft = pickerReturnState?.parentFormDraft
+  const pickerReturn = pickerReturnState?.pickerReturn
 
   const handleCancel = useCallback(() => {
+    if (returnTo && parentFormDraft != null) {
+      navigate(returnTo, {
+        replace: true,
+        state: { parentFormDraft } satisfies PickerRestoreState,
+      })
+      return
+    }
     navigate(listPath)
-  }, [listPath, navigate])
+  }, [listPath, navigate, parentFormDraft, returnTo])
 
   const handleDelete = useCallback(async () => {
     if (!detailApiRoute || !id || isCreate) {
@@ -607,6 +747,17 @@ function ModelFormPageContent({
       afterSave(saved)
       return
     }
+    if (returnTo && parentFormDraft != null) {
+      const restoreState: PickerRestoreState = { parentFormDraft }
+      if (pickerReturn && pickerReturn.fieldName !== '') {
+        restoreState.pickerSelection = {
+          ...pickerReturn,
+          value: savedRecordToRelationalRef(saved, page),
+        }
+      }
+      navigate(returnTo, { replace: true, state: restoreState })
+      return
+    }
     if (stayOnPage) {
       return
     }
@@ -616,7 +767,19 @@ function ModelFormPageContent({
     } else {
       navigate(listPath)
     }
-  }, [afterSave, detailPath, id, listPath, navigate, save, stayOnPage])
+  }, [
+    afterSave,
+    detailPath,
+    id,
+    listPath,
+    navigate,
+    page,
+    parentFormDraft,
+    pickerReturn,
+    returnTo,
+    save,
+    stayOnPage,
+  ])
 
   return (
     <FormViewTemplate
@@ -638,14 +801,15 @@ function ModelFormPageContent({
   )
 }
 
-function ModelFormShell({
+export function ModelFormShell({
   page,
   afterSave,
   recordIdOverride,
+  initialValues,
   children,
 }: ModelFormPageProps) {
   const { t } = useTranslation()
-  const form = useModelForm(page, recordIdOverride)
+  const form = useModelForm(page, recordIdOverride, initialValues)
 
   const contextValue = useMemo(
     () => ({
@@ -694,6 +858,7 @@ export function ModelFormPage({
   afterSave,
   stayOnPage,
   recordIdOverride,
+  initialValues,
   children,
 }: ModelFormPageProps) {
   const { t } = useTranslation()
@@ -705,13 +870,14 @@ export function ModelFormPage({
         afterSave={afterSave}
         stayOnPage={stayOnPage}
         recordIdOverride={recordIdOverride}
+        initialValues={initialValues}
       >
         {children}
       </ModelFormShell>
     )
   }
 
-  const form = useModelForm(page, recordIdOverride)
+  const form = useModelForm(page, recordIdOverride, initialValues)
 
   const contextValue = useMemo(
     () => ({

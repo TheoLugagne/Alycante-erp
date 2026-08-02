@@ -1,3 +1,4 @@
+import type { PickerReturnTarget } from '../formValues'
 import type { FieldSpec } from '../types'
 import { inferFieldMeta } from './inferFieldMeta'
 import { FieldValue } from './FieldValue'
@@ -10,6 +11,7 @@ export interface FieldCellProps {
   mode: FieldDisplayMode
   fieldsByName?: Map<string, FieldMeta>
   fieldSpecs?: FieldSpec[]
+  pickerTarget?: PickerReturnTarget
   onChange?: (value: unknown) => void
 }
 
@@ -23,6 +25,7 @@ export function FieldCell({
   mode,
   fieldsByName,
   fieldSpecs,
+  pickerTarget,
   onChange,
 }: FieldCellProps) {
   const field = fieldsByName?.get(fieldName) ?? inferFieldMeta(fieldName, value)
@@ -36,6 +39,7 @@ export function FieldCell({
       widget={spec?.widget}
       options={spec?.options}
       domain={spec?.domain}
+      pickerTarget={pickerTarget}
       onChange={onChange}
     />
   )

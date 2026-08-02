@@ -1,5 +1,4 @@
 """Tests for workspace ORM extensions and validations."""
-
 from __future__ import annotations
 
 from unittest.mock import MagicMock
@@ -39,3 +38,4 @@ def test_validate_parent_cycle_allows_valid_chain() -> None:
     env.__getitem__.return_value.browse.return_value = parent
 
     DocumentWorkspaceExtension._validate_parent_cycle(env, 5, 7)
+
