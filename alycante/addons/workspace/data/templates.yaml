@@ -1,0 +1,59 @@
+- model: document.document
+  noupdate: true
+  records:
+    - id: workspace_blank_markdown_document
+      yaml_ref: document.document_workspace_blank_markdown_document
+      name: Blank markdown page
+      content_type: markdown
+      content_markdown: ""
+      is_template: true
+
+- model: document.document
+  noupdate: true
+  records:
+    - id: workspace_blank_html_document
+      yaml_ref: document.document_workspace_blank_html_document
+      name: Blank html page
+      content_type: html
+      content_html: ""
+      is_template: true
+
+- model: document.document
+  noupdate: true
+  records:
+    - id: workspace_blank_text_document
+      yaml_ref: document.document_workspace_blank_text_document
+      name: Blank text page
+      content_type: text
+      content_text: ""
+      is_template: true
+
+- model: workspace.template
+  noupdate: true
+  records:
+    - id: blank_markdown_page
+      yaml_ref: workspace.template_blank_markdown_page
+      name: Blank markdown page
+      description: Empty markdown page
+      is_global: true
+      is_default: true
+      source_document_id:
+        ref: workspace_blank_markdown_document
+
+    - id: blank_html_page
+      yaml_ref: workspace.template_blank_html_page
+      name: Blank html page
+      description: Empty html page
+      is_global: true
+      is_default: true
+      source_document_id:
+        ref: workspace_blank_html_document
+
+    - id: blank_text_page
+      yaml_ref: workspace.template_blank_text_page
+      name: Blank text page
+      description: Empty text page
+      is_global: true
+      is_default: true
+      source_document_id:
+        ref: workspace_blank_text_document

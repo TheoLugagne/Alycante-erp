@@ -158,9 +158,14 @@
 }
 
 .field-html-editor .page-mention,
-.field-html-editor a[data-wikilink] {
+.field-html-editor a[data-wikilink],
+.markdown-wikilink {
   color: var(--link-color, #2563eb);
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 2px;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
 }

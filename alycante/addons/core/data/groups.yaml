@@ -1,9 +1,13 @@
 - model: core.groups
   noupdate: true
   records:
-    - name: Administration
+    - id: administration
+      yaml_ref: core.groups_administration
+      name: Administration
       description: Administration group with highest privileges
       users: [1]
-    - name: Internal
+    - id: internal
+      yaml_ref: core.groups_internal
+      name: Internal
       description: Internal users group
       users: [2]

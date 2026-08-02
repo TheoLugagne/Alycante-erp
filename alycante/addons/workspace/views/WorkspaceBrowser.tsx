@@ -19,6 +19,7 @@ import {
   fetchWorkspaceRecord,
   fetchWorkspaceSidebar,
   fetchWorkspaceTemplates,
+  insertTreeNode,
   moveDocument,
   patchDocumentProperties,
   recordDocumentView,
@@ -32,13 +33,15 @@ export const pageDefinition = {
   id: 'workspace.browser',
   name: 'Workspace Browser',
   type: 'list',
-  path: '/workspace/:id/browse',
+  path: '/workspace/workspaces/:id/browse',
 } as const
 
 interface WorkspaceMainPanelProps {
   documentId: number
   sidebar: SidebarPayload
   favoriteIds: Set<number>
+  saveOnLoad?: boolean
+  onSaveOnLoadComplete?: () => void
   onFavoriteChange: (documentId: number, isFavorite: boolean) => void
   onReloadSidebar: () => Promise<void>
   onSelectPage: (pageId: number) => void
@@ -52,6 +55,8 @@ function WorkspaceMainPanel({
   documentId,
   sidebar,
   favoriteIds,
+  saveOnLoad = false,
+  onSaveOnLoadComplete,
   onFavoriteChange,
   onReloadSidebar,
   onSelectPage,
@@ -66,7 +71,6 @@ function WorkspaceMainPanel({
   const [propertiesSaving, setPropertiesSaving] = useState(false)
   const [propertiesCollapsed, setPropertiesCollapsed] = useState(false)
   const [backlinks, setBacklinks] = useState<BacklinkEntry[]>([])
-  const [backlinksLoading, setBacklinksLoading] = useState(true)
   const [backlinksCollapsed, setBacklinksCollapsed] = useState(false)
   const [contentSnapshot, setContentSnapshot] = useState<{
     content: string
@@ -87,16 +91,16 @@ function WorkspaceMainPanel({
   }, [documentId])
 
   const loadBacklinks = useCallback(async () => {
-    setBacklinksLoading(true)
     try {
       const data = await fetchDocumentBacklinks(documentId)
       setBacklinks(data.backlinks)
-    } finally {
-      setBacklinksLoading(false)
+    } catch {
+      // Keep the current backlinks if a background refresh fails.
     }
   }, [documentId])
 
   useEffect(() => {
+    setBacklinks([])
     void loadProperties()
     void loadBacklinks()
     void recordDocumentView(documentId).then(() => onReloadSidebar())
@@ -209,6 +213,8 @@ function WorkspaceMainPanel({
             pageOptions={pageOptions}
             onContentChange={setContentSnapshot}
             onPageSelect={onSelectPage}
+            saveOnLoad={saveOnLoad}
+            onSaveOnLoadComplete={onSaveOnLoadComplete}
             onSave={() => {
               void loadBacklinks()
               void onReloadSidebar()
@@ -269,8 +275,7 @@ function WorkspaceMainPanel({
             </div>
             {!backlinksCollapsed ? (
               <div className="workspace-browser__backlinks-body">
-                {backlinksLoading ? <p className="workspace-browser__status">Loading…</p> : null}
-                {!backlinksLoading && backlinks.length === 0 ? (
+                {backlinks.length === 0 ? (
                   <p className="workspace-browser__status">No backlinks yet.</p>
                 ) : null}
                 <ul className="workspace-browser__backlinks-list">
@@ -308,6 +313,7 @@ export default function WorkspaceBrowser({ page }: AddonPageProps) {
   const [documentReloadKey, setDocumentReloadKey] = useState(0)
   const [leftSidebarCollapsed, setLeftSidebarCollapsed] = useState(false)
   const [rightPanelCollapsed, setRightPanelCollapsed] = useState(false)
+  const [autoSavePageId, setAutoSavePageId] = useState<number | null>(null)
 
   const selectedPageId = useMemo(() => {
     const raw = searchParams.get('page')
@@ -385,16 +391,19 @@ export default function WorkspaceBrowser({ page }: AddonPageProps) {
   }, [])
 
   const handleCreatePage = useCallback(
-    async (templateId: number | null) => {
+    async (templateId: number) => {
       setTemplatePickerOpen(false)
       const created = await createWorkspacePage(workspaceId, {
         parent_id: createParentId,
         template_id: templateId,
       })
-      await refreshSidebar()
+      setSidebar((current) =>
+        current ? { ...current, tree: insertTreeNode(current.tree, created) } : current,
+      )
+      setAutoSavePageId(Number(created.id))
       selectPage(Number(created.id))
     },
-    [createParentId, refreshSidebar, selectPage, workspaceId],
+    [createParentId, selectPage, workspaceId],
   )
 
   const handleMove = useCallback(
@@ -506,6 +515,8 @@ export default function WorkspaceBrowser({ page }: AddonPageProps) {
               documentId={selectedPageId}
               sidebar={sidebar}
               favoriteIds={favoriteIds}
+              saveOnLoad={autoSavePageId === selectedPageId}
+              onSaveOnLoadComplete={() => setAutoSavePageId(null)}
               onFavoriteChange={handleFavoriteChange}
               onReloadSidebar={refreshSidebar}
               onSelectPage={selectPage}

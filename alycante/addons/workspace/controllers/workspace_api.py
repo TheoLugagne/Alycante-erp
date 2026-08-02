@@ -47,8 +47,16 @@ PROPERTY_VALUE_FIELDS = (
     "value_bool",
     "value_user_id",
 )
-RECENT_PAGE_LIMIT = 20
-TEMPLATE_FIELDS = ("id", "name", "description", "is_default")
+RECENT_PAGE_LIMIT = 3
+TEMPLATE_FIELDS = (
+    "id",
+    "name",
+    "description",
+    "is_default",
+    "is_global",
+    "source_document_id",
+)
+TEMPLATE_READ_FIELDS = TEMPLATE_FIELDS + ("workspace_id",)
 
 
 def _utcnow() -> datetime:
@@ -136,9 +144,58 @@ def _ensure_document_in_workspace(document: Any, workspace_id: int) -> None:
 
 def _workspace_pages(env: Any, workspace_id: int) -> Any:
     return env["document.document"].search(
-        [("workspace_id", "=", int(workspace_id))],
+        [
+            ("workspace_id", "=", int(workspace_id)),
+            ("is_template", "=", False),
+        ],
         order="sequence asc, id asc",
     )
+
+
+def _workspace_templates(env: Any, workspace_id: int) -> Any:
+    return env["workspace.template"].search(
+        [
+            "|",
+            ("workspace_id", "=", int(workspace_id)),
+            ("is_global", "=", True),
+        ],
+        order="is_default desc, is_global desc, name asc, id asc",
+    )
+
+
+def _serialize_template_row(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": row["id"],
+        "name": row["name"],
+        "description": row.get("description"),
+        "is_default": bool(row.get("is_default")),
+        "is_global": bool(row.get("is_global")),
+    }
+
+
+def _content_values_from_template(
+    env: Any,
+    template_row: dict[str, Any],
+    *,
+    fallback_content_type: str,
+) -> tuple[dict[str, Any], int | None]:
+    source_document_id = template_row.get("source_document_id")
+    if source_document_id is None:
+        raise ValidationError(_("Template source document is required."))
+
+    source = _get_document(env, int(source_document_id))
+    source_row = source.read(["is_template", *DOCUMENT_COPY_FIELDS])[0]
+    if not source_row.get("is_template"):
+        raise ValidationError(_("Template source documents must be marked as templates."))
+
+    content_values = {
+        "content_type": source_row.get("content_type") or fallback_content_type,
+        "content_html": source_row.get("content_html"),
+        "content_markdown": source_row.get("content_markdown"),
+        "content_text": source_row.get("content_text"),
+        "icon": source_row.get("icon"),
+    }
+    return content_values, int(source_document_id)
 
 
 def _page_summary(row: dict[str, Any]) -> dict[str, Any]:
@@ -298,6 +355,7 @@ def _duplicate_document(
             **{field: source.get(field) for field in DOCUMENT_COPY_FIELDS},
             "name": _duplicate_name(str(source.get("name") or "")),
             "parent_id": parent_id,
+            "is_template": False,
         }
     )
     _copy_property_values(env, int(source["id"]), int(created.id))
@@ -497,24 +555,9 @@ class WorkspaceTemplatesView(AuthenticatedAPIView, WorkspaceMixin):
             env = get_env()
             _get_workspace(env, workspace_id)
 
-            templates = env["workspace.template"].search(
-                [("workspace_id", "=", int(workspace_id))],
-                order="is_default desc, name asc, id asc",
-            )
+            templates = _workspace_templates(env, workspace_id)
             rows = templates.read(list(TEMPLATE_FIELDS))
-            return Response(
-                {
-                    "templates": [
-                        {
-                            "id": row["id"],
-                            "name": row["name"],
-                            "description": row.get("description"),
-                            "is_default": bool(row.get("is_default")),
-                        }
-                        for row in rows
-                    ]
-                }
-            )
+            return Response({"templates": [_serialize_template_row(row) for row in rows]})
 
         return self._handle(handler)
 
@@ -807,6 +850,10 @@ class WorkspaceCreatePageView(AuthenticatedAPIView, WorkspaceMixin):
             if content_type not in {"markdown", "html", "text"}:
                 raise ValidationError(_("Unsupported content_type."))
 
+            template_id = payload.get("template_id")
+            if template_id is None:
+                raise ValidationError(_("A page template is required."))
+
             create_values: dict[str, Any] = {
                 "name": name,
                 "workspace_id": int(workspace_id),
@@ -818,29 +865,21 @@ class WorkspaceCreatePageView(AuthenticatedAPIView, WorkspaceMixin):
             }
 
             template_source_document_id: int | None = None
-            template_id = payload.get("template_id")
-            if template_id is not None:
-                template = env["workspace.template"].browse(int(template_id)).exists()
-                if not template:
-                    raise MissingError(_("Template not found."))
-                template_row = template.read(["workspace_id", "source_document_id"])[0]
-                if int(template_row["workspace_id"]) != int(workspace_id):
-                    raise ValidationError(_("Template does not belong to this workspace."))
+            template = env["workspace.template"].browse(int(template_id)).exists()
+            if not template:
+                raise MissingError(_("Template not found."))
+            template_row = template.read(list(TEMPLATE_READ_FIELDS))[0]
+            if not template_row.get("is_global") and int(template_row["workspace_id"]) != int(
+                workspace_id
+            ):
+                raise ValidationError(_("Template does not belong to this workspace."))
 
-                source_document_id = template_row.get("source_document_id")
-                if source_document_id is not None:
-                    template_source_document_id = int(source_document_id)
-                    source = _get_document(env, template_source_document_id)
-                    source_row = source.read(list(DOCUMENT_COPY_FIELDS))[0]
-                    create_values.update(
-                        {
-                            "content_type": source_row.get("content_type") or content_type,
-                            "content_html": source_row.get("content_html"),
-                            "content_markdown": source_row.get("content_markdown"),
-                            "content_text": source_row.get("content_text"),
-                            "icon": source_row.get("icon"),
-                        }
-                    )
+            template_content, template_source_document_id = _content_values_from_template(
+                env,
+                template_row,
+                fallback_content_type=content_type,
+            )
+            create_values.update(template_content)
 
             document = env["document.document"].create(create_values)
             if template_source_document_id is not None:

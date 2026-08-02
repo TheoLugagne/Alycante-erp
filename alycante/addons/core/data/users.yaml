@@ -1,12 +1,16 @@
 - model: core.users
   noupdate: true
   records:
-    - name: Admin
+    - id: admin
+      yaml_ref: core.users_admin
+      name: Admin
       email: admin@example.com
       password: admin
       is_superuser: true
       is_active: true
-    - name: User
+    - id: user
+      yaml_ref: core.users_user
+      name: User
       email: user@example.com
       password: user
       is_superuser: false

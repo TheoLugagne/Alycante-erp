@@ -33,10 +33,16 @@ ALLOWED_TAGS = [
     "code",
     "span",
     "div",
+    "details",
+    "summary",
 ]
 
 ALLOWED_ATTRIBUTES: dict[str, list[str]] = {
-    "a": ["href", "title", "target", "rel"],
+    "a": ["href", "title", "target", "rel", "data-wikilink"],
+    "span": ["data-page-mention", "data-wikilink"],
+    "div": ["data-embedded-database-id", "data-callout", "contenteditable"],
+    "ul": ["data-type"],
+    "li": ["data-type", "data-checked"],
     "*": ["class"],
 }
 

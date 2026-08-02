@@ -36,6 +36,7 @@ export interface WorkspaceTemplate {
   name: string
   description?: string | null
   is_default?: boolean | null
+  is_global?: boolean | null
 }
 
 export interface EmbeddedRecordsPayload {
@@ -150,7 +151,7 @@ export function createWorkspacePage(
     name?: string
     parent_id?: number | null
     content_type?: string
-    template_id?: number | null
+    template_id: number
   },
 ): Promise<TreeNode> {
   return dedupedFetchJson<TreeNode>(
@@ -235,6 +236,43 @@ export function findTreeNode(nodes: TreeNode[], nodeId: number | string): TreeNo
     }
   }
   return null
+}
+
+function compareTreeNodes(a: TreeNode, b: TreeNode): number {
+  const sequenceDiff = (a.sequence ?? 0) - (b.sequence ?? 0)
+  if (sequenceDiff !== 0) {
+    return sequenceDiff
+  }
+  return Number(a.id) - Number(b.id)
+}
+
+export function insertTreeNode(tree: TreeNode[], node: TreeNode): TreeNode[] {
+  if (findTreeNode(tree, node.id)) {
+    return tree
+  }
+
+  const newNode: TreeNode = { ...node, children: node.children ?? [] }
+
+  if (node.parent_id == null || findTreeNode(tree, node.parent_id) == null) {
+    const next = [...tree, newNode]
+    next.sort(compareTreeNodes)
+    return next
+  }
+
+  const insertIntoChildren = (nodes: TreeNode[]): TreeNode[] =>
+    nodes.map((item) => {
+      if (String(item.id) === String(node.parent_id)) {
+        const children = [...(item.children ?? []), newNode]
+        children.sort(compareTreeNodes)
+        return { ...item, children }
+      }
+      if (item.children?.length) {
+        return { ...item, children: insertIntoChildren(item.children) }
+      }
+      return item
+    })
+
+  return insertIntoChildren(tree)
 }
 
 export function buildBreadcrumb(nodes: TreeNode[], nodeId: number | string): TreeNode[] {

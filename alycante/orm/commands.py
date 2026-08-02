@@ -189,14 +189,19 @@ def _recompute_remote_after_comodel_write(
     recompute_remote_triggers(recordset, written_field_names)
 
 
-def _prepare_values(recordset: Recordset, vals: dict[str, Any]) -> dict[str, Any]:
+def _prepare_values(
+    recordset: Recordset,
+    vals: dict[str, Any],
+    *,
+    create: bool = False,
+) -> dict[str, Any]:
     model = recordset._model
     prepared: dict[str, Any] = {}
     for name, value in vals.items():
         field = model._fields.get(name)
         if field is None or not _is_local_column_field(field):
             continue
-        if field.readonly:
+        if field.readonly and not create:
             continue
         converted = field.convert(value)
         if getattr(field, "password", False) and (
@@ -212,11 +217,13 @@ def _prepare_parent_values(
     env: Any,
     parent_model: type[Model],
     vals: dict[str, Any],
+    *,
+    create: bool = False,
 ) -> dict[str, Any]:
     from alycante.orm.models import Recordset as RecordsetCls
 
     parent_recordset = RecordsetCls(env, parent_model)
-    return _prepare_values(parent_recordset, vals)
+    return _prepare_values(parent_recordset, vals, create=create)
 
 
 def _is_command_value(value: Any) -> bool:
@@ -523,6 +530,7 @@ def create(
                     env,
                     parent_model,
                     parent_field_vals,
+                    create=True,
                 )
                 parent_table = parent_model._table
                 assert parent_table is not None
@@ -546,7 +554,7 @@ def create(
                 assert parent_row is not None
                 local_vals[fk_field] = int(parent_row["id"])
 
-            prepared = _prepare_values(recordset, local_vals)
+            prepared = _prepare_values(recordset, local_vals, create=True)
             columns = list(prepared.keys()) + [
                 "create_uid",
                 "create_date",

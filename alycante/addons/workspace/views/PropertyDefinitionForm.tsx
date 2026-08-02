@@ -7,7 +7,19 @@ export const pageDefinition = {
   type: 'form',
   model: 'workspace.property.definition',
   path: '/workspace/property-definitions/:id',
-  fields: ['name', 'property_type', 'options', 'sequence', 'workspace_id'],
+  fields: [
+    'name',
+    'property_type',
+    'options',
+    'sequence',
+    'workspace_id',
+    {
+      name: 'value_ids',
+      widget: 'one2many_list',
+      options: { edit: 'full' },
+      domain: [['property_id', '=', '']],
+    },
+  ],
 } as const
 
 export default function PropertyDefinitionForm({ page }: AddonPageProps) {

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { DocumentEditorBody } from '@/core/components/DocumentEditor'
 import { contentFieldForType } from '@/core/components/DocumentEditor/documentEditorShared'
 import { createWikilinkExtensions } from '@/core/fields/richText/WikilinkExtension'
@@ -19,7 +19,7 @@ const DOCUMENT_PAGE: PageDefinition = {
   model: 'document.document',
   api_prefix: 'document/documents',
   api_route: '/api/document/documents/<id>/',
-  fields: ['name', 'content_type', 'content_html', 'content_markdown', 'content_text', 'icon'],
+  fields: ['name', 'content_type', 'content_html', 'content_markdown', 'content_text', 'icon', 'is_template'],
 }
 
 interface ContentSnapshot {
@@ -33,6 +33,8 @@ interface WorkspaceDocumentPanelProps {
   onContentChange?: (snapshot: ContentSnapshot) => void
   onPageSelect?: (pageId: number) => void
   onSave?: () => void
+  saveOnLoad?: boolean
+  onSaveOnLoadComplete?: () => void
 }
 
 function EmbeddedBlocksFromEditor() {
@@ -70,12 +72,113 @@ function ContentSnapshotBridge({
   return null
 }
 
+function AutoSaveOnLoad({
+  enabled,
+  onComplete,
+}: {
+  enabled?: boolean
+  onComplete?: () => void
+}) {
+  const { loading, saving, save, afterSave } = useModelFormContext()
+  const triggeredRef = useRef(false)
+
+  useEffect(() => {
+    if (!enabled || loading || saving || triggeredRef.current) {
+      return
+    }
+
+    triggeredRef.current = true
+    void save().then((saved) => {
+      if (saved && afterSave) {
+        afterSave(saved)
+      }
+      onComplete?.()
+    })
+  }, [afterSave, enabled, loading, onComplete, save, saving])
+
+  return null
+}
+
+function AutoSaveOnChange({
+  documentId,
+  enabled,
+  debounceMs = 800,
+}: {
+  documentId: number
+  enabled?: boolean
+  debounceMs?: number
+}) {
+  const { values, isFormChanged, loading, save, afterSave } = useModelFormContext()
+  const timerRef = useRef<number | null>(null)
+  const saveRef = useRef(save)
+  const afterSaveRef = useRef(afterSave)
+
+  saveRef.current = save
+  afterSaveRef.current = afterSave
+
+  useEffect(() => {
+    if (timerRef.current != null) {
+      window.clearTimeout(timerRef.current)
+      timerRef.current = null
+    }
+  }, [documentId])
+
+  useEffect(() => {
+    if (!enabled || loading || !isFormChanged) {
+      if (timerRef.current != null) {
+        window.clearTimeout(timerRef.current)
+        timerRef.current = null
+      }
+      return
+    }
+
+    if (timerRef.current != null) {
+      window.clearTimeout(timerRef.current)
+    }
+
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null
+      void saveRef.current().then((saved) => {
+        if (saved) {
+          afterSaveRef.current?.(saved)
+        }
+      })
+    }, debounceMs)
+
+    return () => {
+      if (timerRef.current != null) {
+        window.clearTimeout(timerRef.current)
+        timerRef.current = null
+      }
+    }
+  }, [debounceMs, documentId, enabled, isFormChanged, loading, values])
+
+  return null
+}
+
+function DocumentTemplateToggle() {
+  const { values, setFieldValue } = useModelFormContext()
+
+  return (
+    <label className="document-editor__template-toggle">
+      <input
+        type="checkbox"
+        checked={Boolean(values.is_template)}
+        onChange={(event) => setFieldValue('is_template', event.target.checked)}
+      />
+      <span>Use as page template</span>
+    </label>
+  )
+}
+
 export function WorkspaceDocumentPanel({
   documentId,
   pageOptions,
   onContentChange,
   onPageSelect,
   onSave,
+  saveOnLoad = false,
+  onSaveOnLoadComplete,
 }: WorkspaceDocumentPanelProps) {
   const wikiPages = useMemo(
     () =>
@@ -108,11 +211,15 @@ export function WorkspaceDocumentPanel({
   return (
     <>
       <ModelFormPage page={DOCUMENT_PAGE} recordIdOverride={documentId} stayOnPage afterSave={onSave}>
+        <AutoSaveOnLoad enabled={saveOnLoad} onComplete={onSaveOnLoadComplete} />
+        <AutoSaveOnChange documentId={documentId} enabled />
         <ContentSnapshotBridge onChange={onContentChange} />
         <DocumentEditorBody
           page={DOCUMENT_PAGE}
           htmlEditorExtensions={editorExtensions}
           wikiPageOptions={wikiPages}
+          onPageSelect={onPageSelect}
+          headerExtra={<DocumentTemplateToggle />}
           showCancel={false}
           showSettings={false}
         />

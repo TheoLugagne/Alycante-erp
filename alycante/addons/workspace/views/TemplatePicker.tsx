@@ -1,18 +1,26 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Modal } from '@/core/components/Modal'
 import type { WorkspaceTemplate } from './workspaceApi'
 
 interface TemplatePickerProps {
   templates: WorkspaceTemplate[]
-  onSelect: (templateId: number | null) => void
+  onSelect: (templateId: number) => void
   onClose: () => void
 }
 
 export function TemplatePicker({ templates, onSelect, onClose }: TemplatePickerProps) {
   const [selectedId, setSelectedId] = useState<number | null>(() => {
     const defaultTemplate = templates.find((template) => template.is_default)
-    return defaultTemplate?.id ?? null
+    return defaultTemplate?.id ?? templates[0]?.id ?? null
   })
+
+  useEffect(() => {
+    if (selectedId != null && templates.some((template) => template.id === selectedId)) {
+      return
+    }
+    const defaultTemplate = templates.find((template) => template.is_default)
+    setSelectedId(defaultTemplate?.id ?? templates[0]?.id ?? null)
+  }, [selectedId, templates])
 
   return (
     <Modal
@@ -27,7 +35,12 @@ export function TemplatePicker({ templates, onSelect, onClose }: TemplatePickerP
             <button
               type="button"
               className="search__confirm"
-              onClick={() => onSelect(selectedId)}
+              disabled={selectedId == null}
+              onClick={() => {
+                if (selectedId != null) {
+                  onSelect(selectedId)
+                }
+              }}
             >
               Create
             </button>
@@ -35,38 +48,30 @@ export function TemplatePicker({ templates, onSelect, onClose }: TemplatePickerP
         </div>
       }
     >
-      <p className="template-picker__hint">Choose a blank page or start from a template.</p>
-      <div className="template-picker__options">
-        <button
-          type="button"
-          className={
-            selectedId == null
-              ? 'template-picker__option template-picker__option--selected'
-              : 'template-picker__option'
-          }
-          onClick={() => setSelectedId(null)}
-        >
-          <span className="template-picker__option-title">Blank page</span>
-          <span className="template-picker__option-description">Empty markdown page</span>
-        </button>
-        {templates.map((template) => (
-          <button
-            key={template.id}
-            type="button"
-            className={
-              selectedId === template.id
-                ? 'template-picker__option template-picker__option--selected'
-                : 'template-picker__option'
-            }
-            onClick={() => setSelectedId(template.id)}
-          >
-            <span className="template-picker__option-title">{template.name}</span>
-            {template.description ? (
-              <span className="template-picker__option-description">{template.description}</span>
-            ) : null}
-          </button>
-        ))}
-      </div>
+      <p className="template-picker__hint">Choose a page template to start from.</p>
+      {templates.length === 0 ? (
+        <p className="template-picker__hint">No page templates are available.</p>
+      ) : (
+        <div className="template-picker__options">
+          {templates.map((template) => (
+            <button
+              key={template.id}
+              type="button"
+              className={
+                selectedId === template.id
+                  ? 'template-picker__option template-picker__option--selected'
+                  : 'template-picker__option'
+              }
+              onClick={() => setSelectedId(template.id)}
+            >
+              <span className="template-picker__option-title">{template.name}</span>
+              {template.description ? (
+                <span className="template-picker__option-description">{template.description}</span>
+              ) : null}
+            </button>
+          ))}
+        </div>
+      )}
     </Modal>
   )
 }

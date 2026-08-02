@@ -4,12 +4,13 @@ import { GraphCanvas } from '@/core/components/GraphCanvas'
 import type { AddonPageProps } from '@/core/types'
 import { WorkspaceShellHeader } from './WorkspaceShellHeader'
 import { fetchWorkspaceGraph, fetchWorkspaceRecord } from './workspaceApi'
+import { workspaceBrowserPath } from './workspacePaths'
 
 export const pageDefinition = {
   id: 'workspace.graph',
   name: 'Workspace Graph',
   type: 'list',
-  path: '/workspace/:id/graph',
+  path: '/workspace/workspaces/:id/graph',
 } as const
 
 export default function WorkspaceGraph({ page }: AddonPageProps) {
@@ -77,7 +78,9 @@ export default function WorkspaceGraph({ page }: AddonPageProps) {
         nodes={nodes}
         edges={edges}
         highlightNodeIds={highlightPageId != null && Number.isFinite(highlightPageId) ? [highlightPageId] : []}
-        onNodeClick={(node) => navigate(`/workspace/${workspaceId}/browse?page=${node.id}`)}
+        onNodeClick={(node) =>
+          navigate(`${workspaceBrowserPath(workspaceId)}?page=${node.id}`)
+        }
         className="workspace-graph__canvas"
       />
     </div>

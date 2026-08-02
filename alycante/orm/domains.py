@@ -120,6 +120,134 @@ def _field_sql_column(
     return f'{_CHILD_ALIAS}."{field_name}"'
 
 
+def _compile_domain_leaf(
+    term: Any,
+    model: DomainModel,
+    joins: list[str],
+    join_aliases: dict[str, str],
+) -> tuple[str, list[Any]]:
+    if not isinstance(term, (list, tuple)) or len(term) != 3:
+        raise ValidationError(f"Invalid domain term: {term!r}.")
+
+    field_name, operator, value = term
+    if not isinstance(field_name, str):
+        raise ValidationError(f"Invalid domain field name: {field_name!r}.")
+    if operator not in DOMAIN_OPERATORS:
+        raise ValidationError(f"Unsupported domain operator: {operator!r}.")
+
+    field = model._fields.get(field_name)
+    if field is None:
+        raise ValidationError(
+            f"Unknown field {field_name!r} on model {model._name!r}."
+        )
+
+    column = _field_sql_column(
+        model,
+        field_name,
+        field,
+        joins,
+        join_aliases,
+    )
+    sql_operator = DOMAIN_OPERATORS[operator]
+    params: list[Any] = []
+
+    if operator == "in":
+        if not isinstance(value, (list, tuple, set)):
+            raise ValidationError(
+                f"Operator 'in' requires a sequence, got {type(value).__name__}."
+            )
+        values = list(value)
+        if not values:
+            return "FALSE", []
+        placeholders = ", ".join("%s" for _ in values)
+        clause = f"{column} IN ({placeholders})"
+        params.extend(field.convert_to_column(item) for item in values)
+        return clause, params
+
+    if operator == "=" and value is None:
+        return f"{column} IS NULL", []
+    if operator == "!=" and value is None:
+        return f"{column} IS NOT NULL", []
+
+    return f"{column} {sql_operator} %s", [field.convert_to_column(value)]
+
+
+def _domain_has_combinators(domain: Sequence[Any]) -> bool:
+    return any(
+        isinstance(term, str) and term in ("&", "|", "!")
+        for term in domain
+    )
+
+
+def _parse_domain_expression(
+    domain: Sequence[Any],
+    model: DomainModel,
+    joins: list[str],
+    join_aliases: dict[str, str],
+) -> tuple[str, list[Any]]:
+    if not domain:
+        return "TRUE", []
+
+    if not _domain_has_combinators(domain):
+        clauses: list[str] = []
+        params: list[Any] = []
+        for term in domain:
+            clause, term_params = _compile_domain_leaf(
+                term,
+                model,
+                joins,
+                join_aliases,
+            )
+            clauses.append(clause)
+            params.extend(term_params)
+        if not clauses:
+            return "TRUE", []
+        return " AND ".join(clauses), params
+
+    stack: list[tuple[str, list[Any]]] = []
+    for token in reversed(domain):
+        if token == "!":
+            if not stack:
+                raise ValidationError("Invalid domain expression: missing operand for '!'")
+            clause, params = stack.pop()
+            stack.append((f"NOT ({clause})", params))
+            continue
+        if token == "&":
+            if len(stack) < 2:
+                raise ValidationError("Invalid domain expression: missing operand for '&'")
+            right_clause, right_params = stack.pop()
+            left_clause, left_params = stack.pop()
+            stack.append(
+                (
+                    f"({left_clause}) AND ({right_clause})",
+                    left_params + right_params,
+                )
+            )
+            continue
+        if token == "|":
+            if len(stack) < 2:
+                raise ValidationError("Invalid domain expression: missing operand for '|'")
+            right_clause, right_params = stack.pop()
+            left_clause, left_params = stack.pop()
+            stack.append(
+                (
+                    f"({left_clause}) OR ({right_clause})",
+                    left_params + right_params,
+                )
+            )
+            continue
+        if isinstance(token, str):
+            raise ValidationError(f"Unsupported domain combinator: {token!r}.")
+
+        stack.append(
+            _compile_domain_leaf(token, model, joins, join_aliases)
+        )
+
+    if len(stack) != 1:
+        raise ValidationError("Invalid domain expression.")
+    return stack[0]
+
+
 def build_domain_query(
     domain: Sequence[Any],
     model: DomainModel,
@@ -129,77 +257,10 @@ def build_domain_query(
     if not child_table:
         raise ValidationError(f"Model {model._name!r} has no SQL table.")
 
-    if not domain:
-        return DomainQuery(
-            where_sql="TRUE",
-            params=[],
-            from_sql=f'"{child_table}" AS {_CHILD_ALIAS}',
-            id_column=f"{_CHILD_ALIAS}.id",
-        )
-
     joins: list[str] = []
     join_aliases: dict[str, str] = {}
-    clauses: list[str] = []
-    params: list[Any] = []
+    where_sql, params = _parse_domain_expression(domain, model, joins, join_aliases)
 
-    for term in domain:
-        if isinstance(term, str):
-            if term not in ("&", "|", "!"):
-                raise ValidationError(f"Unsupported domain combinator: {term!r}.")
-            if term != "&":
-                raise ValidationError(
-                    f"Domain combinator {term!r} is not supported in Phase 1."
-                )
-            continue
-        if not isinstance(term, (list, tuple)) or len(term) != 3:
-            raise ValidationError(f"Invalid domain term: {term!r}.")
-
-        field_name, operator, value = term
-        if not isinstance(field_name, str):
-            raise ValidationError(f"Invalid domain field name: {field_name!r}.")
-        if operator not in DOMAIN_OPERATORS:
-            raise ValidationError(f"Unsupported domain operator: {operator!r}.")
-
-        field = model._fields.get(field_name)
-        if field is None:
-            raise ValidationError(
-                f"Unknown field {field_name!r} on model {model._name!r}."
-            )
-
-        column = _field_sql_column(
-            model,
-            field_name,
-            field,
-            joins,
-            join_aliases,
-        )
-        sql_operator = DOMAIN_OPERATORS[operator]
-
-        if operator == "in":
-            if not isinstance(value, (list, tuple, set)):
-                raise ValidationError(
-                    f"Operator 'in' requires a sequence, got {type(value).__name__}."
-                )
-            values = list(value)
-            if not values:
-                clauses.append("FALSE")
-                continue
-            placeholders = ", ".join("%s" for _ in values)
-            clauses.append(f"{column} IN ({placeholders})")
-            params.extend(field.convert_to_column(item) for item in values)
-            continue
-
-        if operator == "=" and value is None:
-            clauses.append(f"{column} IS NULL")
-            continue
-        if operator == "!=" and value is None:
-            clauses.append(f"{column} IS NOT NULL")
-            continue
-
-        clauses.append(f"{column} {sql_operator} %s")
-        params.append(field.convert_to_column(value))
-
-    where_sql = " AND ".join(clauses) if clauses else "TRUE"
     from_sql = f'"{child_table}" AS {_CHILD_ALIAS}'
     if joins:
         from_sql = f"{from_sql} {' '.join(joins)}"
@@ -216,7 +277,7 @@ def parse_domain(
     domain: Sequence[Any],
     model: DomainModel,
 ) -> tuple[str, list[Any]]:
-    """Convert a Phase 1 domain list into a SQL ``WHERE`` clause and parameters."""
+    """Convert a domain list into a SQL ``WHERE`` clause and parameters."""
     query = build_domain_query(domain, model)
     return query.where_sql, query.params
 

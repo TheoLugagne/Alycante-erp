@@ -204,6 +204,20 @@
   width: 100%;
 }
 
+.document-editor__template-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 12px;
+  color: var(--text-muted, #6b7280);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.document-editor__template-toggle input {
+  margin: 0;
+}
+
 .workspace-browser .document-editor__markdown-source,
 .workspace-browser .document-editor__text {
   box-sizing: border-box;

@@ -49,6 +49,16 @@ def _extract_names_from_html_attribute(content: str, pattern: re.Pattern[str]) -
     return names
 
 
+def _extract_from_html_text_content(content: str) -> tuple[list[str], list[str]]:
+    """Extract wiki syntax from visible text nodes inside HTML."""
+    text = re.sub(r"<[^>]+>", " ", content)
+    text = html.unescape(text)
+    return (
+        extract_wikilinks_from_markdown(text),
+        extract_page_mentions_from_markdown(text),
+    )
+
+
 def extract_linked_page_names(content: str, content_type: str) -> list[str]:
     names: set[str] = set()
 
@@ -58,6 +68,9 @@ def extract_linked_page_names(content: str, content_type: str) -> list[str]:
     elif content_type == "html":
         names.update(_extract_names_from_html_attribute(content, HTML_WIKILINK_ATTR_PATTERN))
         names.update(_extract_names_from_html_attribute(content, HTML_MENTION_ATTR_PATTERN))
+        plain_wikilinks, plain_mentions = _extract_from_html_text_content(content)
+        names.update(plain_wikilinks)
+        names.update(plain_mentions)
 
     return sorted(names)
 

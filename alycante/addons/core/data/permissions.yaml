@@ -1,7 +1,9 @@
 - model: core.model.access
   noupdate: true
   records:
-    - name: core.administration.permissions.core_module
+    - id: core_module
+      yaml_ref: core.model.access_core_module
+      name: core.administration.permissions.core_module
       model_name: core.module
       group_name: Administration
       perm_read: true
@@ -9,7 +11,9 @@
       perm_create: true
       perm_unlink: true
 
-    - name: core.administration.permissions.core_module_installation
+    - id: core_module_installation
+      yaml_ref: core.model.access_core_module_installation
+      name: core.administration.permissions.core_module_installation
       model_name: core.module.installation
       group_name: Administration
       perm_read: true
@@ -17,7 +21,9 @@
       perm_create: true
       perm_unlink: true
 
-    - name: core.administration.permissions.core_model
+    - id: core_model
+      yaml_ref: core.model.access_core_model
+      name: core.administration.permissions.core_model
       model_name: core.model
       group_name: Administration
       perm_read: true
@@ -25,7 +31,9 @@
       perm_create: true
       perm_unlink: true
 
-    - name: core.administration.permissions.core_field
+    - id: core_field
+      yaml_ref: core.model.access_core_field
+      name: core.administration.permissions.core_field
       model_name: core.field
       group_name: Administration
       perm_read: true
@@ -33,7 +41,9 @@
       perm_create: true
       perm_unlink: true
 
-    - name: core.administration.permissions.core_users
+    - id: core_users
+      yaml_ref: core.model.access_core_users
+      name: core.administration.permissions.core_users
       model_name: core.users
       group_name: Administration
       perm_read: true
@@ -41,7 +51,9 @@
       perm_create: true
       perm_unlink: true
 
-    - name: core.administration.permissions.core_groups
+    - id: core_groups
+      yaml_ref: core.model.access_core_groups
+      name: core.administration.permissions.core_groups
       model_name: core.groups
       group_name: Administration
       perm_read: true
@@ -49,7 +61,9 @@
       perm_create: true
       perm_unlink: true
 
-    - name: core.administration.permissions.core_parameters
+    - id: core_parameters
+      yaml_ref: core.model.access_core_parameters
+      name: core.administration.permissions.core_parameters
       model_name: core.parameters
       group_name: Administration
       perm_read: true
@@ -57,7 +71,9 @@
       perm_create: true
       perm_unlink: true
 
-    - name: core.administration.permissions.core_page
+    - id: core_page
+      yaml_ref: core.model.access_core_page
+      name: core.administration.permissions.core_page
       model_name: core.page
       group_name: Administration
       perm_read: true
@@ -65,7 +81,9 @@
       perm_create: true
       perm_unlink: true
 
-    - name: core.administration.permissions.core_menu_entry
+    - id: core_menu_entry
+      yaml_ref: core.model.access_core_menu_entry
+      name: core.administration.permissions.core_menu_entry
       model_name: core.menu.entry
       group_name: Administration
       perm_read: true

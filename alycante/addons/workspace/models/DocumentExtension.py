@@ -28,6 +28,7 @@ class DocumentWorkspaceExtension(Model):
     child_ids = fields.One2Many("document.document", inverse="parent_id")
     sequence = fields.Integer(default=10)
     icon = fields.Char()
+    is_template = fields.Boolean(default=False)
     property_value_ids = fields.One2Many(
         "workspace.property.value",
         inverse="document_id",

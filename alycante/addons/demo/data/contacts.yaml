@@ -1,7 +1,11 @@
 - model: demo.contact
   noupdate: true
   records:
-    - name: Alice
+    - id: alice
+      yaml_ref: demo.contact_alice
+      name: Alice
       email: alice@example.com
-    - name: Bob
+    - id: bob
+      yaml_ref: demo.contact_bob
+      name: Bob
       email: bob@example.com

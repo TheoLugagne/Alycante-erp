@@ -10,6 +10,7 @@ from alycante.orm import commands
 from alycante.orm.domains import parse_domain
 from alycante.orm.fields import Field
 from alycante.orm.fields_numerics import Integer
+from alycante.orm.fields_textual import Char
 from alycante.orm.inheritance import (
     ClassicalSpec,
     DelegationSpec,
@@ -578,6 +579,8 @@ class Model(metaclass=MetaModel):
     _inherits_map: ClassVar[dict[str, str]] = {}
     _delegation_parents: ClassVar[tuple[type[Model], ...]] = ()
     _registry: ClassVar[ModelRegistry] = registry
+
+    yaml_ref = Char(readonly=True, index=True, unique=True)
 
     @classmethod
     def _rec_name_field(cls) -> str | None:

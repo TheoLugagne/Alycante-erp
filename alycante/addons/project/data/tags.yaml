@@ -1,11 +1,19 @@
 - model: project.tag
   noupdate: true
   records:
-    - name: Bug
+    - id: bug
+      yaml_ref: project.tag_bug
+      name: Bug
       color: "#ef4444"
-    - name: Feature
+    - id: feature
+      yaml_ref: project.tag_feature
+      name: Feature
       color: "#3b82f6"
-    - name: Improvement
+    - id: improvement
+      yaml_ref: project.tag_improvement
+      name: Improvement
       color: "#22c55e"
-    - name: Documentation
+    - id: documentation
+      yaml_ref: project.tag_documentation
+      name: Documentation
       color: "#a855f7"

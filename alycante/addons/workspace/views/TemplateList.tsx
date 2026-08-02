@@ -7,7 +7,7 @@ export const pageDefinition = {
   type: 'list',
   model: 'workspace.template',
   path: '/workspace/templates',
-  fields: ['name', 'description', 'is_default', 'workspace_id'],
+  fields: ['name', 'description', 'is_default', 'is_global', 'workspace_id', 'source_document_id'],
   search: { name: 'ilike', workspace_id: '=' },
 } as const
 

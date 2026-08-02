@@ -8,3 +8,39 @@ menus:
     parent_id: workspace.menu
     page: workspace.workspace.list
     sequence: 10
+
+  - id: workspace.templates
+    name: Templates
+    parent_id: workspace.menu
+    page: workspace.template.list
+    sequence: 20
+
+  - id: workspace.property_definitions
+    name: Property Definitions
+    parent_id: workspace.menu
+    page: workspace.property.definition.list
+    sequence: 30
+
+  - id: workspace.links
+    name: Links
+    parent_id: workspace.menu
+    page: workspace.link.list
+    sequence: 50
+
+  - id: workspace.favorites
+    name: Favorites
+    parent_id: workspace.menu
+    page: workspace.favorite.list
+    sequence: 60
+
+  - id: workspace.page_views
+    name: Page Views
+    parent_id: workspace.menu
+    page: workspace.page.view.list
+    sequence: 70
+
+  - id: workspace.embedded_databases
+    name: Embedded Databases
+    parent_id: workspace.menu
+    page: workspace.embedded.database.list
+    sequence: 80
