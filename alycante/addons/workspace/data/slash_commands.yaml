@@ -1,0 +1,48 @@
+- model: document.slash.command
+  noupdate: true
+  records:
+    - id: workspace_task_list
+      yaml_ref: document.slash.command_workspace_task_list
+      title: To-do list
+      description: Track tasks with checkboxes
+      keywords: todo, task, checkbox
+      target_content_type: all
+      action_key: workspace_task_list
+      sequence: 100
+      active: true
+    - id: workspace_toggle
+      yaml_ref: document.slash.command_workspace_toggle
+      title: Toggle
+      description: Collapsible content block
+      keywords: collapse, details
+      target_content_type: html
+      action_key: workspace_toggle
+      sequence: 110
+      active: true
+    - id: workspace_callout
+      yaml_ref: document.slash.command_workspace_callout
+      title: Callout
+      description: Highlighted info block
+      keywords: info, warning, tip, note
+      target_content_type: all
+      action_key: workspace_callout
+      sequence: 120
+      active: true
+    - id: wikilink
+      yaml_ref: document.slash.command_wikilink
+      title: Page link
+      description: Insert a wikilink to another page
+      keywords: wikilink, internal, page
+      target_content_type: all
+      action_key: wikilink
+      sequence: 130
+      active: true
+    - id: embedded_database
+      yaml_ref: document.slash.command_embedded_database
+      title: Inline database
+      description: Embed a database view in this page
+      keywords: database, table, kanban, embed
+      target_content_type: html
+      action_key: embedded_database
+      sequence: 140
+      active: true

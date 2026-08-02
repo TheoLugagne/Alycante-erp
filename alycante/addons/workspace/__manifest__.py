@@ -4,6 +4,7 @@ manifest = {
     "depends": ["core", "document"],
     "data": [
         "data/templates.yaml",
+        "data/slash_commands.yaml",
     ],
     "pages": [
         "views/WorkspaceList.tsx",

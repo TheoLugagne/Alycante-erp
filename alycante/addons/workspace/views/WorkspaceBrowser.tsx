@@ -1,4 +1,3 @@
-import '@/core/workspace/workspaceEditorExtensions'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { PropertyPanel, type PropertyEntry } from '@/core/components/PropertyPanel'
