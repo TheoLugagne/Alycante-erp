@@ -158,6 +158,66 @@ def test_sync_registry_adds_nullable_column_for_extension_field() -> None:
     assert "NULL" in alter_queries[0]
 
 
+def test_unregister_prefix_restores_base_model_without_removed_extension() -> None:
+    reg = ModelRegistry()
+
+    class Contact(Model):
+        _name = "test.contact"
+        _registry = reg
+
+        name = fields.Char()
+
+    class ContactExtension(Model):
+        _inherit = "test.contact"
+        _registry = reg
+        _addon = "ext"
+        _sequence = 10
+
+        phone = fields.Char()
+
+    reg.resolve_inheritance()
+    assert "phone" in Contact._fields
+
+    reg.unregister_prefix("ext")
+    assert "phone" not in Contact._fields
+    assert Contact._extension_classes == ()
+
+
+def test_unregister_prefix_keeps_remaining_extensions_on_shared_base() -> None:
+    reg = ModelRegistry()
+
+    class Contact(Model):
+        _name = "test.contact"
+        _registry = reg
+
+        name = fields.Char()
+
+    class FirstExtension(Model):
+        _inherit = "test.contact"
+        _registry = reg
+        _addon = "first"
+        _sequence = 10
+
+        phone = fields.Char()
+
+    class SecondExtension(Model):
+        _inherit = "test.contact"
+        _registry = reg
+        _addon = "second"
+        _sequence = 20
+
+        notes = fields.Text()
+
+    reg.resolve_inheritance()
+    assert "phone" in Contact._fields
+    assert "notes" in Contact._fields
+
+    reg.unregister_prefix("first")
+    assert "phone" not in Contact._fields
+    assert "notes" in Contact._fields
+    assert Contact._extension_classes == (SecondExtension,)
+
+
 def test_resolve_is_idempotent_after_reload_style_requeue() -> None:
     reg = ModelRegistry()
 

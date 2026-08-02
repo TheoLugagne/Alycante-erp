@@ -325,8 +325,7 @@ def install_module(env: Environment, slug: str) -> None:
                 f"Cannot install {slug!r}: dependency {dependency!r} is not installed."
             )
 
-    if not _is_addon_code_loaded(env, slug):
-        load_addon(slug, env.registry, _loaded=set(installed))
+    reload_addon(slug, env.registry, _loaded=set(installed))
 
     from alycante.orm.tables import sync_registry
 
