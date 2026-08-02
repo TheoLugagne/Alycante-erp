@@ -4,8 +4,12 @@
 
 - id: document.documents
   name: Documents
-  parent: document.menu
+  parent_id: document.menu
   sequence: 10
   page: document.document.list
 
-
+- id: document.slash_commands
+  name: Slash Commands
+  parent_id: document.menu
+  sequence: 20
+  page: document.slash.command.list

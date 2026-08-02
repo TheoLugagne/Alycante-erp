@@ -6,6 +6,8 @@ manifest = {
         "views/DocumentList.tsx",
         "views/DocumentCreate.tsx",
         "views/DocumentForm.tsx",
+        "views/SlashCommandList.tsx",
+        "views/SlashCommandForm.tsx",
     ],
     "menus": "views/menus.yaml",
     "styles": ["styles/document.css"],
