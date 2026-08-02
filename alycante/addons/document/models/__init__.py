@@ -1,3 +1,4 @@
 from .Document import Document
+from .SlashCommand import SlashCommand
 
-__all__ = ["Document"]
+__all__ = ["Document", "SlashCommand"]

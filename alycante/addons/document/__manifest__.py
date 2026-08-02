@@ -9,4 +9,7 @@ manifest = {
     ],
     "menus": "views/menus.yaml",
     "styles": ["styles/document.css"],
+    "data": [
+        "data/slash_commands.yaml",
+    ],
 }

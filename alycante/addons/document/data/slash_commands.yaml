@@ -1,0 +1,84 @@
+- model: document.slash.command
+  noupdate: true
+  records:
+    - id: heading_1
+      yaml_ref: document.slash.command_heading_1
+      title: Heading 1
+      description: Large section heading
+      keywords: h1, heading
+      target_content_type: all
+      action_key: heading_1
+      sequence: 10
+      active: true
+    - id: heading_2
+      yaml_ref: document.slash.command_heading_2
+      title: Heading 2
+      description: Medium section heading
+      keywords: h2, heading
+      target_content_type: all
+      action_key: heading_2
+      sequence: 20
+      active: true
+    - id: heading_3
+      yaml_ref: document.slash.command_heading_3
+      title: Heading 3
+      description: Small section heading
+      keywords: h3, heading
+      target_content_type: all
+      action_key: heading_3
+      sequence: 30
+      active: true
+    - id: bullet_list
+      yaml_ref: document.slash.command_bullet_list
+      title: Bullet list
+      description: Create a simple bullet list
+      keywords: ul, list
+      target_content_type: all
+      action_key: bullet_list
+      sequence: 40
+      active: true
+    - id: ordered_list
+      yaml_ref: document.slash.command_ordered_list
+      title: Numbered list
+      description: Create a numbered list
+      keywords: ol, list
+      target_content_type: all
+      action_key: ordered_list
+      sequence: 50
+      active: true
+    - id: blockquote
+      yaml_ref: document.slash.command_blockquote
+      title: Quote
+      description: Capture a quote
+      keywords: blockquote
+      target_content_type: all
+      action_key: blockquote
+      sequence: 60
+      active: true
+    - id: code_block
+      yaml_ref: document.slash.command_code_block
+      title: Code block
+      description: Insert a code block
+      keywords: code
+      target_content_type: all
+      action_key: code_block
+      sequence: 70
+      active: true
+    - id: horizontal_rule
+      yaml_ref: document.slash.command_horizontal_rule
+      title: Divider
+      description: Visual divider line
+      keywords: hr, line
+      target_content_type: all
+      action_key: horizontal_rule
+      sequence: 80
+      active: true
+    - id: link
+      yaml_ref: document.slash.command_link
+      title: Link
+      description: Insert a hyperlink
+      keywords: url, anchor, href
+      target_content_type: all
+      action_key: link
+      sequence: 90
+      active: true
