@@ -2,10 +2,11 @@ import Placeholder from '@tiptap/extension-placeholder'
 import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import type { Extensions } from '@tiptap/core'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { replacePlainWikilinksInHtml } from '../../utils/wikilinks'
 import { HtmlEditorBubbleMenu } from './HtmlEditorBubbleMenu'
 import { createHtmlSlashCommandsExtension } from './htmlSlashCommands'
+import type { HtmlSlashCommandItem } from './slashCommandTypes'
 
 export interface HtmlEditorProps {
   value: string
@@ -13,6 +14,7 @@ export interface HtmlEditorProps {
   className?: string
   placeholder?: string
   extensions?: Extensions
+  slashCommands?: readonly HtmlSlashCommandItem[]
 }
 
 const DEFAULT_PLACEHOLDER = "Type '/' for commands…"
@@ -23,7 +25,11 @@ export function HtmlEditor({
   className,
   placeholder = DEFAULT_PLACEHOLDER,
   extensions: extraExtensions,
+  slashCommands = [],
 }: HtmlEditorProps) {
+  const slashCommandsRef = useRef(slashCommands)
+  slashCommandsRef.current = slashCommands
+
   const extensions = useMemo(
     () => [
       StarterKit.configure({
@@ -41,7 +47,7 @@ export function HtmlEditor({
       Placeholder.configure({
         placeholder,
       }),
-      createHtmlSlashCommandsExtension(),
+      createHtmlSlashCommandsExtension(() => slashCommandsRef.current),
       ...(extraExtensions ?? []),
     ],
     [extraExtensions, placeholder],

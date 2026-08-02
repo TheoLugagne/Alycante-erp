@@ -1,27 +1,41 @@
-import { describe, expect, it, beforeEach } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
-  clearRegisteredSlashCommands,
-  getRegisteredSlashCommands,
-  htmlSlashCommands,
-  registerSlashCommands,
-} from '@/core/fields/richText/htmlSlashCommands'
+  buildHtmlSlashCommandItems,
+  filterSlashCommandMenuItems,
+} from '@/core/fields/richText/slashCommandExecutors'
+import { createHtmlSlashCommandsExtension } from '@/core/fields/richText/htmlSlashCommands'
+import type { SlashCommandConfig } from '@/core/fields/richText/slashCommandTypes'
 
-describe('html slash command registry', () => {
-  beforeEach(() => {
-    clearRegisteredSlashCommands()
+const SAMPLE_CONFIGS: SlashCommandConfig[] = [
+  {
+    title: 'Heading 1',
+    description: 'Large section heading',
+    keywords: 'h1, heading',
+    action_key: 'heading_1',
+  },
+  {
+    title: 'Callout',
+    description: 'Insert a callout block',
+    keywords: 'info, note',
+    action_key: 'workspace_callout',
+  },
+]
+
+describe('html slash commands extension', () => {
+  it('builds a TipTap extension from fetched command configs', () => {
+    const commands = buildHtmlSlashCommandItems(SAMPLE_CONFIGS)
+    const extension = createHtmlSlashCommandsExtension(() => commands)
+
+    expect(extension.name).toBe('htmlSlashCommands')
+    expect(extension.config.addProseMirrorPlugins).toBeDefined()
   })
 
-  it('keeps core commands separate from registered addon commands', () => {
-    registerSlashCommands([
-      {
-        title: 'Callout',
-        description: 'Insert a callout block',
-        command: () => {},
-      },
-    ])
+  it('filters commands through the extension getter at query time', () => {
+    const commands = buildHtmlSlashCommandItems(SAMPLE_CONFIGS)
+    const filtered = filterSlashCommandMenuItems(commands, 'callout')
 
-    expect(getRegisteredSlashCommands()).toHaveLength(1)
-    expect(htmlSlashCommands.some((item) => item.title === 'Callout')).toBe(false)
-    expect(getRegisteredSlashCommands()[0]?.title).toBe('Callout')
+    expect(filtered).toHaveLength(1)
+    expect(filtered[0]?.actionKey).toBe('workspace_callout')
+    expect(filtered.some((item) => item.actionKey === 'heading_1')).toBe(false)
   })
 })

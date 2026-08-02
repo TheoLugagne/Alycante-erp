@@ -1,4 +1,4 @@
-import { HtmlEditor, MarkdownDisplay } from '../../fields/richText'
+import { HtmlEditor, MarkdownDisplay, useSlashCommands } from '../../fields/richText'
 import { MarkdownWikilinkTextarea } from '../../fields/richText/MarkdownWikilinkTextarea'
 import type { WikilinkPageOption } from '../../fields/richText/WikilinkExtension'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -91,6 +91,7 @@ export function DocumentContentEditor({
 }: DocumentContentEditorProps) {
   const stringValue = value == null ? '' : String(value)
   const minHeight = useViewportEditorMinHeight()
+  const { commands: htmlSlashCommands } = useSlashCommands('html')
 
   if (contentType === 'html') {
     return (
@@ -100,6 +101,7 @@ export function DocumentContentEditor({
         onChange={onChange}
         extensions={htmlEditorExtensions}
         placeholder={htmlEditorPlaceholder}
+        slashCommands={htmlSlashCommands}
       />
     )
   }
