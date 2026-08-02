@@ -1,7 +1,8 @@
 import { HtmlEditor, MarkdownDisplay, useSlashCommands } from '../../fields/richText'
 import { MarkdownWikilinkTextarea } from '../../fields/richText/MarkdownWikilinkTextarea'
+import { SlashCommandTextarea } from '../../fields/richText/SlashCommandTextarea'
 import type { WikilinkPageOption } from '../../fields/richText/WikilinkExtension'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Extensions } from '@tiptap/core'
 
 function useViewportEditorMinHeight(offset = 160): number {
@@ -17,55 +18,6 @@ function useViewportEditorMinHeight(offset = 160): number {
   }, [offset])
 
   return minHeight
-}
-
-interface AutoGrowTextareaProps {
-  value: string
-  onChange: (value: string) => void
-  className?: string
-  placeholder?: string
-}
-
-function AutoGrowTextarea({
-  value,
-  onChange,
-  className,
-  placeholder,
-}: AutoGrowTextareaProps) {
-  const ref = useRef<HTMLTextAreaElement>(null)
-  const minHeight = useViewportEditorMinHeight()
-
-  const resize = useCallback(() => {
-    const element = ref.current
-    if (!element) {
-      return
-    }
-    element.style.height = '0'
-    element.style.height = `${Math.max(minHeight, element.scrollHeight)}px`
-  }, [minHeight])
-
-  useEffect(() => {
-    resize()
-  }, [resize, value])
-
-  useEffect(() => {
-    window.addEventListener('resize', resize)
-    return () => window.removeEventListener('resize', resize)
-  }, [resize])
-
-  return (
-    <textarea
-      ref={ref}
-      className={className}
-      value={value}
-      placeholder={placeholder}
-      rows={1}
-      onChange={(event) => {
-        onChange(event.target.value)
-        requestAnimationFrame(resize)
-      }}
-    />
-  )
 }
 
 export interface DocumentContentEditorProps {
@@ -92,6 +44,8 @@ export function DocumentContentEditor({
   const stringValue = value == null ? '' : String(value)
   const minHeight = useViewportEditorMinHeight()
   const { commands: htmlSlashCommands } = useSlashCommands('html')
+  const { commands: markdownSlashCommands } = useSlashCommands('markdown')
+  const { commands: textSlashCommands } = useSlashCommands('text')
 
   if (contentType === 'html') {
     return (
@@ -107,6 +61,8 @@ export function DocumentContentEditor({
   }
 
   if (contentType === 'markdown') {
+    const markdownPlaceholder =
+      'Start writing markdown… Type / for commands, [[ for page links. Ctrl+click a link to open it.'
     const textarea =
       wikiPageOptions && wikiPageOptions.length > 0 ? (
         <MarkdownWikilinkTextarea
@@ -115,15 +71,18 @@ export function DocumentContentEditor({
           onChange={onChange}
           pages={wikiPageOptions}
           onPageSelect={onPageSelect}
-          placeholder="Start writing markdown… Type [[ for page links. Ctrl+click a link to open it."
+          slashCommands={markdownSlashCommands}
+          placeholder={markdownPlaceholder}
           minHeight={minHeight}
         />
       ) : (
-        <AutoGrowTextarea
+        <SlashCommandTextarea
           className="field-input document-editor__markdown-source"
           value={stringValue}
           onChange={onChange}
-          placeholder="Start writing markdown…"
+          slashCommands={markdownSlashCommands}
+          placeholder={markdownPlaceholder}
+          minHeight={minHeight}
         />
       )
 
@@ -143,11 +102,13 @@ export function DocumentContentEditor({
   }
 
   return (
-    <AutoGrowTextarea
+    <SlashCommandTextarea
       className="field-input document-editor__text"
       value={stringValue}
       onChange={onChange}
-      placeholder="Start writing…"
+      slashCommands={textSlashCommands}
+      placeholder="Start writing… Type / for commands."
+      minHeight={minHeight}
     />
   )
 }

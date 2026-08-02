@@ -13,6 +13,10 @@ import {
   resolvePageNameToId,
   wikilinkMarkdown,
 } from '../../utils/wikilinks'
+import { TextAreaSlashCommandMenu } from './TextAreaSlashCommandMenu'
+import type { TextAreaSlashCommandItem } from './slashCommandTypes'
+import { getCaretCoordinates } from './textareaCaretUtils'
+import { useTextAreaSlashMenu } from './useTextAreaSlashMenu'
 import type { WikilinkPageOption } from './WikilinkExtension'
 
 interface ActiveSuggestion {
@@ -27,6 +31,7 @@ interface MarkdownWikilinkTextareaProps {
   onChange: (value: string) => void
   pages?: WikilinkPageOption[]
   onPageSelect?: (pageId: number) => void
+  slashCommands?: readonly TextAreaSlashCommandItem[]
   className?: string
   placeholder?: string
   minHeight?: number
@@ -69,64 +74,12 @@ function getActiveSuggestion(value: string, cursor: number): ActiveSuggestion | 
   return null
 }
 
-function getCaretCoordinates(
-  textarea: HTMLTextAreaElement,
-  position: number,
-): { top: number; left: number } {
-  const style = window.getComputedStyle(textarea)
-  const div = document.createElement('div')
-  const properties = [
-    'boxSizing',
-    'width',
-    'fontFamily',
-    'fontSize',
-    'fontWeight',
-    'fontStyle',
-    'letterSpacing',
-    'textTransform',
-    'wordSpacing',
-    'textIndent',
-    'paddingTop',
-    'paddingRight',
-    'paddingBottom',
-    'paddingLeft',
-    'borderTopWidth',
-    'borderRightWidth',
-    'borderBottomWidth',
-    'borderLeftWidth',
-    'lineHeight',
-  ] as const
-
-  div.style.position = 'absolute'
-  div.style.visibility = 'hidden'
-  div.style.whiteSpace = 'pre-wrap'
-  div.style.wordWrap = 'break-word'
-  div.style.overflow = 'hidden'
-
-  for (const property of properties) {
-    div.style[property] = style[property]
-  }
-
-  div.style.width = `${textarea.clientWidth}px`
-  div.textContent = textarea.value.slice(0, position)
-
-  const marker = document.createElement('span')
-  marker.textContent = textarea.value.slice(position) || '.'
-  div.appendChild(marker)
-
-  document.body.appendChild(div)
-  const top = marker.offsetTop - textarea.scrollTop
-  const left = marker.offsetLeft - textarea.scrollLeft
-  document.body.removeChild(div)
-
-  return { top, left }
-}
-
 export function MarkdownWikilinkTextarea({
   value,
   onChange,
   pages = [],
   onPageSelect,
+  slashCommands = [],
   className,
   placeholder,
   minHeight = 480,
@@ -156,6 +109,23 @@ export function MarkdownWikilinkTextarea({
     element.style.height = '0'
     element.style.height = `${Math.max(minHeight, element.scrollHeight)}px`
   }, [minHeight])
+
+  const {
+    filteredCommands: slashFilteredCommands,
+    selectedIndex: slashSelectedIndex,
+    menuPosition: slashMenuPosition,
+    showMenu: showSlashMenu,
+    applyCommand: applySlashCommand,
+    handleKeyDown: handleSlashKeyDown,
+  } = useTextAreaSlashMenu({
+    value,
+    cursor,
+    slashCommands,
+    textareaRef,
+    onChange,
+    onCursorChange: setCursor,
+    resize,
+  })
 
   useEffect(() => {
     resize()
@@ -214,6 +184,10 @@ export function MarkdownWikilinkTextarea({
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLTextAreaElement>) => {
+      if (handleSlashKeyDown(event)) {
+        return
+      }
+
       if (activeSuggestion && suggestions.length > 0) {
         if (event.key === 'ArrowDown') {
           event.preventDefault()
@@ -243,7 +217,7 @@ export function MarkdownWikilinkTextarea({
         }
       }
     },
-    [activeSuggestion, applySuggestion, selectedIndex, suggestions],
+    [activeSuggestion, applySuggestion, handleSlashKeyDown, selectedIndex, suggestions],
   )
 
   const handleClick = useCallback(
@@ -274,7 +248,9 @@ export function MarkdownWikilinkTextarea({
     [onPageSelect, pages, value],
   )
 
-  const showMenu = Boolean(activeSuggestion && suggestions.length > 0 && menuPosition)
+  const showWikilinkMenu = Boolean(
+    !showSlashMenu && activeSuggestion && suggestions.length > 0 && menuPosition,
+  )
 
   return (
     <div className="wikilink-textarea">
@@ -294,7 +270,15 @@ export function MarkdownWikilinkTextarea({
           requestAnimationFrame(resize)
         }}
       />
-      {showMenu && menuPosition ? (
+      {showSlashMenu && slashMenuPosition ? (
+        <TextAreaSlashCommandMenu
+          items={slashFilteredCommands}
+          selectedIndex={slashSelectedIndex}
+          position={slashMenuPosition}
+          onSelect={applySlashCommand}
+        />
+      ) : null}
+      {showWikilinkMenu && menuPosition ? (
         <div
           className="html-slash-menu wikilink-textarea__menu"
           role="listbox"
@@ -326,7 +310,7 @@ export function MarkdownWikilinkTextarea({
           ))}
         </div>
       ) : null}
-      {showMenu && suggestions.length === 0 ? (
+      {showWikilinkMenu && suggestions.length === 0 ? (
         <div
           className="html-slash-menu wikilink-textarea__menu"
           style={{ top: menuPosition?.top, left: menuPosition?.left }}
