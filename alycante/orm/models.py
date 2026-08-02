@@ -220,9 +220,48 @@ class ModelRegistry:
     def unregister(self, name: str) -> None:
         self._models.pop(name, None)
 
+    def _reapply_extension_inheritance(self, target_names: set[str]) -> None:
+        """Restore and re-merge extensions onto *target_names* after an addon unload."""
+        if not target_names:
+            return
+
+        for target_name in sorted(target_names):
+            base = self._models.get(target_name)
+            if base is None:
+                continue
+
+            remaining_specs = self._pending_extensions.get(target_name, [])
+            restore_model_inheritance_state(base)
+            if remaining_specs:
+                sorted_specs = sort_extensions(remaining_specs)
+                base._fields = merge_extension_fields(base, sorted_specs)
+                merge_extension_methods(base, sorted_specs)
+                base._extension_classes = tuple(spec.cls for spec in sorted_specs)
+            else:
+                base._extension_classes = ()
+
+        from alycante.orm.compute import validate_computed_fields
+        from alycante.orm.fields_relational import validate_relational_fields
+        from alycante.orm.onchange import validate_onchange_handlers
+
+        validate_relational_fields(self)
+        validate_computed_fields(self)
+        validate_onchange_handlers(self)
+
     def unregister_prefix(self, prefix: str) -> None:
         slug = prefix.rstrip(".")
-        for name in [key for key in self._models if key.startswith(prefix)]:
+        normalized_prefix = f"{slug}."
+
+        affected_targets: set[str] = set()
+        for target_name, model in self._models.items():
+            extension_classes = getattr(model, "_extension_classes", ())
+            if any(getattr(cls, "_addon", None) == slug for cls in extension_classes):
+                affected_targets.add(target_name)
+        for target, specs in self._pending_extensions.items():
+            if any(spec.addon == slug for spec in specs):
+                affected_targets.add(target)
+
+        for name in [key for key in self._models if key.startswith(normalized_prefix)]:
             del self._models[name]
         for target, specs in list(self._pending_extensions.items()):
             remaining = [spec for spec in specs if spec.addon != slug]
@@ -236,6 +275,7 @@ class ModelRegistry:
         self._pending_delegation = [
             spec for spec in self._pending_delegation if spec.addon != slug
         ]
+        self._reapply_extension_inheritance(affected_targets)
 
 
 registry = ModelRegistry()
