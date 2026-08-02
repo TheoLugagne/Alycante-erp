@@ -7,10 +7,11 @@ import {
   forwardRef,
   useEffect,
   useImperativeHandle,
+  useRef,
   useState,
 } from 'react'
 import { pageMentionHtml, replacePlainWikilinksInHtml, wikilinkHtml } from '../../utils/wikilinks'
-import type { SlashCommandListRef } from './htmlSlashCommands'
+import type { SlashCommandListRef } from './SlashCommandList'
 
 export interface WikilinkPageOption {
   id: number | string
@@ -39,10 +40,15 @@ type SuggestionListProps = Pick<SuggestionProps<SuggestionItem, SuggestionItem>,
 const WikilinkSuggestionList = forwardRef<SuggestionListRef, SuggestionListProps>(
   function WikilinkSuggestionList({ items, command }, ref) {
     const [selectedIndex, setSelectedIndex] = useState(0)
+    const itemRefs = useRef<Array<HTMLButtonElement | null>>([])
 
     useEffect(() => {
       setSelectedIndex(0)
     }, [items])
+
+    useEffect(() => {
+      itemRefs.current[selectedIndex]?.scrollIntoView({ block: 'nearest' })
+    }, [selectedIndex])
 
     useImperativeHandle(ref, () => ({
       onKeyDown: (event: KeyboardEvent) => {
@@ -81,6 +87,9 @@ const WikilinkSuggestionList = forwardRef<SuggestionListRef, SuggestionListProps
         {items.map((item, index) => (
           <button
             key={item.id}
+            ref={(element) => {
+              itemRefs.current[index] = element
+            }}
             type="button"
             className={
               index === selectedIndex

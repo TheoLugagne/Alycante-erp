@@ -18,8 +18,9 @@ export { HtmlEditor } from './HtmlEditor'
 export type { HtmlEditorProps } from './HtmlEditor'
 export { HtmlEditorBubbleMenu } from './HtmlEditorBubbleMenu'
 export type { HtmlEditorBubbleMenuProps } from './HtmlEditorBubbleMenu'
-export { createHtmlSlashCommandsExtension, SlashCommandList } from './htmlSlashCommands'
-export type { SlashCommandListRef } from './htmlSlashCommands'
+export { createHtmlSlashCommandsExtension } from './htmlSlashCommands'
+export { SlashCommandList } from './SlashCommandList'
+export type { SlashCommandListRef } from './SlashCommandList'
 export {
   buildHtmlSlashCommandItems,
   buildTextAreaSlashCommandItems,

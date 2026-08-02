@@ -85,6 +85,7 @@ export function MarkdownWikilinkTextarea({
   minHeight = 480,
 }: MarkdownWikilinkTextareaProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const wikilinkItemRefs = useRef<Array<HTMLButtonElement | null>>([])
   const [cursor, setCursor] = useState(0)
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [menuPosition, setMenuPosition] = useState<{ top: number; left: number } | null>(null)
@@ -139,6 +140,10 @@ export function MarkdownWikilinkTextarea({
   useEffect(() => {
     setSelectedIndex(0)
   }, [activeSuggestion?.query, activeSuggestion?.kind])
+
+  useEffect(() => {
+    wikilinkItemRefs.current[selectedIndex]?.scrollIntoView({ block: 'nearest' })
+  }, [selectedIndex])
 
   useEffect(() => {
     const textarea = textareaRef.current
@@ -287,6 +292,9 @@ export function MarkdownWikilinkTextarea({
           {suggestions.map((page, index) => (
             <button
               key={String(page.id)}
+              ref={(element) => {
+                wikilinkItemRefs.current[index] = element
+              }}
               type="button"
               className={
                 index === selectedIndex
