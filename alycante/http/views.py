@@ -124,9 +124,7 @@ class ModelListCreateView(PublicAPIView):
     search_filters: ClassVar[dict[str, tuple[str, str]]] = {}
     order: ClassVar[str | None] = "id desc"
 
-    def get(self, request: Request) -> Response:
-        env = get_env()
-        Model = env[self.model_name]
+    def build_search_domain(self, request: Request) -> list[Any]:
         domain: list[Any] = []
 
         for param, (field_name, operator) in self.search_filters.items():
@@ -135,6 +133,16 @@ class ModelListCreateView(PublicAPIView):
                 if operator in {"ilike", "like"}:
                     value = f"%{value}%"
                 domain.append((field_name, operator, value))
+
+        return domain
+
+    def get(self, request: Request) -> Response:
+        env = get_env()
+        Model = env[self.model_name]
+        try:
+            domain = self.build_search_domain(request)
+        except ValidationError as exc:
+            return orm_error_response(exc)
 
         records = Model.search(domain, order=self.order)
         field_names = self.fields

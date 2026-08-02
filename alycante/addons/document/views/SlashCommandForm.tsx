@@ -7,6 +7,7 @@ export const pageDefinition = {
   type: 'form',
   model: 'document.slash.command',
   path: '/document/slash-commands/:id',
+  api_prefix: 'document/slash/commands',
   fields: [
     'title',
     'description',

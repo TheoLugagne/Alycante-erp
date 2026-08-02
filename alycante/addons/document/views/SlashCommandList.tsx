@@ -7,6 +7,7 @@ export const pageDefinition = {
   type: 'list',
   model: 'document.slash.command',
   path: '/document/slash-commands',
+  api_prefix: 'document/slash/commands',
   fields: ['sequence', 'title', 'target_content_type', 'action_key', 'active'],
   search: { title: 'ilike', action_key: 'ilike', keywords: 'ilike' },
 } as const

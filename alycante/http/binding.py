@@ -42,6 +42,22 @@ def _django_path(api_route: str) -> str:
     return path.lstrip("/")
 
 
+def _normalize_route_path(path: str) -> str:
+    normalized = path.strip().lstrip("/")
+    if normalized and not normalized.endswith("/"):
+        normalized = f"{normalized}/"
+    return normalized
+
+
+def _route_path_is_registered(api_route: str) -> bool:
+    """Return whether a controller already registered *api_route*."""
+    target = _normalize_route_path(_django_path(api_route))
+    for route in route_registry.items():
+        if _normalize_route_path(route.path) == target:
+            return True
+    return False
+
+
 def _has_list_page_for_route(page: PageDefinition) -> bool:
     if not page.api_route:
         return False
@@ -127,6 +143,9 @@ def _register_model_page_route(
         raise AlycanteError(
             f"Page {page.page_id!r} with model {page.model!r} has no api_route."
         )
+
+    if _route_path_is_registered(page.api_route):
+        return
 
     if page.type in {"list", "kanban"}:
         view_cls = _create_list_view(page)
@@ -266,7 +285,11 @@ def _bind_menus(*, env: Environment | None = None) -> None:
 
 def _is_bound_model_route(route: RouteDefinition) -> bool:
     view = route.view
-    return isinstance(view, type) and (
+    if not isinstance(view, type):
+        return False
+    if view.__module__ != __name__:
+        return False
+    return (
         issubclass(view, ModelListCreateView)
         or issubclass(view, ModelDetailView)
         or issubclass(view, ModelUnlinkView)
