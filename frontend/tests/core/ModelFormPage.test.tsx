@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ModelFormPage } from '@/core/ModelFormPage'
 import { clearPendingPickerRestore } from '@/core/formValues'
 import type { FieldMeta } from '@/core/fields/types'
-import type { PageDefinition } from '@/core/types'
+import type { ModelRecord, PageDefinition } from '@/core/types'
 
 const dedupedFetchJsonMock = vi.fn()
 const fetchMock = vi.fn()
@@ -139,6 +139,8 @@ async function renderFormPage(options: {
   page: PageDefinition
   path: string
   state?: unknown
+  stayOnPage?: boolean
+  afterSave?: (saved: ModelRecord) => void
   onLocationChange?: (location: ReturnType<typeof useLocation>) => void
   extraRoutes?: PageDefinition[]
 }) {
@@ -168,7 +170,11 @@ async function renderFormPage(options: {
               createElement(Route, {
                 key: page.page_id,
                 path: page.path,
-                element: createElement(ModelFormPage, { page }),
+                element: createElement(ModelFormPage, {
+                  page,
+                  stayOnPage: options.stayOnPage,
+                  afterSave: options.afterSave,
+                }),
               }),
             ),
           ),
@@ -345,5 +351,108 @@ describe('ModelFormPage picker return flow', () => {
     expect(second.container.textContent).toContain('Done')
 
     second.unmount()
+  })
+
+  it('navigates to the record form after create save', async () => {
+    let latestLocation: ReturnType<typeof useLocation> | null = null
+
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ id: 9, name: 'New Project' }),
+    })
+    dedupedFetchJsonMock.mockResolvedValue({ id: 9, name: 'New Project' })
+
+    const { container, unmount } = await renderFormPage({
+      page: projectPage,
+      path: '/project/projects/new',
+      onLocationChange: (location) => {
+        latestLocation = location
+      },
+    })
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    const saveButton = container.querySelector(
+      '.form-actions__btn--primary',
+    ) as HTMLButtonElement
+
+    await act(async () => {
+      saveButton.click()
+      await Promise.resolve()
+    })
+
+    expect(latestLocation?.pathname).toBe('/project/projects/9')
+
+    unmount()
+  })
+
+  it('clears saving state after create when staying on the page', async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ id: 9, name: 'New Status', display_name: 'New Status' }),
+    })
+
+    const { container, unmount } = await renderFormPage({
+      page: statusCreatePage,
+      path: '/project/status/new',
+      stayOnPage: true,
+    })
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    const saveButton = container.querySelector(
+      '.form-actions__btn--primary',
+    ) as HTMLButtonElement
+
+    await act(async () => {
+      saveButton.click()
+      await Promise.resolve()
+    })
+
+    expect(saveButton.disabled).toBe(false)
+
+    unmount()
+  })
+
+  it('navigates to the record form after create even when afterSave is set', async () => {
+    let latestLocation: ReturnType<typeof useLocation> | null = null
+    const afterSave = vi.fn()
+
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ id: 9, name: 'New Project' }),
+    })
+    dedupedFetchJsonMock.mockResolvedValue({ id: 9, name: 'New Project' })
+
+    const { container, unmount } = await renderFormPage({
+      page: projectPage,
+      path: '/project/projects/new',
+      afterSave,
+      onLocationChange: (location) => {
+        latestLocation = location
+      },
+    })
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    const saveButton = container.querySelector(
+      '.form-actions__btn--primary',
+    ) as HTMLButtonElement
+
+    await act(async () => {
+      saveButton.click()
+      await Promise.resolve()
+    })
+
+    expect(afterSave).toHaveBeenCalled()
+    expect(latestLocation?.pathname).toBe('/project/projects/9')
+
+    unmount()
   })
 })

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { ModelFormPage } from '@/core/ModelFormPage'
 import type { AddonPageProps } from '@/core/types'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { WorkspaceShellHeader } from './WorkspaceShellHeader'
 import { fetchWorkspaceRecord } from './workspaceApi'
+import { workspaceBrowserPath } from './workspacePaths'
 
 export const pageDefinition = {
   id: 'workspace.workspace.form',
@@ -29,6 +30,7 @@ export const pageDefinition = {
 
 export default function WorkspaceForm({ page }: AddonPageProps) {
   const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
   const workspaceId = id && id !== 'new' ? id : null
   const [workspaceName, setWorkspaceName] = useState('Workspace')
 
@@ -57,7 +59,13 @@ export default function WorkspaceForm({ page }: AddonPageProps) {
       <ModelFormPage
         page={page}
         stayOnPage
-        afterSave={(saved) => setWorkspaceName(String(saved.name ?? 'Workspace'))}
+        afterSave={(saved) => {
+          if (workspaceId == null && saved.id != null) {
+            navigate(workspaceBrowserPath(saved.id))
+            return
+          }
+          setWorkspaceName(String(saved.name ?? 'Workspace'))
+        }}
       />
     </div>
   )

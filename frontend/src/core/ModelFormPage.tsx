@@ -481,17 +481,8 @@ function useModelForm(
           parentRecordId: parseRecordId(recordId),
         },
       )
-    } catch (err) {
-      setFormError(
-        err instanceof Error ? err.message : t('errors.failedSaveRelated'),
-      )
-      setSaving(false)
-      return null
-    }
 
-    const payload = serializeRecordPayload(workingValues, editableColumns, fieldsByName)
-
-    try {
+      const payload = serializeRecordPayload(workingValues, editableColumns, fieldsByName)
       const response = await fetch(apiRouteForRecord(page.api_route!, recordId!), localeFetchInit({
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -518,7 +509,13 @@ function useModelForm(
       setFieldErrors({})
       return merged
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : t('errors.failedSaveRecord'))
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : isCreate
+            ? t('errors.failedSaveRelated')
+            : t('errors.failedSaveRecord'),
+      )
       return null
     } finally {
       setSaving(false)
@@ -745,6 +742,8 @@ function ModelFormPageContent({
     }
     if (afterSave) {
       afterSave(saved)
+    }
+    if (stayOnPage) {
       return
     }
     if (returnTo && parentFormDraft != null) {
@@ -756,9 +755,6 @@ function ModelFormPageContent({
         }
       }
       navigate(returnTo, { replace: true, state: restoreState })
-      return
-    }
-    if (stayOnPage) {
       return
     }
     const recordId = saved.id ?? id
