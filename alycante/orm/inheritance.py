@@ -260,7 +260,12 @@ def restore_model_inheritance_state(cls: type[Model]) -> None:
     """Restore *cls* to its pre-extension state before re-merging."""
     snapshot_fields = getattr(cls, "_inheritance_fields_snapshot", None)
     if snapshot_fields is not None:
-        cls._fields = {name: field.copy() for name, field in snapshot_fields.items()}
+        restored: dict[str, Field] = {}
+        for field_name, field in snapshot_fields.items():
+            copy = field.copy()
+            copy.name = field_name
+            restored[field_name] = copy
+        cls._fields = restored
 
     snapshot_attrs = getattr(cls, "_inheritance_attrs_snapshot", None)
     if snapshot_attrs is None:

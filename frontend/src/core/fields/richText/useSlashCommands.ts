@@ -6,41 +6,59 @@ import {
 } from './slashCommandExecutors'
 import type {
   ContentType,
+  EditorScope,
   SlashCommandConfig,
   UseSlashCommandsResult,
 } from './slashCommandTypes'
 
 const SLASH_COMMANDS_API = '/api/document/slash/commands/'
 
-const commandsCache = new Map<ContentType, Promise<SlashCommandConfig[]>>()
+type SlashCommandsCacheKey = `${ContentType}:${EditorScope}`
+
+const commandsCache = new Map<SlashCommandsCacheKey, Promise<SlashCommandConfig[]>>()
 
 export function clearSlashCommandsCache(): void {
   commandsCache.clear()
 }
 
-async function fetchSlashCommands(contentType: ContentType): Promise<SlashCommandConfig[]> {
-  const cached = commandsCache.get(contentType)
+async function fetchSlashCommands(
+  contentType: ContentType,
+  editorScope: EditorScope,
+): Promise<SlashCommandConfig[]> {
+  const cacheKey: SlashCommandsCacheKey = `${contentType}:${editorScope}`
+  const cached = commandsCache.get(cacheKey)
   if (cached) {
     return cached
   }
 
-  const url = `${SLASH_COMMANDS_API}?target_content_type=${encodeURIComponent(contentType)}`
+  const params = new URLSearchParams({
+    target_content_type: contentType,
+    editor_scope: editorScope,
+  })
+  const url = `${SLASH_COMMANDS_API}?${params.toString()}`
   const promise = dedupedFetchJson<SlashCommandConfig[]>(url)
-  commandsCache.set(contentType, promise)
+  commandsCache.set(cacheKey, promise)
 
   try {
     return await promise
   } catch (error) {
-    commandsCache.delete(contentType)
+    commandsCache.delete(cacheKey)
     throw error
   }
 }
 
-export function useSlashCommands(contentType: 'html'): UseSlashCommandsResult<'html'>
+export function useSlashCommands(
+  contentType: 'html',
+  editorScope?: EditorScope,
+): UseSlashCommandsResult<'html'>
 export function useSlashCommands(
   contentType: 'markdown' | 'text',
+  editorScope?: EditorScope,
 ): UseSlashCommandsResult<'markdown' | 'text'>
-export function useSlashCommands(contentType: ContentType): UseSlashCommandsResult<ContentType> {
+export function useSlashCommands(
+  contentType: ContentType,
+  editorScope: EditorScope = 'document',
+): UseSlashCommandsResult<ContentType> {
   const [configs, setConfigs] = useState<SlashCommandConfig[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -50,7 +68,7 @@ export function useSlashCommands(contentType: ContentType): UseSlashCommandsResu
     setLoading(true)
     setError(null)
 
-    void fetchSlashCommands(contentType)
+    void fetchSlashCommands(contentType, editorScope)
       .then((rows) => {
         if (!cancelled) {
           setConfigs(rows)
@@ -71,7 +89,7 @@ export function useSlashCommands(contentType: ContentType): UseSlashCommandsResu
     return () => {
       cancelled = true
     }
-  }, [contentType])
+  }, [contentType, editorScope])
 
   const commands = useMemo(() => {
     if (contentType === 'html') {

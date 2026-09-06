@@ -7,6 +7,15 @@
       description: Track tasks with checkboxes
       keywords: todo, task, checkbox
       target_content_type: all
+      action_type: insert_text
+      editor_scope: workspace
+      content_html: '<ul data-type="taskList"><li data-type="taskItem" data-checked="false"><p>Task</p></li></ul>'
+      content_markdown: |
+        - [ ] Task
+
+      content_text: |
+        - [ ] Task
+
       action_key: workspace_task_list
       sequence: 100
       active: true
@@ -16,6 +25,9 @@
       description: Collapsible content block
       keywords: collapse, details
       target_content_type: html
+      action_type: insert_text
+      editor_scope: workspace
+      content_html: '<details class="workspace-toggle"><summary>Toggle</summary><p>Hidden content</p></details>'
       action_key: workspace_toggle
       sequence: 110
       active: true
@@ -25,6 +37,15 @@
       description: Highlighted info block
       keywords: info, warning, tip, note
       target_content_type: all
+      action_type: insert_text
+      editor_scope: workspace
+      content_html: '<div class="workspace-callout workspace-callout--info" data-callout="info"><p>Callout text</p></div>'
+      content_markdown: |
+        > [!info] Callout text
+
+      content_text: |
+        [info] Callout text
+
       action_key: workspace_callout
       sequence: 120
       active: true
@@ -34,6 +55,11 @@
       description: Insert a wikilink to another page
       keywords: wikilink, internal, page
       target_content_type: all
+      action_type: insert_text
+      editor_scope: workspace
+      content_html: '<a href="#" data-wikilink="Page name">Page name</a>'
+      content_markdown: '[[Page name]]'
+      content_text: '[[Page name]]'
       action_key: wikilink
       sequence: 130
       active: true
@@ -43,6 +69,8 @@
       description: Embed a database view in this page
       keywords: database, table, kanban, embed
       target_content_type: html
+      action_type: builtin
+      editor_scope: workspace
       action_key: embedded_database
       sequence: 140
       active: true

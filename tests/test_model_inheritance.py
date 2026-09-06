@@ -158,6 +158,39 @@ def test_sync_registry_adds_nullable_column_for_extension_field() -> None:
     assert "NULL" in alter_queries[0]
 
 
+def test_unregister_prefix_restores_many2many_fields_on_base_model() -> None:
+    reg = ModelRegistry()
+
+    class Tag(Model):
+        _name = "test.tag"
+        _registry = reg
+
+        name = fields.Char()
+
+    class Article(Model):
+        _name = "test.article"
+        _registry = reg
+
+        name = fields.Char()
+        tag_ids = fields.Many2Many("test.tag")
+
+    class ArticleExtension(Model):
+        _inherit = "test.article"
+        _registry = reg
+        _addon = "ext"
+        _sequence = 10
+
+        summary = fields.Char()
+
+    reg.resolve_inheritance()
+    assert "summary" in Article._fields
+
+    reg.unregister_prefix("ext")
+
+    assert "summary" not in Article._fields
+    assert Article._fields["tag_ids"].name == "tag_ids"
+
+
 def test_unregister_prefix_restores_base_model_without_removed_extension() -> None:
     reg = ModelRegistry()
 

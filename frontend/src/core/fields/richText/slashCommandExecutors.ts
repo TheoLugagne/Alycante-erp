@@ -1,23 +1,15 @@
 import type { Editor, Range } from '@tiptap/core'
-import { WORKSPACE_EMBEDDED_DATABASE_EVENT } from '../../workspace/workspaceEditorExtensions'
-import { wikilinkHtml, wikilinkMarkdown } from '../../utils/wikilinks'
 import { normalizeEditorLinkUrl } from './editorLinkUtils'
 import type {
   ContentType,
   HtmlSlashCommandItem,
+  SlashCommandActionType,
   SlashCommandConfig,
   SlashCommandExecutor,
   TextAreaSlashCommandItem,
 } from './slashCommandTypes'
 
-const TASK_LIST_HTML =
-  '<ul data-type="taskList"><li data-type="taskItem" data-checked="false"><p>Task</p></li></ul>'
-
-const TOGGLE_HTML =
-  '<details class="workspace-toggle"><summary>Toggle</summary><p>Hidden content</p></details>'
-
-const CALLOUT_HTML =
-  '<div class="workspace-callout workspace-callout--info" data-callout="info"><p>Callout text</p></div>'
+const slashCommandExecutors: Record<string, SlashCommandExecutor> = {}
 
 function htmlChain(editor: Editor, range: Range) {
   return editor.chain().focus().deleteRange(range)
@@ -34,166 +26,117 @@ function promptLinkInsertion(
   insert(href, url.trim())
 }
 
-export const slashCommandExecutors: Record<string, SlashCommandExecutor> = {
-  heading_1: {
-    html: ({ editor, range }) => {
-      htmlChain(editor, range).setHeading({ level: 1 }).run()
-    },
-    markdown: ({ insertText }) => {
-      insertText('# ')
-    },
-    text: ({ insertText }) => {
-      insertText('# ')
-    },
-  },
-  heading_2: {
-    html: ({ editor, range }) => {
-      htmlChain(editor, range).setHeading({ level: 2 }).run()
-    },
-    markdown: ({ insertText }) => {
-      insertText('## ')
-    },
-    text: ({ insertText }) => {
-      insertText('## ')
-    },
-  },
-  heading_3: {
-    html: ({ editor, range }) => {
-      htmlChain(editor, range).setHeading({ level: 3 }).run()
-    },
-    markdown: ({ insertText }) => {
-      insertText('### ')
-    },
-    text: ({ insertText }) => {
-      insertText('### ')
-    },
-  },
-  bullet_list: {
-    html: ({ editor, range }) => {
-      htmlChain(editor, range).toggleBulletList().run()
-    },
-    markdown: ({ insertText }) => {
-      insertText('- ')
-    },
-    text: ({ insertText }) => {
-      insertText('- ')
-    },
-  },
-  ordered_list: {
-    html: ({ editor, range }) => {
-      htmlChain(editor, range).toggleOrderedList().run()
-    },
-    markdown: ({ insertText }) => {
-      insertText('1. ')
-    },
-    text: ({ insertText }) => {
-      insertText('1. ')
-    },
-  },
-  blockquote: {
-    html: ({ editor, range }) => {
-      htmlChain(editor, range).toggleBlockquote().run()
-    },
-    markdown: ({ insertText }) => {
-      insertText('> ')
-    },
-    text: ({ insertText }) => {
-      insertText('> ')
-    },
-  },
-  code_block: {
-    html: ({ editor, range }) => {
-      htmlChain(editor, range).toggleCodeBlock().run()
-    },
-    markdown: ({ insertText }) => {
-      insertText('```\n\n```')
-    },
-    text: ({ insertText }) => {
-      insertText('```\n\n```')
-    },
-  },
-  horizontal_rule: {
-    html: ({ editor, range }) => {
-      htmlChain(editor, range).setHorizontalRule().run()
-    },
-    markdown: ({ insertText }) => {
-      insertText('---\n')
-    },
-    text: ({ insertText }) => {
-      insertText('---\n')
-    },
-  },
-  link: {
-    html: ({ editor, range }) => {
-      promptLinkInsertion((href, label) => {
-        htmlChain(editor, range)
-          .insertContent(`<a href="${href}">${label}</a>`)
-          .run()
-      })
-    },
-    markdown: ({ insertText }) => {
-      promptLinkInsertion((href, label) => {
-        insertText(`[${label}](${href})`)
-      })
-    },
-    text: ({ insertText }) => {
-      promptLinkInsertion((href, label) => {
-        insertText(`${label}: ${href}`)
-      })
-    },
-  },
-  workspace_task_list: {
-    html: ({ editor, range }) => {
-      htmlChain(editor, range).insertContent(TASK_LIST_HTML).run()
-    },
-    markdown: ({ insertText }) => {
-      insertText('- [ ] Task\n')
-    },
-    text: ({ insertText }) => {
-      insertText('- [ ] Task\n')
-    },
-  },
-  workspace_toggle: {
-    html: ({ editor, range }) => {
-      htmlChain(editor, range).insertContent(TOGGLE_HTML).run()
-    },
-  },
-  workspace_callout: {
-    html: ({ editor, range }) => {
-      htmlChain(editor, range).insertContent(CALLOUT_HTML).run()
-    },
-    markdown: ({ insertText }) => {
-      insertText('> [!info] Callout text\n')
-    },
-    text: ({ insertText }) => {
-      insertText('[info] Callout text\n')
-    },
-  },
-  wikilink: {
-    html: ({ editor, range }) => {
-      htmlChain(editor, range).insertContent(wikilinkHtml('Page name')).run()
-    },
-    markdown: ({ insertText }) => {
-      insertText(wikilinkMarkdown('Page name'))
-    },
-    text: ({ insertText }) => {
-      insertText(wikilinkMarkdown('Page name'))
-    },
-  },
-  embedded_database: {
-    html: ({ editor, range }) => {
-      editor.chain().focus().deleteRange(range).run()
-      window.dispatchEvent(
-        new CustomEvent(WORKSPACE_EMBEDDED_DATABASE_EVENT, {
-          detail: { editor },
-        }),
-      )
-    },
-  },
+export function registerSlashCommandExecutor(
+  key: string,
+  executor: SlashCommandExecutor,
+): void {
+  slashCommandExecutors[key] = executor
 }
+
+registerSlashCommandExecutor('link', {
+  html: ({ editor, range }) => {
+    promptLinkInsertion((href, label) => {
+      htmlChain(editor, range)
+        .insertContent(`<a href="${href}">${label}</a>`)
+        .run()
+    })
+  },
+  markdown: ({ insertText }) => {
+    promptLinkInsertion((href, label) => {
+      insertText(`[${label}](${href})`)
+    })
+  },
+  text: ({ insertText }) => {
+    promptLinkInsertion((href, label) => {
+      insertText(`${label}: ${href}`)
+    })
+  },
+})
 
 export function getSlashCommandExecutor(actionKey: string): SlashCommandExecutor | undefined {
   return slashCommandExecutors[actionKey]
+}
+
+export function getRegisteredSlashCommandKeys(): string[] {
+  return Object.keys(slashCommandExecutors).sort()
+}
+
+function hasInsertTextContent(config: SlashCommandConfig): boolean {
+  return Boolean(
+    config.content_html?.trim()
+      || config.content_markdown?.trim()
+      || config.content_text?.trim(),
+  )
+}
+
+export function resolveSlashCommandActionType(
+  config: SlashCommandConfig,
+): SlashCommandActionType {
+  if (config.action_type === 'builtin' || config.action_type === 'insert_text') {
+    return config.action_type
+  }
+  if (hasInsertTextContent(config)) {
+    return 'insert_text'
+  }
+  return 'builtin'
+}
+
+export function buildInsertTextExecutor(
+  config: SlashCommandConfig,
+): SlashCommandExecutor | undefined {
+  const executor: SlashCommandExecutor = {}
+
+  if (config.content_html?.trim()) {
+    const content = config.content_html
+    executor.html = ({ editor, range }) => {
+      htmlChain(editor, range).insertContent(content).run()
+    }
+  }
+
+  if (config.content_markdown?.trim()) {
+    const content = config.content_markdown
+    executor.markdown = ({ insertText }) => {
+      insertText(content)
+    }
+  }
+
+  if (config.content_text?.trim()) {
+    const content = config.content_text
+    executor.text = ({ insertText }) => {
+      insertText(content)
+    }
+  }
+
+  if (!executor.html && !executor.markdown && !executor.text) {
+    return undefined
+  }
+
+  return executor
+}
+
+export function resolveSlashCommandExecutor(
+  config: SlashCommandConfig,
+): SlashCommandExecutor | undefined {
+  const actionType = resolveSlashCommandActionType(config)
+  if (actionType === 'insert_text') {
+    return buildInsertTextExecutor(config)
+  }
+  const actionKey = config.action_key?.trim()
+  if (!actionKey) {
+    return undefined
+  }
+  return getSlashCommandExecutor(actionKey)
+}
+
+export function resolveSlashCommandActionKey(config: SlashCommandConfig): string {
+  const actionKey = config.action_key?.trim()
+  if (actionKey) {
+    return actionKey
+  }
+  if (config.id != null) {
+    return `insert_${config.id}`
+  }
+  return config.title.trim().toLowerCase().replace(/\s+/g, '_')
 }
 
 export function parseSlashCommandKeywords(
@@ -231,7 +174,7 @@ function buildSlashCommandItemsForType(
   const items: Array<HtmlSlashCommandItem | TextAreaSlashCommandItem> = []
 
   for (const config of configs) {
-    const executor = getSlashCommandExecutor(config.action_key)
+    const executor = resolveSlashCommandExecutor(config)
     if (!executor) {
       continue
     }
@@ -242,7 +185,7 @@ function buildSlashCommandItemsForType(
     }
 
     items.push({
-      actionKey: config.action_key,
+      actionKey: resolveSlashCommandActionKey(config),
       title: config.title,
       description: config.description,
       keywords: parseSlashCommandKeywords(config.keywords),

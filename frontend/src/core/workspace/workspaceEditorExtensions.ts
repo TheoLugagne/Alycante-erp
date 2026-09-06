@@ -7,4 +7,6 @@ export const workspaceEditorExtensions: Extensions = [
   TaskItem.configure({ nested: true, HTMLAttributes: { class: 'workspace-task-item' } }),
 ]
 
+import './workspaceSlashCommandExecutors'
+
 export const WORKSPACE_EMBEDDED_DATABASE_EVENT = 'workspace:open-embedded-database-modal'

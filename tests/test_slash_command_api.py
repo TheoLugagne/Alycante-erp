@@ -30,6 +30,7 @@ def _mock_env(recordset: MagicMock) -> MagicMock:
         "keywords": MagicMock(store=True),
         "target_content_type": MagicMock(store=True),
         "action_key": MagicMock(store=True),
+        "editor_scope": MagicMock(store=True),
         "sequence": MagicMock(store=True),
         "active": MagicMock(store=True),
     }
@@ -67,6 +68,7 @@ def test_slash_command_list_filters_active_and_matching_content_type() -> None:
         [
             ("active", "=", True),
             ("target_content_type", "in", ["html", "all"]),
+            ("editor_scope", "=", "document"),
         ],
         order="sequence asc, id asc",
     )
@@ -87,6 +89,7 @@ def test_slash_command_list_includes_universal_commands(content_type: str) -> No
     domain = env["document.slash.command"].search.call_args[0][0]
     assert ("active", "=", True) in domain
     assert ("target_content_type", "in", [content_type, "all"]) in domain
+    assert ("editor_scope", "=", "document") in domain
 
 
 def test_slash_command_list_all_content_type_matches_only_universal() -> None:
@@ -118,6 +121,78 @@ def test_slash_command_list_without_content_type_keeps_admin_search() -> None:
     domain = env["document.slash.command"].search.call_args[0][0]
     assert domain == [("title", "ilike", "%Heading%")]
     assert ("active", "=", True) not in domain
+
+
+def test_slash_command_list_workspace_scope_includes_workspace_commands() -> None:
+    recordset = _recordset(rows=[])
+    env = _mock_env(recordset)
+    request = APIRequestFactory().get(
+        "/api/document/slash/commands/",
+        {"target_content_type": "markdown", "editor_scope": "workspace"},
+    )
+
+    with patch("alycante.http.views.get_env", return_value=env):
+        SlashCommandListView.as_view()(request)
+
+    domain = env["document.slash.command"].search.call_args[0][0]
+    assert ("active", "=", True) in domain
+    assert ("target_content_type", "in", ["markdown", "all"]) in domain
+    assert ("editor_scope", "=", "document") not in domain
+
+
+def test_slash_command_list_document_scope_excludes_legacy_workspace_commands() -> None:
+    recordset = _recordset(
+        rows=[
+            {
+                "sequence": 10,
+                "title": "Heading 1",
+                "description": "Large section heading",
+                "keywords": "h1",
+                "target_content_type": "all",
+                "action_key": "heading_1",
+                "editor_scope": "document",
+                "active": True,
+            },
+            {
+                "sequence": 130,
+                "title": "Page link",
+                "description": "Insert a wikilink to another page",
+                "keywords": "wikilink",
+                "target_content_type": "all",
+                "action_key": "wikilink",
+                "editor_scope": "document",
+                "active": True,
+            },
+        ]
+    )
+    env = _mock_env(recordset)
+    request = APIRequestFactory().get(
+        "/api/document/slash/commands/",
+        {"target_content_type": "markdown", "editor_scope": "document"},
+    )
+
+    with patch("alycante.http.views.get_env", return_value=env):
+        response = SlashCommandListView.as_view()(request)
+
+    assert response.status_code == status.HTTP_200_OK
+    assert [row["action_key"] for row in response.data] == ["heading_1"]
+
+
+def test_slash_command_list_rejects_invalid_editor_scope() -> None:
+    import django
+
+    django.setup()
+
+    request = APIRequestFactory().get(
+        "/api/document/slash/commands/",
+        {"target_content_type": "html", "editor_scope": "invalid"},
+    )
+
+    with patch("alycante.http.views.get_env", return_value=_mock_env(_recordset())):
+        response = SlashCommandListView.as_view()(request)
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "editor_scope" in response.data["error"]
 
 
 def test_slash_command_list_rejects_invalid_content_type() -> None:

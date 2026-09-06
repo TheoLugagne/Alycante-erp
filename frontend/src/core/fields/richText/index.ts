@@ -23,11 +23,16 @@ export { SlashCommandList } from './SlashCommandList'
 export type { SlashCommandListRef } from './SlashCommandList'
 export {
   buildHtmlSlashCommandItems,
+  buildInsertTextExecutor,
   buildTextAreaSlashCommandItems,
   filterSlashCommandMenuItems,
+  getRegisteredSlashCommandKeys,
   getSlashCommandExecutor,
   parseSlashCommandKeywords,
-  slashCommandExecutors,
+  registerSlashCommandExecutor,
+  resolveSlashCommandActionKey,
+  resolveSlashCommandActionType,
+  resolveSlashCommandExecutor,
 } from './slashCommandExecutors'
 export { clearSlashCommandsCache, useSlashCommands } from './useSlashCommands'
 export type {

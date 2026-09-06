@@ -4,6 +4,10 @@ export type ContentType = 'html' | 'markdown' | 'text'
 
 export type TargetContentType = ContentType | 'all'
 
+export type SlashCommandActionType = 'insert_text' | 'builtin'
+
+export type EditorScope = 'document' | 'workspace'
+
 /** Slash command metadata from the backend API. */
 export interface SlashCommandConfig {
   id?: number
@@ -12,7 +16,12 @@ export interface SlashCommandConfig {
   description: string
   keywords?: string | null
   target_content_type?: TargetContentType
-  action_key: string
+  action_type?: SlashCommandActionType | null
+  content_html?: string | null
+  content_markdown?: string | null
+  content_text?: string | null
+  action_key?: string | null
+  editor_scope?: EditorScope | null
   active?: boolean
 }
 

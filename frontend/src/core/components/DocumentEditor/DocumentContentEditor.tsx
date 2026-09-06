@@ -43,9 +43,11 @@ export function DocumentContentEditor({
 }: DocumentContentEditorProps) {
   const stringValue = value == null ? '' : String(value)
   const minHeight = useViewportEditorMinHeight()
-  const { commands: htmlSlashCommands } = useSlashCommands('html')
-  const { commands: markdownSlashCommands } = useSlashCommands('markdown')
-  const { commands: textSlashCommands } = useSlashCommands('text')
+  const hasWikiPages = Boolean(wikiPageOptions && wikiPageOptions.length > 0)
+  const editorScope = hasWikiPages ? 'workspace' : 'document'
+  const { commands: htmlSlashCommands } = useSlashCommands('html', editorScope)
+  const { commands: markdownSlashCommands } = useSlashCommands('markdown', editorScope)
+  const { commands: textSlashCommands } = useSlashCommands('text', editorScope)
 
   if (contentType === 'html') {
     return (
@@ -56,15 +58,17 @@ export function DocumentContentEditor({
         extensions={htmlEditorExtensions}
         placeholder={htmlEditorPlaceholder}
         slashCommands={htmlSlashCommands}
+        enableWikilinks={hasWikiPages}
       />
     )
   }
 
   if (contentType === 'markdown') {
-    const markdownPlaceholder =
-      'Start writing markdown… Type / for commands, [[ for page links. Ctrl+click a link to open it.'
+    const markdownPlaceholder = hasWikiPages
+      ? 'Start writing markdown… Type / for commands, [[ for page links. Ctrl+click a link to open it.'
+      : 'Start writing markdown… Type / for commands.'
     const textarea =
-      wikiPageOptions && wikiPageOptions.length > 0 ? (
+      hasWikiPages ? (
         <MarkdownWikilinkTextarea
           className="field-input document-editor__markdown-source"
           value={stringValue}

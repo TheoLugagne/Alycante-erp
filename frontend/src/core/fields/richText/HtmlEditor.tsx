@@ -15,6 +15,7 @@ export interface HtmlEditorProps {
   placeholder?: string
   extensions?: Extensions
   slashCommands?: readonly HtmlSlashCommandItem[]
+  enableWikilinks?: boolean
 }
 
 const DEFAULT_PLACEHOLDER = "Type '/' for commands…"
@@ -26,9 +27,13 @@ export function HtmlEditor({
   placeholder = DEFAULT_PLACEHOLDER,
   extensions: extraExtensions,
   slashCommands = [],
+  enableWikilinks = false,
 }: HtmlEditorProps) {
   const slashCommandsRef = useRef(slashCommands)
   slashCommandsRef.current = slashCommands
+
+  const normalizeHtml = (html: string) =>
+    enableWikilinks ? replacePlainWikilinksInHtml(html) : html
 
   const extensions = useMemo(
     () => [
@@ -56,9 +61,9 @@ export function HtmlEditor({
   const editor = useEditor({
     immediatelyRender: true,
     extensions,
-    content: replacePlainWikilinksInHtml(value),
+    content: normalizeHtml(value),
     onUpdate: ({ editor: currentEditor }) => {
-      onChange(replacePlainWikilinksInHtml(currentEditor.getHTML()))
+      onChange(normalizeHtml(currentEditor.getHTML()))
     },
   })
 
@@ -67,12 +72,12 @@ export function HtmlEditor({
       return
     }
 
-    const normalized = replacePlainWikilinksInHtml(value)
+    const normalized = normalizeHtml(value)
     const current = editor.getHTML()
     if (normalized !== current) {
       editor.commands.setContent(normalized, { emitUpdate: false })
     }
-  }, [editor, value])
+  }, [editor, value, enableWikilinks])
 
   const rootClassName = ['field-html-editor', className].filter(Boolean).join(' ')
 

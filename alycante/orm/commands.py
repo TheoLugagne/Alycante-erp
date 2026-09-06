@@ -196,8 +196,21 @@ def _prepare_values(
     create: bool = False,
 ) -> dict[str, Any]:
     model = recordset._model
+    values = dict(vals)
+    if create:
+        for name, field in model._fields.items():
+            if name == "id" or name in values:
+                continue
+            if not _is_local_column_field(field):
+                continue
+            if field.readonly:
+                continue
+            default = field.get_default()
+            if default is not None:
+                values[name] = default
+
     prepared: dict[str, Any] = {}
-    for name, value in vals.items():
+    for name, value in values.items():
         field = model._fields.get(name)
         if field is None or not _is_local_column_field(field):
             continue

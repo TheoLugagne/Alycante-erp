@@ -37,10 +37,11 @@ def test_writing_modules_manifest_dependencies() -> None:
     assert bridge["depends"] == ["project", "workspace"]
 
 
-def test_workspace_manifest_declares_blank_template_seed() -> None:
+def test_workspace_manifest_declares_seed_data() -> None:
     workspace = _read_manifest("workspace")
 
-    assert workspace["data"] == ["data/templates.yaml"]
+    assert "data/templates.yaml" in workspace["data"]
+    assert "data/slash_commands.yaml" in workspace["data"]
 
 
 def test_discover_addons_resolves_writing_module_order() -> None:

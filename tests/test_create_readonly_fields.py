@@ -67,3 +67,31 @@ def test_prepare_values_skips_readonly_fields_on_write() -> None:
     prepared = _prepare_values(recordset, {"name": "access.admin", "code": "ADM"})
 
     assert prepared == {"code": "ADM"}
+
+
+def test_prepare_values_applies_field_defaults_on_create() -> None:
+    reg = ModelRegistry()
+
+    class Command(Model):
+        _name = "test.command"
+        _registry = reg
+        _table = "test_command"
+
+        title = fields.Char(required=True)
+        editor_scope = fields.Selection(
+            [("document", "Document"), ("workspace", "Workspace")],
+            required=True,
+            default="document",
+        )
+        sequence = fields.Integer(default=10)
+
+    reg.resolve_inheritance()
+    recordset = Recordset(None, Command)  # type: ignore[arg-type]
+
+    prepared = _prepare_values(recordset, {"title": "Heading 1"}, create=True)
+
+    assert prepared == {
+        "title": "Heading 1",
+        "editor_scope": "document",
+        "sequence": 10,
+    }

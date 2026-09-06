@@ -15,24 +15,41 @@ vi.mock('@/core/api', () => ({
   dedupedFetchJson: (...args: unknown[]) => dedupedFetchJsonMock(...args),
 }))
 
-const API_CONFIGS: SlashCommandConfig[] = [
+const DOCUMENT_CONFIGS: SlashCommandConfig[] = [
   {
     title: 'Heading 1',
     description: 'Large section heading',
     keywords: 'h1, heading',
+    action_type: 'insert_text',
+    content_html: '<h1></h1>',
+    content_markdown: '# ',
+    content_text: '# ',
     action_key: 'heading_1',
+    editor_scope: 'document',
   },
+]
+
+const WORKSPACE_CONFIGS: SlashCommandConfig[] = [
+  ...DOCUMENT_CONFIGS,
   {
     title: 'Toggle',
     description: 'Collapsible content block',
     keywords: 'collapse, details',
+    action_type: 'insert_text',
+    content_html: '<details><summary>Toggle</summary></details>',
     action_key: 'workspace_toggle',
+    editor_scope: 'workspace',
   },
   {
     title: 'Page link',
     description: 'Insert a wikilink to another page',
     keywords: 'wikilink, internal, page',
+    action_type: 'insert_text',
+    content_html: '<a href="#" data-wikilink="Page name">Page name</a>',
+    content_markdown: '[[Page name]]',
+    content_text: '[[Page name]]',
     action_key: 'wikilink',
+    editor_scope: 'workspace',
   },
 ]
 
@@ -42,8 +59,14 @@ interface HarnessSnapshot {
   actionKeys: string[]
 }
 
-function SlashCommandsHarness({ contentType }: { contentType: ContentType }) {
-  const { commands, loading, error } = useSlashCommands(contentType)
+function SlashCommandsHarness({
+  contentType,
+  editorScope = 'document',
+}: {
+  contentType: ContentType
+  editorScope?: 'document' | 'workspace'
+}) {
+  const { commands, loading, error } = useSlashCommands(contentType, editorScope)
   return createElement('div', {
     'data-loading': String(loading),
     'data-error': error ?? '',
@@ -51,14 +74,17 @@ function SlashCommandsHarness({ contentType }: { contentType: ContentType }) {
   })
 }
 
-async function renderHarness(contentType: ContentType): Promise<HarnessSnapshot> {
+async function renderHarness(
+  contentType: ContentType,
+  editorScope: 'document' | 'workspace' = 'document',
+): Promise<HarnessSnapshot> {
   document.body.innerHTML = ''
   const container = document.createElement('div')
   document.body.appendChild(container)
   const root = createRoot(container)
 
   await act(async () => {
-    root.render(createElement(SlashCommandsHarness, { contentType }))
+    root.render(createElement(SlashCommandsHarness, { contentType, editorScope }))
   })
 
   await act(async () => {
@@ -77,39 +103,55 @@ describe('useSlashCommands', () => {
   beforeEach(() => {
     dedupedFetchJsonMock.mockReset()
     clearSlashCommandsCache()
-    dedupedFetchJsonMock.mockResolvedValue(API_CONFIGS)
+    dedupedFetchJsonMock.mockImplementation((url: string) => {
+      if (url.includes('editor_scope=workspace')) {
+        return Promise.resolve(WORKSPACE_CONFIGS)
+      }
+      return Promise.resolve(DOCUMENT_CONFIGS)
+    })
   })
 
   afterEach(() => {
     clearSlashCommandsCache()
   })
 
-  it('fetches commands for the requested content type and builds html executors', async () => {
+  it('fetches document-scoped commands for the classic editor', async () => {
     const snapshot = await renderHarness('html')
 
     expect(dedupedFetchJsonMock).toHaveBeenCalledWith(
-      '/api/document/slash/commands/?target_content_type=html',
+      '/api/document/slash/commands/?target_content_type=html&editor_scope=document',
     )
     expect(snapshot.loading).toBe(false)
     expect(snapshot.error).toBeNull()
+    expect(snapshot.actionKeys).toEqual(['heading_1'])
+  })
+
+  it('fetches workspace-scoped commands including page links', async () => {
+    const snapshot = await renderHarness('html', 'workspace')
+
+    expect(dedupedFetchJsonMock).toHaveBeenCalledWith(
+      '/api/document/slash/commands/?target_content_type=html&editor_scope=workspace',
+    )
     expect(snapshot.actionKeys).toEqual(['heading_1', 'workspace_toggle', 'wikilink'])
   })
 
   it('builds markdown executors and skips html-only commands', async () => {
-    const snapshot = await renderHarness('markdown')
+    const snapshot = await renderHarness('markdown', 'workspace')
 
     expect(dedupedFetchJsonMock).toHaveBeenCalledWith(
-      '/api/document/slash/commands/?target_content_type=markdown',
+      '/api/document/slash/commands/?target_content_type=markdown&editor_scope=workspace',
     )
     expect(snapshot.actionKeys).toEqual(['heading_1', 'wikilink'])
     expect(snapshot.actionKeys).not.toContain('workspace_toggle')
   })
 
-  it('deduplicates API requests per content type', async () => {
+  it('deduplicates API requests per content type and editor scope', async () => {
     await renderHarness('html')
     await renderHarness('html')
+    await renderHarness('html', 'workspace')
+    await renderHarness('html', 'workspace')
 
-    expect(dedupedFetchJsonMock).toHaveBeenCalledTimes(1)
+    expect(dedupedFetchJsonMock).toHaveBeenCalledTimes(2)
   })
 
   it('surfaces fetch errors and returns an empty command list', async () => {
