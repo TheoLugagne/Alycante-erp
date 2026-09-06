@@ -23,7 +23,6 @@ export const pageDefinition = {
     'content_html',
     'content_markdown',
     'content_text',
-    'action_key',
     'editor_scope',
     'sequence',
     'active',
