@@ -136,7 +136,12 @@ class TableManager:
             self._ensure_indexes(model, cursor)
 
     def sync_registry(self, registry: ModelRegistry, cr: Connection) -> None:
-        """Ensure tables exist and add any missing columns (upgrade path)."""
+        """Ensure tables exist and add any missing columns (upgrade path).
+
+        After adding location columns, leftover TEXT columns of ``filestore=``
+        fields are copied into the filestore and dropped.
+        """
+        from alycante.orm.filestore import migrate_legacy_filestore_columns
         from alycante.orm.models import Model
 
         previous_registry = Model._registry
@@ -148,6 +153,7 @@ class TableManager:
                 self.sync_model_schema(model, cr)
             for spec in self._collect_relation_specs(registry):
                 self.init_relation_table(spec, cr)
+            migrate_legacy_filestore_columns(registry, cr)
             cr.commit()
         except Exception:
             cr.rollback()

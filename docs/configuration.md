@@ -11,6 +11,7 @@ The file is loaded by:
 - `config/settings.py` (Django)
 - `alycante/sql_db.py` (ORM connections)
 - `alycante/modules/registry.py` (addon path)
+- `alycante/filestore.py` (filestore root)
 - CLI via `alycante/cli/_env.py` (through bootstrap)
 
 ## PostgreSQL
@@ -30,6 +31,24 @@ createdb alycante
 ```
 
 Missing `DB_NAME` or `DB_USER` raises `AlycanteError` at connection time.
+
+## Data directory
+
+| Variable | Required | Default | Read by | Purpose |
+|----------|----------|---------|---------|---------|
+| `DATA_DIR` | No | `{project}/filestore` | `filestore.py` | Root for on-disk instance data (filestore) |
+
+Relative paths are resolved from the project root. The directory is created on demand and is gitignored (`/filestore/`).
+
+Content-addressed files are stored at:
+
+```
+{DATA_DIR}/{DB_NAME}/{checksum[:2]}/{checksum}
+```
+
+`DB_NAME` isolates filestore files per database. Database rows keep only the relative location `{checksum[:2]}/{checksum}`, never an absolute path.
+
+`document.document` stores its body this way (`filestore="content_location"`). Html/Markdown fields without that option stay PostgreSQL `TEXT` (slash commands, bios, …). See [Models — Filestore fields](guides/models.md#filestore-fields-filestore).
 
 ## Django
 
@@ -117,6 +136,8 @@ DB_PORT=5432
 DB_NAME=alycante
 DB_USER=alycante
 DB_PASSWORD=secret
+
+DATA_DIR=filestore
 
 SECRET_KEY=change-me-to-a-random-secret-key
 DEBUG=True

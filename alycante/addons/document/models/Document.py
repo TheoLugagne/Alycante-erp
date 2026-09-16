@@ -10,7 +10,8 @@ class Document(Model):
         ("markdown", "Markdown"),
         ("text", "Text"),
     ], required=True)
-    
-    content_html = fields.Html(required=content_type == "html")
-    content_markdown = fields.Markdown(required=content_type == "markdown")
-    content_text = fields.Text(required=content_type == "text")
+
+    content_html = fields.Html(filestore="content_location")
+    content_markdown = fields.Markdown(filestore="content_location")
+    content_text = fields.Text(filestore="content_location")
+    content_location = fields.Char(readonly=True, index=True)

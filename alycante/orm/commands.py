@@ -7,6 +7,18 @@ from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any, Iterable, Sequence
 
 from alycante.orm.domains import build_domain_query, parse_order
+from alycante.orm.filestore import (
+    collect_locations_from_rows,
+    extra_filestore_select_columns,
+    fetch_filestore_context,
+    has_filestore_writes,
+    hydrate_filestore_rows,
+    is_filestore_field,
+    is_filestore_location_field,
+    location_column_names,
+    persist_filestore_writes,
+    release_unreferenced_locations,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Collection
@@ -93,6 +105,8 @@ def _split_values(
             if field.store and not field.readonly:
                 x2many[name] = value
             continue
+        if is_filestore_location_field(model, name):
+            continue
         if not field.store:
             continue
         if field.readonly and not create:
@@ -125,7 +139,8 @@ def _all_readable_field_names(recordset: Recordset) -> list[str]:
     return [
         name
         for name, field in recordset._model._fields.items()
-        if name != "id" and (field.store or _is_computed_field(field))
+        if name != "id"
+        and (field.store or _is_computed_field(field) or is_filestore_field(field))
     ]
 
 
@@ -152,7 +167,14 @@ def _resolve_read_field_names(
         and (field := model._fields.get(name)) is not None
         and _is_non_stored_computed_field(field)
     ]
-    return [*resolved, *x2many, *non_stored_computed]
+    filestore_fields = [
+        name
+        for name in requested
+        if name not in resolved
+        and (field := model._fields.get(name)) is not None
+        and is_filestore_field(field)
+    ]
+    return [*resolved, *x2many, *non_stored_computed, *filestore_fields]
 
 
 def _invoke_hooks(
@@ -213,6 +235,8 @@ def _prepare_values(
     for name, value in values.items():
         field = model._fields.get(name)
         if field is None or not _is_local_column_field(field):
+            continue
+        if is_filestore_location_field(model, name):
             continue
         if field.readonly and not create:
             continue
@@ -545,6 +569,14 @@ def create(
                     parent_field_vals,
                     create=True,
                 )
+                parent_prepared.update(
+                    persist_filestore_writes(
+                        parent_model,
+                        parent_field_vals,
+                        existing=None,
+                        record=None,
+                    )
+                )
                 parent_table = parent_model._table
                 assert parent_table is not None
                 parent_columns = list(parent_prepared.keys()) + [
@@ -568,6 +600,13 @@ def create(
                 local_vals[fk_field] = int(parent_row["id"])
 
             prepared = _prepare_values(recordset, local_vals, create=True)
+            location_updates = persist_filestore_writes(
+                model,
+                vals,
+                existing=None,
+                record=recordset,
+            )
+            prepared.update(location_updates)
             columns = list(prepared.keys()) + [
                 "create_uid",
                 "create_date",
@@ -596,7 +635,10 @@ def create(
             )
             recordset._cache_update(
                 record_id,
-                _cache_vals_with_x2many(vals, x2many_resolved.get(record_id, {})),
+                _cache_vals_with_x2many(
+                    {**vals, **location_updates},
+                    x2many_resolved.get(record_id, {}),
+                ),
             )
 
     from alycante.orm.models import Recordset as RecordsetCls
@@ -606,6 +648,12 @@ def create(
     for vals in vals_list:
         local_vals, _, _ = _split_values(model, vals)
         written_fields |= local_vals.keys()
+        written_fields |= {
+            name
+            for name in vals
+            if (field := model._fields.get(name)) is not None
+            and is_filestore_field(field)
+        }
     _recompute_stored_after_write(created, written_fields)
 
     env.cr.commit()
@@ -986,6 +1034,9 @@ def read(
     for name in fk_field_names:
         if name not in child_columns:
             child_columns.append(name)
+    for name in extra_filestore_select_columns(model, field_names):
+        if name not in child_columns:
+            child_columns.append(name)
 
     column_sql = ", ".join(f'"{column}"' for column in child_columns)
     placeholders = ", ".join("%s" for _ in recordset._ids)
@@ -1021,6 +1072,8 @@ def read(
     merged_result: list[dict[str, Any]] = []
     for item, fk_values in result:
         merged_result.append(item)
+
+    hydrate_filestore_rows(model, merged_result, rows, field_names, recordset)
 
     if delegated_field_names:
         from alycante.orm.models import Recordset as RecordsetCls
@@ -1105,6 +1158,7 @@ def write(recordset: Recordset, vals: dict[str, Any]) -> bool:
 
     local_vals, delegated_vals, x2many_vals = _split_values(model, vals)
     prepared = _prepare_values(recordset, local_vals)
+    filestore_touch = has_filestore_writes(model, vals)
 
     if delegated_vals:
         from alycante.orm.models import Recordset as RecordsetCls
@@ -1128,13 +1182,38 @@ def write(recordset: Recordset, vals: dict[str, Any]) -> bool:
             parent_recordset = RecordsetCls(env, parent_model, parent_ids)
             write(parent_recordset, parent_field_vals)
 
-    if not prepared and not delegated_vals and not x2many_vals:
+    if not prepared and not delegated_vals and not x2many_vals and not filestore_touch:
         return True
 
     now = _utcnow()
     uid = env.uid
+    old_locations: set[str] = set()
+    new_locations: set[str] = set()
 
     with env.cr.cursor() as cursor:
+        if filestore_touch:
+            existing_rows = fetch_filestore_context(
+                cursor,
+                model,
+                list(recordset._ids),
+            )
+            existing = existing_rows[0] if existing_rows else None
+            location_updates = persist_filestore_writes(
+                model,
+                vals,
+                existing=existing,
+                record=recordset,
+            )
+            if location_updates:
+                old_locations = collect_locations_from_rows(
+                    existing_rows,
+                    list(location_updates),
+                )
+                new_locations = {
+                    value for value in location_updates.values() if value
+                }
+                prepared.update(location_updates)
+
         if prepared:
             assignments = [f'"{name}" = %s' for name in prepared]
             assignments.extend(['"write_uid" = %s', '"write_date" = %s'])
@@ -1158,13 +1237,22 @@ def write(recordset: Recordset, vals: dict[str, Any]) -> bool:
             else {}
         )
 
+    cache_vals = dict(vals)
+    cache_vals.update(
+        {name: value for name, value in prepared.items() if is_filestore_location_field(model, name)}
+    )
     for record_id in recordset._ids:
         recordset._cache_update(
             record_id,
-            _cache_vals_with_x2many(vals, x2many_resolved.get(record_id, {})),
+            _cache_vals_with_x2many(cache_vals, x2many_resolved.get(record_id, {})),
         )
 
     written_fields = set(prepared.keys()) if prepared else set()
+    written_fields |= {
+        name
+        for name in vals
+        if (field := model._fields.get(name)) is not None and is_filestore_field(field)
+    }
     if written_fields:
         _recompute_stored_after_write(recordset, written_fields)
         _recompute_remote_after_comodel_write(recordset, written_fields)
@@ -1172,6 +1260,8 @@ def write(recordset: Recordset, vals: dict[str, Any]) -> bool:
     env.cr.commit()
 
     _invoke_hooks(model, "_on_write", recordset, vals)
+
+    release_unreferenced_locations(env, model, old_locations - new_locations)
 
     return True
 
@@ -1208,12 +1298,24 @@ def unlink(recordset: Recordset) -> bool:
     placeholders = ", ".join("%s" for _ in recordset._ids)
     query = f'DELETE FROM "{table}" WHERE id IN ({placeholders})'
 
+    old_locations: set[str] = set()
+    loc_names = location_column_names(model)
+
     with env.cr.cursor() as cursor:
+        if loc_names:
+            existing_rows = fetch_filestore_context(
+                cursor,
+                model,
+                list(recordset._ids),
+            )
+            old_locations = collect_locations_from_rows(existing_rows, loc_names)
         cursor.execute(query, list(recordset._ids))
 
     env.cr.commit()
     _invoke_hooks(model, "_on_unlink", recordset)
     recordset._cache_clear()
+
+    release_unreferenced_locations(env, model, old_locations)
 
     if cascade_parents:
         from alycante.orm.models import Recordset as RecordsetCls

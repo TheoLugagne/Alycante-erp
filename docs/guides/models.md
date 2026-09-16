@@ -49,10 +49,11 @@ Common options:
 - `required=True` — validation on create/write
 - `readonly=True` — skipped on write
 - `store=True` / `store=False` — whether the field has a PostgreSQL column (see [Computed fields](#computed-fields))
+- `filestore="location_field"` — persist the value on disk instead of a SQL column (see [Filestore fields](#filestore-fields-filestore))
 
 ### Rich text fields (`Html`, `Markdown`)
 
-Use `fields.Html()` for WYSIWYG HTML content and `fields.Markdown()` for Markdown source. Both are stored as PostgreSQL `TEXT` columns.
+Use `fields.Html()` for WYSIWYG HTML content and `fields.Markdown()` for Markdown source. By default both are stored as PostgreSQL `TEXT` columns. Pass `filestore="…"` to keep the editor API as a string while writing the body to the on-disk filestore instead (see [Filestore fields](#filestore-fields-filestore)).
 
 ```python
 bio_html = fields.Html(string="Bio (HTML)")
@@ -62,7 +63,31 @@ bio_md = fields.Markdown(string="Bio (Markdown)")
 - **`Html`** — opens a WYSIWYG editor with a formatting toolbar in forms (bold, headings, lists, links, etc.). Users do not type HTML tags manually; content is stored as HTML and sanitized on write (server-side) and again before display in the frontend. Unsafe tags, event handlers, and dangerous URL schemes are stripped.
 - **`Markdown`** — the raw Markdown source is stored unchanged. The frontend renders it safely via a Markdown parser that does not pass through embedded HTML.
 
-In list views, both types show a plain-text preview (no rendered HTML in table cells).
+In list views, both types show a plain-text preview (no rendered HTML in table cells). Slash-command snippets, bios, and other Html/Markdown fields without `filestore=` stay in PostgreSQL.
+
+### Filestore fields (`filestore=`)
+
+`filestore="location_field"` stores the field payload in a content-addressed file instead of a PostgreSQL column. The ORM still reads and writes Python strings; only persistence changes.
+
+Setting `filestore` forces `store=False` (no SQL column for the logical field). TableManager persists the location column named by `filestore=`. Files live at `{DATA_DIR}/{DB_NAME}/{checksum[:2]}/{checksum}`; the location column stores the relative path `{checksum[:2]}/{checksum}` (SHA-256 of the UTF-8 body). Identical bodies share one file.
+
+```python
+content_html = fields.Html(filestore="content_location")
+content_markdown = fields.Markdown(filestore="content_location")
+content_text = fields.Text(filestore="content_location")
+content_location = fields.Char(readonly=True, index=True)
+```
+
+`document.document` uses this pattern: `content_type` selects which of the three API fields maps to the single file. Forms and the JSON API keep `content_html` / `content_markdown` / `content_text`; `content_location` is readonly and is not listed in document form views.
+
+| Write / read | Behavior |
+|--------------|----------|
+| `create()` / `write()` | Sanitize Html, `put()` the UTF-8 bytes, store the relative location. Empty body → `NULL` location. Replacing content deletes the old file when nothing else references it. |
+| `read()` | Load bytes from the location and fill the field that matches `content_type`; the other content fields are `None`. A missing file yields `""` and a warning. |
+| `unlink()` | After `DELETE`, drop the file if no remaining row cites that location. |
+| Domain `=` | Hash the comparison value (no file write) and compare to the location column. `ilike` on the body is not supported. |
+
+See [Configuration — Data directory](../configuration.md#data-directory) for `DATA_DIR`.
 
 ## Computed fields
 

@@ -184,11 +184,13 @@ class ModelRegistry:
 
         from alycante.orm.compute import validate_computed_fields
         from alycante.orm.fields_relational import validate_relational_fields
+        from alycante.orm.filestore import validate_filestore_fields
         from alycante.orm.onchange import validate_onchange_handlers
 
         validate_relational_fields(self)
         validate_computed_fields(self)
         validate_onchange_handlers(self)
+        validate_filestore_fields(self)
 
     def get(self, name: str) -> type[Model]:
         try:
@@ -242,11 +244,13 @@ class ModelRegistry:
 
         from alycante.orm.compute import validate_computed_fields
         from alycante.orm.fields_relational import validate_relational_fields
+        from alycante.orm.filestore import validate_filestore_fields
         from alycante.orm.onchange import validate_onchange_handlers
 
         validate_relational_fields(self)
         validate_computed_fields(self)
         validate_onchange_handlers(self)
+        validate_filestore_fields(self)
 
     def unregister_prefix(self, prefix: str) -> None:
         slug = prefix.rstrip(".")

@@ -87,6 +87,7 @@ class Char(Field):
             "inherited": self.inherited,
             "inherited_from": self.inherited_from,
             "delegate_via": self.delegate_via,
+            "filestore": getattr(self, "filestore", None),
         }
         params.update(overrides)
         return type(self)(**params)

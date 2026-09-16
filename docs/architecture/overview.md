@@ -10,8 +10,9 @@ Alycante is deployed **one instance per customer**: a dedicated server and Postg
 | Module system | `alycante/modules/` | Discovery, load, install lifecycle |
 | HTTP | Django 5 + DRF | REST API bridge (not Django ORM for business data) |
 | Frontend | React 19 + Vite + TypeScript | Shell UI, dynamic routes from addons |
-| Database | PostgreSQL | Single source of truth |
-| Config | `.env` at project root | DB, addon paths, Django settings |
+| Database | PostgreSQL | Relational records and metadata |
+| Filestore | Local files (`DATA_DIR`) | Content-addressed document bodies |
+| Config | `.env` at project root | DB, addon paths, Django settings, data directory |
 
 ## Repository layout
 
@@ -29,6 +30,7 @@ Alycante/
 │   ├── http/              # Routes, pages, menus, styles, DRF views
 │   └── addons/            # default ALYCANTE_ADDONS_PATH (core, demo, …)
 ├── addons/                # optional CUSTOM_ADDONS_PATH (instance modules)
+├── filestore/             # instance filestore (gitignored; see DATA_DIR)
 ├── cli/                   # CLI wrapper scripts
 └── docs/                  # This documentation
 ```
@@ -92,6 +94,8 @@ flowchart LR
 Business tables (`demo_contact`, `core_*`, …) are created by Alycante `sync_registry`, **not** by `python manage.py migrate`.
 
 Django `migrate` only creates Django-internal tables (contenttypes, etc.).
+
+PostgreSQL is not the only persistence layer: `document.document` bodies (`content_html` / `content_markdown` / `content_text`) live in the on-disk filestore. The table stores `content_location` (a relative SHA-256 path) plus metadata; the editor and REST API still read and write strings. Other Html/Markdown fields (slash commands, bios, …) remain PostgreSQL `TEXT`. See [Configuration — Data directory](../configuration.md#data-directory) and [Models — Filestore fields](../guides/models.md#filestore-fields-filestore).
 
 ## Addon anatomy
 

@@ -154,11 +154,15 @@ class Field:
         inherited: bool = False,
         inherited_from: str | None = None,
         delegate_via: str | None = None,
+        filestore: str | None = None,
     ) -> None:
         self.name: str | None = None
         self.string = string
         self.required = required
         self.compute = compute
+        self.filestore = filestore or None
+        if self.filestore:
+            store = False
         if compute is not None:
             readonly = True
             if store is None:
@@ -226,6 +230,7 @@ class Field:
             "inherited": self.inherited,
             "inherited_from": self.inherited_from,
             "delegate_via": self.delegate_via,
+            "filestore": self.filestore,
         }
         params.update(overrides)
         return type(self)(**params)

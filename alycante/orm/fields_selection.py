@@ -48,6 +48,7 @@ class Selection(Field):
             "store": self.store,
             "compute": getattr(self, "compute", None),
             "rules": list(self.rules),
+            "filestore": getattr(self, "filestore", None),
         }
         params.update(overrides)
         return type(self)(**params)

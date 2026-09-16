@@ -141,6 +141,31 @@ def _compile_domain_leaf(
             f"Unknown field {field_name!r} on model {model._name!r}."
         )
 
+    from alycante.orm.filestore import compile_filestore_domain_leaf, is_filestore_field
+
+    if is_filestore_field(field):
+        loc_name = field.filestore
+        loc_field = model._fields.get(loc_name) if loc_name else None
+        if loc_field is None:
+            raise ValidationError(
+                f"Filestore field {field_name!r} on {model._name!r} has no "
+                f"location column {loc_name!r}."
+            )
+        column = _field_sql_column(
+            model,
+            loc_name,
+            loc_field,
+            joins,
+            join_aliases,
+        )
+        return compile_filestore_domain_leaf(
+            field,
+            field_name,
+            operator,
+            value,
+            column,
+        )
+
     column = _field_sql_column(
         model,
         field_name,
@@ -307,13 +332,31 @@ def parse_order(
             )
         if direction not in ORDER_DIRECTIONS:
             raise ValidationError(f"Invalid order direction: {direction!r}.")
-        column = _field_sql_column(
-            model,
-            field_name,
-            field,
-            joins,
-            join_aliases,
-        )
+        from alycante.orm.filestore import is_filestore_field
+
+        if is_filestore_field(field):
+            loc_name = field.filestore
+            loc_field = model._fields.get(loc_name) if loc_name else None
+            if loc_field is None:
+                raise ValidationError(
+                    f"Filestore field {field_name!r} on {model._name!r} has no "
+                    f"location column {loc_name!r}."
+                )
+            column = _field_sql_column(
+                model,
+                loc_name,
+                loc_field,
+                joins,
+                join_aliases,
+            )
+        else:
+            column = _field_sql_column(
+                model,
+                field_name,
+                field,
+                joins,
+                join_aliases,
+            )
         parts.append(f"{column} {direction}")
 
     if not parts:

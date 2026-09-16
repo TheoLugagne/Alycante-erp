@@ -58,6 +58,10 @@ def _is_non_stored_computed_field(field: Any) -> bool:
     return _is_computed_field(field) and not field.store
 
 
+def _is_filestore_field(field: Any) -> bool:
+    return bool(getattr(field, "filestore", None))
+
+
 def resolve_page_field_names(
     model_cls: type[Model],
     field_names: list[str],
@@ -80,7 +84,14 @@ def resolve_page_field_names(
         and (field := model_cls._fields.get(name)) is not None
         and _is_non_stored_computed_field(field)
     ]
-    return [*resolved, *x2many, *non_stored_computed]
+    filestore_fields = [
+        name
+        for name in requested
+        if name not in resolved
+        and (field := model_cls._fields.get(name)) is not None
+        and _is_filestore_field(field)
+    ]
+    return [*resolved, *x2many, *non_stored_computed, *filestore_fields]
 
 
 def _related_model_name(field: Any) -> str | None:
