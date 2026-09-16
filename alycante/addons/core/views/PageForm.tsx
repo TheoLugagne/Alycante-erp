@@ -1,4 +1,5 @@
 import { ModelFormPage } from '@/core/ModelFormPage'
+import { reloadApp } from '@/core/reloadApp'
 import type { AddonPageProps } from '@/core/types'
 
 export const pageDefinition = {
@@ -24,7 +25,7 @@ export default function PageForm({ page }: AddonPageProps) {
     <ModelFormPage
       page={page}
       afterSave={() => {
-        window.location.reload()
+        reloadApp()
       }}
     />
   )

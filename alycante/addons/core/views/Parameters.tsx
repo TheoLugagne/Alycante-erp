@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { useAppSettings } from '@/core/AppSettingsContext'
 import { ModelFormPage, ModelFormSaveButton } from '@/core/ModelFormPage'
+import { reloadApp } from '@/core/reloadApp'
 import {
   ViewPatchApplier,
   ViewPatchProvider,
@@ -170,7 +171,7 @@ export default function Parameters({ page }: AddonPageProps) {
                 <button
                   type="button"
                   className="action-bar__button action-bar__button--cancel"
-                  onClick={() => window.location.reload()}
+                  onClick={() => reloadApp()}
                 >
                   {t('actions.cancel')}
                 </button>
