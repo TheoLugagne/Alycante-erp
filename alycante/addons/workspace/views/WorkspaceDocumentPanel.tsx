@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { DocumentEditorBody } from '@/core/components/DocumentEditor'
-import { contentFieldForType } from '@/core/components/DocumentEditor/documentEditorShared'
+import { contentFieldForType, DocumentEditorBody } from '../../document/views/documentEditor'
 import { createWikilinkExtensions } from '@/core/fields/richText/WikilinkExtension'
 import { ModelFormPage, useModelFormContext } from '@/core/ModelFormPage'
 import type { PageDefinition } from '@/core/types'
