@@ -27,7 +27,7 @@ describe('MarkdownField', () => {
     )
 
     expect(markup).toContain('field-markdown-editor')
-    expect(markup).toContain('w-md-editor')
+    expect(markup).toContain('<textarea')
   })
 
   it('renders formatted markdown in detail mode', () => {

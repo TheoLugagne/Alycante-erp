@@ -1,6 +1,8 @@
-import { HtmlEditor, MarkdownDisplay, useSlashCommands } from '../../fields/richText'
+import { LazyHtmlEditor } from '../../fields/richText/LazyHtmlEditor'
+import { MarkdownDisplay } from '../../fields/richText/MarkdownDisplay'
 import { MarkdownWikilinkTextarea } from '../../fields/richText/MarkdownWikilinkTextarea'
 import { SlashCommandTextarea } from '../../fields/richText/SlashCommandTextarea'
+import { useSlashCommands } from '../../fields/richText/useSlashCommands'
 import type { WikilinkPageOption } from '../../fields/richText/WikilinkExtension'
 import { useEffect, useState } from 'react'
 import type { Extensions } from '@tiptap/core'
@@ -51,7 +53,7 @@ export function DocumentContentEditor({
 
   if (contentType === 'html') {
     return (
-      <HtmlEditor
+      <LazyHtmlEditor
         className="field-html-editor--canvas"
         value={stringValue}
         onChange={onChange}

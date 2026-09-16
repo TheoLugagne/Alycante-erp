@@ -1,5 +1,4 @@
-import MDEditor from '@uiw/react-md-editor'
-import '@uiw/react-md-editor/markdown-editor.css'
+import { MarkdownDisplay } from './MarkdownDisplay'
 
 export interface MarkdownEditorProps {
   value: string
@@ -10,14 +9,14 @@ export interface MarkdownEditorProps {
 
 export function MarkdownEditor({ value, onChange, className, height = 240 }: MarkdownEditorProps) {
   return (
-    <div className={className ?? 'field-markdown-editor'} data-color-mode="light">
-      <MDEditor
+    <div className={className ?? 'field-markdown-editor'}>
+      <textarea
+        className="field-input field-markdown-editor__source"
         value={value}
-        onChange={(nextValue) => onChange(nextValue ?? '')}
-        preview="live"
-        height={height}
-        visibleDragbar={false}
+        onChange={(event) => onChange(event.target.value)}
+        style={{ minHeight: height }}
       />
+      <MarkdownDisplay markdown={value} className="field-markdown-editor__preview field-markdown" />
     </div>
   )
 }

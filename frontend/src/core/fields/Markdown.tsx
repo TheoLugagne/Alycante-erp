@@ -1,5 +1,7 @@
 import type { FieldSnippetProps } from './types'
-import { MarkdownDisplay, MarkdownEditor, markdownPreview } from './richText'
+import { MarkdownDisplay } from './richText/MarkdownDisplay'
+import { MarkdownEditor } from './richText/MarkdownEditor'
+import { markdownPreview } from './richText/plainTextPreview'
 
 function formatScalar(value: unknown): string {
   if (value == null || value === '') {

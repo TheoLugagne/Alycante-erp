@@ -1,5 +1,7 @@
 import type { FieldSnippetProps } from './types'
-import { HtmlDisplay, HtmlEditor, htmlPreview } from './richText'
+import { HtmlDisplay } from './richText/HtmlDisplay'
+import { LazyHtmlEditor } from './richText/LazyHtmlEditor'
+import { htmlPreview } from './richText/plainTextPreview'
 
 function formatScalar(value: unknown): string {
   if (value == null || value === '') {
@@ -19,7 +21,7 @@ export function HtmlField({ value, mode, onChange }: FieldSnippetProps) {
       return <HtmlDisplay html={html} className="field-html" />
     }
 
-    return <HtmlEditor value={html} onChange={(next) => onChange(next)} />
+    return <LazyHtmlEditor value={html} onChange={(next) => onChange(next)} />
   }
 
   if (mode === 'list') {

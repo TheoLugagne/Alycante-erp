@@ -60,6 +60,13 @@ describe('HtmlField', () => {
       )
     })
 
+    await import('@/core/fields/richText/HtmlEditor')
+    await act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0)
+      })
+    })
+
     expect(container.querySelector('.field-html-editor')).not.toBeNull()
     expect(container.querySelector('.field-html-editor__content')).not.toBeNull()
 

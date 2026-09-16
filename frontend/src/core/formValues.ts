@@ -1,6 +1,6 @@
 import { parseRelationalRef, parseX2ManyValue } from './fields/parseValues'
 import { buildX2ManyValueFromRecords, mergePreservedX2ManyRecord, recordsFromX2ManyValue } from './fields/relational/x2manyRecordUtils'
-import type { RelationalRef, X2ManyRecord } from './fields/types'
+import type { RelationalRef } from './fields/types'
 import type { FieldMeta, ModelFormTriggers } from './fields/types'
 import { t } from '@/i18n/translate'
 import type { ModelRecord, PageDefinition } from './types'
