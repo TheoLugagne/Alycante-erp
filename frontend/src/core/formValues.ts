@@ -1,5 +1,10 @@
-import { parseRelationalRef, parseX2ManyValue } from './fields/parseValues'
-import { buildX2ManyValueFromRecords, mergePreservedX2ManyRecord, recordsFromX2ManyValue } from './fields/relational/x2manyRecordUtils'
+import { isX2ManyValue, parseRelationalRef, parseX2ManyValue } from './fields/parseValues'
+import {
+  buildX2ManyValueFromRecords,
+  isNewX2ManyRecordId,
+  mergePreservedX2ManyRecord,
+  recordsFromX2ManyValue,
+} from './fields/relational/x2manyRecordUtils'
 import type { RelationalRef } from './fields/types'
 import type { FieldMeta, ModelFormTriggers } from './fields/types'
 import { t } from '@/i18n/translate'
@@ -149,6 +154,40 @@ export function applyPickerSelection(
   return applyPickerSelectionToDraft(draft, { ...target, value })
 }
 
+export function parentValuesAsMany2One(parentValues: ModelRecord | undefined): RelationalRef | null {
+  if (parentValues == null) {
+    return null
+  }
+  const parentId = Number(parentValues.id)
+  if (Number.isNaN(parentId) || parentId <= 0) {
+    return null
+  }
+  const displayName =
+    typeof parentValues.display_name === 'string' && parentValues.display_name.trim()
+      ? parentValues.display_name
+      : typeof parentValues.name === 'string' && parentValues.name.trim()
+        ? parentValues.name
+        : `#${parentId}`
+  return { id: parentId, display_name: displayName }
+}
+
+/** Merge parent form values with a nested x2many row for domain `{ ref }` resolution. */
+export function mergeNestedDomainContext(
+  parentValues: ModelRecord | undefined,
+  row: ModelRecord,
+  inverseFieldName?: string,
+): ModelRecord {
+  const context: ModelRecord = { ...parentValues, ...row }
+  if (!inverseFieldName || (context[inverseFieldName] != null && context[inverseFieldName] !== '')) {
+    return context
+  }
+  const inverseValue = parentValuesAsMany2One(parentValues)
+  if (!inverseValue) {
+    return context
+  }
+  return { ...context, [inverseFieldName]: inverseValue }
+}
+
 /** Pre-fill related create forms opened from a parent form (e.g. milestone.project_id). */
 export function resolveRelationalCreateInitialValues(
   relatedModel: string,
@@ -159,19 +198,12 @@ export function resolveRelationalCreateInitialValues(
     return undefined
   }
 
-  const projectId = Number(parentValues.id)
-  if (Number.isNaN(projectId) || projectId <= 0) {
+  const projectRef = parentValuesAsMany2One(parentValues)
+  if (!projectRef) {
     return undefined
   }
 
-  const displayName =
-    typeof parentValues.display_name === 'string' && parentValues.display_name.trim()
-      ? parentValues.display_name
-      : typeof parentValues.name === 'string' && parentValues.name.trim()
-        ? parentValues.name
-        : `#${projectId}`
-
-  return { project_id: { id: projectId, display_name: displayName } }
+  return { project_id: projectRef }
 }
 
 function currentPath(pathname: string, search: string): string {
@@ -446,6 +478,62 @@ export function serializeOnchangePayload(
   return payload
 }
 
+function canonicalNestedRecordValue(value: unknown): unknown {
+  if (isX2ManyValue(value) || Array.isArray(value)) {
+    const parsed = parseX2ManyValue(value)
+    return [...(parsed?.ids ?? [])].filter((id) => id > 0).sort((left, right) => left - right)
+  }
+  if (value != null && typeof value === 'object') {
+    const ref = parseRelationalRef(value)
+    if (ref) {
+      return ref.id
+    }
+  }
+  return value
+}
+
+function canonicalNestedRecord(record: ModelRecord): Record<string, unknown> {
+  const canonical: Record<string, unknown> = { id: record.id }
+  for (const [key, value] of Object.entries(record)) {
+    if (key === 'id' || key === 'display_name') {
+      continue
+    }
+    canonical[key] = canonicalNestedRecordValue(value)
+  }
+  return canonical
+}
+
+function canonicalOne2ManyRecords(value: unknown): unknown {
+  return recordsFromX2ManyValue(parseX2ManyValue(value))
+    .map((record) => canonicalNestedRecord(record))
+    .sort((left, right) => Number(left.id) - Number(right.id))
+}
+
+function hasNestedOne2ManyContentChanges(
+  values: ModelRecord,
+  sourceRecord: ModelRecord | null,
+  editableColumns: string[],
+  fieldsByName: Map<string, FieldMeta>,
+): boolean {
+  for (const fieldName of editableColumns) {
+    const field = fieldsByName.get(fieldName)
+    if (field?.type !== 'one2many') {
+      continue
+    }
+    const currentRecords = recordsFromX2ManyValue(parseX2ManyValue(values[fieldName]))
+    if (currentRecords.some((record) => isNewX2ManyRecordId(record.id))) {
+      return true
+    }
+    if (
+      JSON.stringify(canonicalOne2ManyRecords(values[fieldName])) !==
+      JSON.stringify(canonicalOne2ManyRecords(sourceRecord?.[fieldName]))
+    ) {
+      return true
+    }
+  }
+  return false
+}
+
 export function isFormChanged(
   values: ModelRecord,
   sourceRecord: ModelRecord | null,
@@ -466,7 +554,10 @@ export function isFormChanged(
     editableColumns,
     fieldsByName,
   )
-  return JSON.stringify(current) !== JSON.stringify(baseline)
+  if (JSON.stringify(current) !== JSON.stringify(baseline)) {
+    return true
+  }
+  return hasNestedOne2ManyContentChanges(values, sourceRecord, editableColumns, fieldsByName)
 }
 
 export function serializeRecordPayload(

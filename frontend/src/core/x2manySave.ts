@@ -36,8 +36,7 @@ function editableComodelColumns(fieldsByName: Map<string, FieldMeta>): string[] 
         field.name !== 'id' &&
         !field.readonly &&
         field.store &&
-        field.type !== 'one2many' &&
-        field.type !== 'many2many',
+        field.type !== 'one2many',
     )
     .map((field) => field.name)
 }

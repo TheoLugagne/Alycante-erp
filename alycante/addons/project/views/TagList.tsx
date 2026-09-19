@@ -7,7 +7,9 @@ export const pageDefinition = {
   type: 'list',
   model: 'project.tag',
   path: '/project/tags',
-  fields: ['name', 'color', 'project_ids'],
+  fields: ['name', 'color', {
+    name: 'project_ids', widget: 'many2many_badge', options: { edit: 'link' } 
+  }],
   search: { name: 'ilike' },
 } as const
 

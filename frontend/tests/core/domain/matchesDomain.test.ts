@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { matchesDomain } from '@/core/domain/matchesDomain'
+import { mergeNestedDomainContext } from '@/core/formValues'
 
 describe('matchesDomain', () => {
   const record = {
@@ -88,6 +89,22 @@ describe('matchesDomain', () => {
     expect(matchesDomain(tag, [['project_ids', 'in', [1, 8]]])).toBe(true)
     expect(matchesDomain(tag, [['project_ids', 'in', [1, 2]]])).toBe(false)
     expect(matchesDomain(tag, [['project_ids', '!=', 4]])).toBe(true)
+  })
+
+  it('matches nested task tag domains using the parent project id', () => {
+    const tag = {
+      id: 1,
+      name: 'Bug',
+      project_ids: { ids: [5], count: 1 },
+    }
+    const context = mergeNestedDomainContext(
+      { id: 5, name: 'Website' },
+      { id: 9, name: 'Task' },
+      'project_id',
+    )
+    expect(
+      matchesDomain(tag, [['project_ids', '=', { ref: 'project_id' }]], context),
+    ).toBe(true)
   })
 
   it('combines multiple terms with implicit AND', () => {

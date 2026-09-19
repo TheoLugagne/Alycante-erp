@@ -21,8 +21,8 @@ export interface FieldMeta {
   password?: boolean
 }
 
-import type { FieldSpec, ModelRecord } from '../types'
 import type { PickerReturnTarget } from '../formValues'
+import type { FieldSpec, ModelRecord } from '../types'
 
 export interface RelationalRef {
   id: number
@@ -57,6 +57,7 @@ export interface FieldSnippetProps {
   widget?: string
   options?: FieldSpec['options']
   domain?: FieldSpec['domain']
+  domainContext?: ModelRecord
   pickerTarget?: PickerReturnTarget
   onChange?: (value: unknown) => void
 }

@@ -19,6 +19,20 @@ describe('parseRelationalRef', () => {
       display_name: '#7',
     })
   })
+
+  it('falls back to name when display_name is missing', () => {
+    expect(parseRelationalRef({ id: 4, name: 'Bug' })).toEqual({
+      id: 4,
+      display_name: 'Bug',
+    })
+  })
+
+  it('prefers name over a #id display_name placeholder', () => {
+    expect(parseRelationalRef({ id: 4, name: 'Bug', display_name: '#4' })).toEqual({
+      id: 4,
+      display_name: 'Bug',
+    })
+  })
 })
 
 describe('parseX2ManyValue', () => {
@@ -51,6 +65,16 @@ describe('parseX2ManyValue', () => {
       ids: [3, 5],
       count: 2,
     })
+  })
+
+  it('fills display_name from name on embedded records', () => {
+    expect(
+      parseX2ManyValue({
+        ids: [4],
+        count: 1,
+        records: [{ id: 4, name: 'Bug', color: '#ef4444' }],
+      })?.records,
+    ).toEqual([{ id: 4, name: 'Bug', color: '#ef4444', display_name: 'Bug' }])
   })
 
   it('recognizes x2many payloads via isX2ManyValue', () => {

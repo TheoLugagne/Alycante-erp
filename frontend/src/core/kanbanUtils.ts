@@ -1,4 +1,4 @@
-import { parseRelationalRef } from './fields/parseValues'
+import { parseRelationalRef, recordDisplayName } from './fields/parseValues'
 import type { FieldMeta } from './fields/types'
 import type { ModelRecord } from './types'
 
@@ -21,13 +21,7 @@ export function normalizeGroupValue(value: unknown): string | null {
 }
 
 function recordLabel(record: ModelRecord): string {
-  for (const key of ['name', 'display_name']) {
-    const value = record[key]
-    if (typeof value === 'string' && value.trim()) {
-      return value
-    }
-  }
-  return `#${record.id}`
+  return recordDisplayName(record)
 }
 
 export function matchesKanbanDomain(record: ModelRecord, domain: unknown[] | undefined): boolean {

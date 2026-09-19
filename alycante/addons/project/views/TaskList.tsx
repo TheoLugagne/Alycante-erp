@@ -19,6 +19,7 @@ export const pageDefinition = {
     {
       name: 'tag_ids',
       widget: 'many2many_badge',
+      options: { edit: 'link' },
       domain: [['project_ids', '=', { ref: 'project_id' }]],
     },
   ],

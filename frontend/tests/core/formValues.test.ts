@@ -11,6 +11,7 @@ import {
   isFormChanged,
   listApiRouteForPage,
   listPathForFormPage,
+  mergeNestedDomainContext,
   parseFieldErrorMessage,
   pickFormValues,
   savedRecordToRelationalRef,
@@ -360,6 +361,107 @@ describe('isFormChanged', () => {
       ),
     ).toBe(true)
   })
+
+  it('returns true when a nested one2many row is edited without changing ids', () => {
+    const fieldsByName = fieldsMap([
+      ['name', {}],
+      ['task_ids', { type: 'one2many', related_model: 'project.task' }],
+    ])
+    const columns = ['name', 'task_ids']
+    const source = {
+      id: 5,
+      name: 'Project',
+      task_ids: {
+        ids: [9],
+        count: 1,
+        records: [{ id: 9, name: 'Old task' }],
+      },
+    }
+
+    expect(
+      isFormChanged(
+        {
+          name: 'Project',
+          task_ids: {
+            ids: [9],
+            count: 1,
+            records: [{ id: 9, name: 'Updated task' }],
+          },
+        },
+        source,
+        columns,
+        columns,
+        fieldsByName,
+        false,
+      ),
+    ).toBe(true)
+  })
+
+  it('returns true when a nested one2many draft row is added', () => {
+    const fieldsByName = fieldsMap([
+      ['name', {}],
+      ['task_ids', { type: 'one2many', related_model: 'project.task' }],
+    ])
+    const columns = ['name', 'task_ids']
+    const source = {
+      id: 5,
+      name: 'Project',
+      task_ids: { ids: [], count: 0, records: [] },
+    }
+
+    expect(
+      isFormChanged(
+        {
+          name: 'Project',
+          task_ids: {
+            ids: [],
+            count: 1,
+            records: [{ id: -1, name: 'Draft task' }],
+          },
+        },
+        source,
+        columns,
+        columns,
+        fieldsByName,
+        false,
+      ),
+    ).toBe(true)
+  })
+
+  it('returns true when nested one2many row many2many links change', () => {
+    const fieldsByName = fieldsMap([
+      ['name', {}],
+      ['task_ids', { type: 'one2many', related_model: 'project.task' }],
+    ])
+    const columns = ['name', 'task_ids']
+    const source = {
+      id: 5,
+      name: 'Project',
+      task_ids: {
+        ids: [9],
+        count: 1,
+        records: [{ id: 9, name: 'Task', tag_ids: { ids: [1], count: 1 } }],
+      },
+    }
+
+    expect(
+      isFormChanged(
+        {
+          name: 'Project',
+          task_ids: {
+            ids: [9],
+            count: 1,
+            records: [{ id: 9, name: 'Task', tag_ids: { ids: [1, 2], count: 2 } }],
+          },
+        },
+        source,
+        columns,
+        columns,
+        fieldsByName,
+        false,
+      ),
+    ).toBe(true)
+  })
 })
 
 describe('parseFieldErrorMessage', () => {
@@ -381,6 +483,32 @@ describe('parseFieldErrorMessage', () => {
       fieldName: 'name',
       message: 'Display Name is required.',
     })
+  })
+})
+
+describe('mergeNestedDomainContext', () => {
+  it('injects the parent inverse many2one when the nested row omits it', () => {
+    expect(
+      mergeNestedDomainContext(
+        { id: 5, name: 'Website', tag_ids: { ids: [1], count: 1 } },
+        { id: 9, name: 'Task' },
+        'project_id',
+      ),
+    ).toMatchObject({
+      id: 9,
+      name: 'Task',
+      project_id: { id: 5, display_name: 'Website' },
+    })
+  })
+
+  it('keeps an existing inverse value on the nested row', () => {
+    expect(
+      mergeNestedDomainContext(
+        { id: 5, name: 'Website' },
+        { id: 9, project_id: { id: 8, display_name: 'Other' } },
+        'project_id',
+      ).project_id,
+    ).toEqual({ id: 8, display_name: 'Other' })
   })
 })
 

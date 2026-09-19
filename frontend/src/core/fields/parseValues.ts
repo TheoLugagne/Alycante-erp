@@ -8,6 +8,22 @@ export function isRelationalRef(value: unknown): value is RelationalRef {
   return typeof record.id === 'number' || typeof record.id === 'string'
 }
 
+/** Label for a related record: display_name, then name, then #id. */
+export function recordDisplayName(record: Record<string, unknown>): string {
+  const id = Number(record.id)
+  const fallback = Number.isNaN(id) ? '' : `#${id}`
+  const displayName =
+    typeof record.display_name === 'string' ? record.display_name.trim() : ''
+  if (displayName && displayName !== fallback) {
+    return displayName
+  }
+  const name = typeof record.name === 'string' ? record.name.trim() : ''
+  if (name) {
+    return name
+  }
+  return displayName || fallback
+}
+
 export function parseRelationalRef(value: unknown): RelationalRef | null {
   if (value == null) {
     return null
@@ -21,9 +37,7 @@ export function parseRelationalRef(value: unknown): RelationalRef | null {
     if (Number.isNaN(id)) {
       return null
     }
-    const displayName =
-      typeof record.display_name === 'string' ? record.display_name : `#${id}`
-    return { id, display_name: displayName }
+    return { id, display_name: recordDisplayName(record) }
   }
   return null
 }
@@ -41,9 +55,7 @@ export function parseX2ManyRecord(value: unknown): X2ManyRecord | null {
   }
 
   const parsed: X2ManyRecord = { ...record, id }
-  if (typeof record.display_name === 'string') {
-    parsed.display_name = record.display_name
-  }
+  parsed.display_name = recordDisplayName(parsed)
   return parsed
 }
 

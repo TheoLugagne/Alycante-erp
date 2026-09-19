@@ -1,5 +1,5 @@
 import { FieldCell, fieldLabel } from '../FieldCell'
-import type { FieldSpec } from '../../types'
+import type { FieldSpec, ModelRecord } from '../../types'
 import type { FieldDisplayMode } from '../modes'
 import type { FieldMeta, X2ManyRecord } from '../types'
 import { isNewX2ManyRecordId } from './x2manyRecordUtils'
@@ -11,6 +11,7 @@ export interface X2ManyRecordsTableProps {
   fieldSpecs?: FieldSpec[]
   x2ManyFieldName?: string
   mode: FieldDisplayMode
+  domainContextForRow?: (row: X2ManyRecord) => ModelRecord
   onCellChange?: (recordId: number, fieldName: string, value: unknown) => void
   onRemove?: (recordId: number) => void
 }
@@ -22,6 +23,7 @@ export function X2ManyRecordsTable({
   fieldSpecs,
   x2ManyFieldName,
   mode,
+  domainContextForRow,
   onCellChange,
   onRemove,
 }: X2ManyRecordsTableProps) {
@@ -67,6 +69,7 @@ export function X2ManyRecordsTable({
                           }
                         : undefined
                     }
+                    domainContext={domainContextForRow?.(row)}
                     onChange={
                       editable && onCellChange
                         ? (value) => onCellChange(row.id, column, value)

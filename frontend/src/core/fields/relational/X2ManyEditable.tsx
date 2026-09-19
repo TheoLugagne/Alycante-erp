@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { fetchModelRecordsRead } from '../../api'
-import { applyX2ManyRowFieldChange } from '../../formValues'
+import { applyX2ManyRowFieldChange, mergeNestedDomainContext, parentValuesAsMany2One } from '../../formValues'
 import { useOptionalModelFormContext } from '../../ModelFormPage'
 import { useModel } from '../../ModelContext'
 import { useDetailPathForModel, useListPageForModel } from '../../PagePathsContext'
@@ -8,6 +8,7 @@ import { Search } from '../../search/Search'
 import { parseX2ManyValue } from '../parseValues'
 import { useModelFields } from '../useModelFields'
 import type { FieldMeta, RelationalRef, X2ManyRecord } from '../types'
+import type { ModelRecord } from '../../types'
 import { resolveX2ManyColumns } from './resolveX2ManyColumns'
 import { resolveX2ManyDisplayMode } from './resolveX2ManyDisplayMode'
 import { useX2ManyRecords } from './useX2ManyRecords'
@@ -17,6 +18,7 @@ import { X2ManyRecordsTable } from './X2ManyRecordsTable'
 import {
   buildX2ManyValueFromRecords,
   createEmptyX2ManyRecord,
+  findInverseFieldName,
   nextTempX2ManyRecordId,
   recordsForX2ManyCellEdit,
 } from './x2manyRecordUtils'
@@ -29,6 +31,7 @@ export interface X2ManyEditableProps {
   onChange: (value: unknown) => void
   editMode: 'full' | 'link'
   domain?: unknown[]
+  domainContext?: ModelRecord
 }
 
 function recordsFromValue(value: unknown): X2ManyRecord[] {
@@ -50,17 +53,22 @@ export function X2ManyEditable({
   onChange,
   editMode,
   domain,
+  domainContext: domainContextProp,
 }: X2ManyEditableProps) {
   const modelName = field.related_model!
   const { id: parentModelName } = useModel()
   const formContext = useOptionalModelFormContext()
-  const domainContext = formContext?.values
+  const domainContext = domainContextProp ?? formContext?.values
   const detailPath = useDetailPathForModel(modelName)
   const listPage = useListPageForModel(modelName)
   const { fieldsByName, loading: fieldsLoading } = useModelFields(modelName)
   const columns = useMemo(
     () => resolveX2ManyColumns(listPage?.fields, [...fieldsByName.values()], parentModelName),
     [fieldsByName, listPage?.fields, parentModelName],
+  )
+  const inverseFieldName = useMemo(
+    () => findInverseFieldName(fieldsByName, parentModelName),
+    [fieldsByName, parentModelName],
   )
   const displayMode = resolveX2ManyDisplayMode(fieldType, widget, 'edit')
   const isLinkMode = editMode === 'link'
@@ -152,8 +160,12 @@ export function X2ManyEditable({
     setSearchOpen(false)
     const tempId = nextTempX2ManyRecordId(workingRecords)
     const draft = createEmptyX2ManyRecord(tempId, columns, fieldsByName)
+    const parentRef = parentValuesAsMany2One(formContext?.values)
+    if (inverseFieldName && parentRef && (draft[inverseFieldName] == null || draft[inverseFieldName] === '')) {
+      draft[inverseFieldName] = parentRef
+    }
     onChange(buildX2ManyValueFromRecords([...workingRecords, draft]))
-  }, [columns, fieldsByName, onChange, workingRecords])
+  }, [columns, fieldsByName, formContext?.values, inverseFieldName, onChange, workingRecords])
 
   return (
     <div className="field-x2many-editable">
@@ -171,6 +183,9 @@ export function X2ManyEditable({
           fieldSpecs={listPage?.field_specs}
           x2ManyFieldName={field.name}
           mode={isLinkMode ? 'detail' : 'edit'}
+          domainContextForRow={(row) =>
+            mergeNestedDomainContext(formContext?.values, row, inverseFieldName)
+          }
           onCellChange={isLinkMode ? undefined : handleCellChange}
           onRemove={handleRemove}
         />

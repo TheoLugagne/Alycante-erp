@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { fetchModelNameGet } from '../../api'
-import { parseRelationalRef, parseX2ManyValue } from '../parseValues'
+import { parseRelationalRef, parseX2ManyValue, recordDisplayName } from '../parseValues'
 import type { RelationalRef, X2ManyRecord } from '../types'
 
 export interface UseX2ManyRecordsResult {
@@ -24,7 +24,7 @@ function recordsFromValue(
       if (record) {
         return {
           id: record.id,
-          display_name: record.display_name ?? `#${record.id}`,
+          display_name: recordDisplayName(record),
         }
       }
       return parseRelationalRef({ id, display_name: `#${id}` })

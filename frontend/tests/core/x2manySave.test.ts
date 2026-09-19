@@ -196,6 +196,75 @@ describe('saveNestedX2ManyRecords', () => {
     expect(createModelRecord).not.toHaveBeenCalled()
   })
 
+  it('patches nested one2many many2many fields such as task tags', async () => {
+    fetchModelFields.mockResolvedValue([
+      {
+        name: 'name',
+        type: 'char',
+        string: 'Name',
+        required: true,
+        readonly: false,
+        store: true,
+        related_model: null,
+        selection: null,
+      },
+      {
+        name: 'tag_ids',
+        type: 'many2many',
+        string: 'Tags',
+        required: false,
+        readonly: false,
+        store: true,
+        related_model: 'project.tag',
+        selection: null,
+      },
+    ])
+
+    patchModelRecord.mockResolvedValue({
+      id: 9,
+      name: 'Task',
+      tag_ids: { ids: [1, 2], count: 2 },
+    })
+
+    const fieldsByName = new Map<string, FieldMeta>([
+      [
+        'task_ids',
+        field('task_ids', {
+          type: 'one2many',
+          related_model: 'project.task',
+        }),
+      ],
+    ])
+
+    await saveNestedX2ManyRecords(
+      {
+        task_ids: {
+          ids: [9],
+          count: 1,
+          records: [
+            {
+              id: 9,
+              name: 'Task',
+              tag_ids: { ids: [1, 2], count: 2 },
+            },
+          ],
+        },
+      },
+      {
+        task_ids: {
+          ids: [9],
+          count: 1,
+          records: [{ id: 9, name: 'Task', tag_ids: { ids: [1], count: 1 } }],
+        },
+      },
+      fieldsByName,
+      ['task_ids'],
+      { parentModelName: 'project.project', parentRecordId: 5 },
+    )
+
+    expect(patchModelRecord).toHaveBeenCalledWith('project.task', 9, { tag_ids: [1, 2] })
+  })
+
   it('creates draft one2many rows with inverse field set', async () => {
     fetchModelFields.mockResolvedValue([
       {

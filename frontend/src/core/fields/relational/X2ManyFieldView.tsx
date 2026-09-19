@@ -25,6 +25,7 @@ export function X2ManyFieldView({
   widget,
   options,
   domain,
+  domainContext,
   onChange,
 }: X2ManyFieldViewProps) {
   const modelName = field.related_model
@@ -60,6 +61,7 @@ export function X2ManyFieldView({
         onChange={onChange!}
         editMode={editMode}
         domain={domain}
+        domainContext={domainContext}
       />
     )
   }

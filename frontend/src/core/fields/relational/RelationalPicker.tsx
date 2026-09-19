@@ -5,6 +5,7 @@ import type { PickerReturnState, PickerReturnTarget } from '../../formValues'
 import { applyPickerSelection, resolveRelationalCreateInitialValues } from '../../formValues'
 import { useOptionalModelFormContext } from '../../ModelFormPage'
 import { useCreatePageForModel, useCreatePathForModel } from '../../PagePathsContext'
+import type { ModelRecord } from '../../types'
 import { Search } from '../../search/Search'
 import { parseRelationalRef } from '../parseValues'
 import type { RelationalRef } from '../types'
@@ -15,6 +16,7 @@ export interface RelationalPickerProps {
   value: unknown
   onChange?: (value: RelationalRef | null) => void
   domain?: unknown[]
+  domainContext?: ModelRecord
   required?: boolean
   noCreate?: boolean
   createInModal?: boolean
@@ -28,6 +30,7 @@ export function RelationalPicker({
   value,
   onChange,
   domain,
+  domainContext,
   required = false,
   noCreate = false,
   createInModal = true,
@@ -144,7 +147,7 @@ export function RelationalPicker({
           model={relatedModel}
           excludeIds={ref && ref.id > 0 ? [ref.id] : []}
           domain={domain}
-          domainContext={formContext?.values}
+          domainContext={domainContext ?? formContext?.values}
           multi={false}
           onSelect={(selected) => {
             commitSelection(selected[0] ?? null)
