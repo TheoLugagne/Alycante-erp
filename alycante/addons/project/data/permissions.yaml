@@ -1,0 +1,102 @@
+- model: core.model.access
+  noupdate: true
+  records:
+    - id: project_project_administration
+      yaml_ref: core.model.access_project_project_administration
+      name: core.administration.permissions.project_project
+      model_name: project.project
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: project_task_administration
+      yaml_ref: core.model.access_project_task_administration
+      name: core.administration.permissions.project_task
+      model_name: project.task
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: project_status_administration
+      yaml_ref: core.model.access_project_status_administration
+      name: core.administration.permissions.project_status
+      model_name: project.status
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: project_milestone_administration
+      yaml_ref: core.model.access_project_milestone_administration
+      name: core.administration.permissions.project_milestone
+      model_name: project.milestone
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: project_tag_administration
+      yaml_ref: core.model.access_project_tag_administration
+      name: core.administration.permissions.project_tag
+      model_name: project.tag
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: project_project_internal
+      yaml_ref: core.model.access_project_project_internal
+      name: core.internal.permissions.project_project
+      model_name: project.project
+      group_name: Internal
+      perm_read: true
+      perm_write: false
+      perm_create: false
+      perm_unlink: false
+
+    - id: project_task_internal
+      yaml_ref: core.model.access_project_task_internal
+      name: core.internal.permissions.project_task
+      model_name: project.task
+      group_name: Internal
+      perm_read: true
+      perm_write: false
+      perm_create: false
+      perm_unlink: false
+
+    - id: project_status_internal
+      yaml_ref: core.model.access_project_status_internal
+      name: core.internal.permissions.project_status
+      model_name: project.status
+      group_name: Internal
+      perm_read: true
+      perm_write: false
+      perm_create: false
+      perm_unlink: false
+
+    - id: project_milestone_internal
+      yaml_ref: core.model.access_project_milestone_internal
+      name: core.internal.permissions.project_milestone
+      model_name: project.milestone
+      group_name: Internal
+      perm_read: true
+      perm_write: false
+      perm_create: false
+      perm_unlink: false
+
+    - id: project_tag_internal
+      yaml_ref: core.model.access_project_tag_internal
+      name: core.internal.permissions.project_tag
+      model_name: project.tag
+      group_name: Internal
+      perm_read: true
+      perm_write: false
+      perm_create: false
+      perm_unlink: false

@@ -546,6 +546,21 @@ def create(
     table = model._table
     assert table is not None
 
+    from alycante.orm.access import (
+        apply_create_defaults,
+        check_record_operation,
+        validate_owner_assignment,
+    )
+
+    check_record_operation(recordset, "create")
+    normalized: list[dict[str, Any]] = []
+    for vals in vals_list:
+        item = dict(vals)
+        apply_create_defaults(env, model, item)
+        validate_owner_assignment(env, model, item)
+        normalized.append(item)
+    vals_list = normalized
+
     created_ids: list[int] = []
     now = _utcnow()
     uid = env.uid
@@ -577,6 +592,8 @@ def create(
                         record=None,
                     )
                 )
+                if "user_id" in parent_model._fields and "user_id" not in parent_prepared:
+                    parent_prepared["user_id"] = uid
                 parent_table = parent_model._table
                 assert parent_table is not None
                 parent_columns = list(parent_prepared.keys()) + [
@@ -673,6 +690,15 @@ def search(
     table = model._table
     assert table is not None
 
+    from alycante.orm.access import (
+        and_domains,
+        check_access,
+        record_access_domain,
+    )
+
+    check_access(env, model._name, "read")
+    domain = and_domains(record_access_domain(env, model), domain or [])
+
     domain_query = build_domain_query(domain or [], model)
     query = (
         f"SELECT {domain_query.id_column} FROM {domain_query.from_sql} "
@@ -768,7 +794,7 @@ def _batch_name_get(
     except MissingError:
         return {record_id: f"#{record_id}" for record_id in ids}
 
-    recordset = RecordsetCls(env, model_cls, ids)
+    recordset = RecordsetCls(env.sudo(), model_cls, ids)
     return {
         item["id"]: item["display_name"]
         for item in name_get(recordset)
@@ -998,6 +1024,11 @@ def read(
     *,
     expand_relational: bool = False,
 ) -> list[dict[str, Any]]:
+    from alycante.orm.access import assert_records_readable, check_access
+
+    check_access(recordset.env, recordset._model._name, "read")
+    assert_records_readable(recordset)
+
     if not recordset._ids:
         return []
 
@@ -1148,6 +1179,15 @@ def read(
 
 
 def write(recordset: Recordset, vals: dict[str, Any]) -> bool:
+    from alycante.orm.access import (
+        access_enforced,
+        check_record_operation,
+        validate_owner_assignment,
+    )
+
+    check_record_operation(recordset, "write")
+    validate_owner_assignment(recordset.env, recordset._model, vals)
+
     if not recordset._ids:
         return True
 
@@ -1179,7 +1219,8 @@ def write(recordset: Recordset, vals: dict[str, Any]) -> bool:
             if not parent_ids:
                 continue
             parent_model = env.registry[parent_name]
-            parent_recordset = RecordsetCls(env, parent_model, parent_ids)
+            parent_env = env.sudo() if access_enforced(env) else env
+            parent_recordset = RecordsetCls(parent_env, parent_model, parent_ids)
             write(parent_recordset, parent_field_vals)
 
     if not prepared and not delegated_vals and not x2many_vals and not filestore_touch:
@@ -1271,6 +1312,10 @@ def update(recordset: Recordset, vals: dict[str, Any]) -> bool:
 
 
 def unlink(recordset: Recordset) -> bool:
+    from alycante.orm.access import access_enforced, check_record_operation
+
+    check_record_operation(recordset, "unlink")
+
     if not recordset._ids:
         return True
 
@@ -1322,7 +1367,8 @@ def unlink(recordset: Recordset) -> bool:
 
         for parent_name, parent_ids in cascade_parents:
             parent_model = env.registry[parent_name]
-            parent_recordset = RecordsetCls(env, parent_model, parent_ids)
+            parent_env = env.sudo() if access_enforced(env) else env
+            parent_recordset = RecordsetCls(parent_env, parent_model, parent_ids)
             unlink(parent_recordset)
 
     return True

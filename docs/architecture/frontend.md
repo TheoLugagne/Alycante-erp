@@ -111,6 +111,9 @@ interface PageDefinition {
   field_specs?: FieldSpec[]
   search?: Record<string, string>
   actions?: ActionDefinition[]
+  create?: boolean
+  write?: boolean
+  delete?: boolean
   api_prefix?: string
   api_route?: string
   extensions?: PageExtension[]  // child extension pages registered on this base page

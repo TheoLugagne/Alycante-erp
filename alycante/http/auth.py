@@ -40,7 +40,7 @@ def env_for_uid(base: Environment, uid: int | None) -> Environment:
     """Return *base* or a copy scoped to *uid* when a session user is set."""
     if uid is None:
         return base
-    return base.sudo(uid)
+    return base.with_user(uid)
 
 
 def get_authenticated_env(request: HttpRequest) -> Environment:

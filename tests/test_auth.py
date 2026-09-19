@@ -30,6 +30,7 @@ def _profile(user_id: int = 1) -> dict[str, Any]:
         "email": "alice@example.com",
         "is_active": True,
         "is_superuser": False,
+        "group_ids": [],
     }
 
 
@@ -80,6 +81,7 @@ def _patch_env(env: MagicMock):
 
     @contextmanager
     def _ctx():
+        env.sudo.return_value = env
         with (
             patch(
                 "alycante.addons.core.controllers.auth.get_env",
@@ -96,7 +98,11 @@ def test_register_creates_user_and_logs_in(api_factory: APIRequestFactory) -> No
     created = _mock_user()
     env = MagicMock()
     users = _mock_users_model(created_user=created)
-    env.__getitem__.side_effect = lambda key: users if key == "core.users" else MagicMock()
+    internal = MagicMock()
+    internal.id = 3
+    groups = MagicMock()
+    groups.search.return_value = internal
+    env.__getitem__.side_effect = lambda key: users if key == "core.users" else groups
 
     request = api_factory.post(
         "/api/auth/register/",
@@ -116,6 +122,8 @@ def test_register_creates_user_and_logs_in(api_factory: APIRequestFactory) -> No
     assert response.data == _profile()
     assert request.session[SESSION_USER_KEY] == 1
     users.create.assert_called_once()
+    created.write.assert_called_once_with({"groups": [3]})
+    groups.search.assert_called_once_with([("name", "=", "Internal")], limit=1)
 
 
 def test_register_rejects_duplicate_email(api_factory: APIRequestFactory) -> None:

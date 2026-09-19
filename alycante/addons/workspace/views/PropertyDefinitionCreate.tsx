@@ -7,7 +7,7 @@ export const pageDefinition = {
   type: 'form',
   model: 'workspace.property.definition',
   path: '/workspace/property-definitions/new',
-  fields: ['name', 'property_type', 'options', 'sequence', 'workspace_id'],
+  fields: ['name', 'property_type', 'options', 'workspace_id'],
 } as const
 
 export default function PropertyDefinitionCreate({ page }: AddonPageProps) {

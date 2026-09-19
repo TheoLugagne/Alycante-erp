@@ -14,4 +14,4 @@ class MissingError(AlycanteError):
 
 
 class AccessError(AlycanteError):
-    """Raised when the current user lacks permission (Phase 2 stub)."""
+    """Raised when the current user lacks model or record permission."""

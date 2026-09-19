@@ -57,16 +57,16 @@ class CoreUsers(Model):
         email: str,
         password: str,
     ) -> Recordset:
-        users = env[cls._name].search([("email", "=", email)], limit=1)
+        users = env.sudo()[cls._name].search([("email", "=", email)], limit=1)
         if not users:
             return users
         user = users.ensure_one()
         rows = user.read(["is_active"])
         if not rows or rows[0].get("is_active") is not True:
-            return env[cls._name]
+            return env.sudo()[cls._name]
         stored = user._get_stored_password()
         if not stored or not verify_password(password, stored):
-            return env[cls._name]
+            return env.sudo()[cls._name]
         user._upgrade_legacy_password(password, stored)
         return user
 

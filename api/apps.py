@@ -7,6 +7,7 @@ class ApiConfig(AppConfig):
     verbose_name = "Alycante API"
 
     def ready(self) -> None:
-        from api.alycante import get_env
-
-        get_env()
+        # Register the env provider only. Full ORM bootstrap (schema sync,
+        # addon load) is deferred until the first request so ``runserver`` can
+        # bind port 8000 immediately. See ``api.alycante.get_base_env``.
+        import api.alycante  # noqa: F401

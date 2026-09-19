@@ -78,9 +78,13 @@ sequenceDiagram
   View-->>Client: JSON Response
 ```
 
-`AlycanteTransactionMiddleware` ensures a clean transaction state per request.
+`AlycanteTransactionMiddleware` ensures a clean transaction state per request. The rollback in `finally` always runs, even when bootstrap or the view raises.
 
-Errors from `AlycanteError` are converted to JSON error responses via `orm_error_response()`.
+Errors from `AlycanteError` are converted to JSON error responses via `orm_error_response()`. `AccessError` maps to **403**; unauthenticated data endpoints return **401**.
+
+Logged-in requests use `env.with_user(uid)` so model ACL applies. System paths (`bootstrap`, seed load, metadata sync, session user lookup) use `env.sudo()`.
+
+Data CRUD, menus, module install, and model metadata endpoints require a session. `GET /api/pages/` stays public and returns only login/register when unauthenticated; authenticated responses include a model page only when the user has `perm_read`, with `create` / `write` / `delete` stamped from model ACL.
 
 ## Page and menu loading
 

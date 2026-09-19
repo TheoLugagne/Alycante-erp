@@ -164,8 +164,8 @@ def load_manifest_data_file(
 ) -> None:
     """Load one manifest ``data`` file and create records for each model block.
 
-    When ``upgrade`` is true, blocks marked ``noupdate: true`` are skipped so
-    seed data is not duplicated on module upgrade.
+    When ``upgrade`` is true, existing ``noupdate`` records (matched by
+    ``yaml_ref``) are left unchanged, but missing records are still created.
     """
     resolved = _resolve_data_file(addon_slug, data_path)
     if not resolved.is_file():
@@ -179,11 +179,10 @@ def load_manifest_data_file(
         raise AlycanteError(f"Invalid YAML in {resolved}: {exc}") from exc
 
     external_ids: dict[str, int] = {}
+    env = env.sudo()
     for model_name, records, noupdate in _parse_data_document(
         addon_slug, resolved, raw
     ):
-        if upgrade and noupdate:
-            continue
         if model_name not in env.registry:
             raise AlycanteError(
                 f"Addon {addon_slug!r} data file {data_path!r} references "
@@ -196,11 +195,20 @@ def load_manifest_data_file(
             if yaml_ref is not None:
                 existing = Model.search([("yaml_ref", "=", yaml_ref)], limit=1)
                 if existing:
+                    if upgrade and noupdate:
+                        if xml_id is not None:
+                            if xml_id in external_ids:
+                                raise AlycanteError(f"Duplicate seed data id {xml_id!r}.")
+                            external_ids[xml_id] = int(existing.id)
+                        external_ids[yaml_ref] = int(existing.id)
+                        continue
                     raise AlycanteError(
                         f"Seed data yaml_ref {yaml_ref!r} already exists "
                         f"on {model_name!r}."
                     )
                 vals["yaml_ref"] = yaml_ref
+            elif upgrade and noupdate:
+                continue
             created = Model.create(vals)
             if xml_id is not None:
                 if xml_id in external_ids:

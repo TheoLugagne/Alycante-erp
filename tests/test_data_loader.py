@@ -29,6 +29,7 @@ def _make_env(*models: tuple[str, MagicMock]) -> MagicMock:
     env = MagicMock()
     env.registry = registry
     env.__getitem__.side_effect = lambda name: registry[name]
+    env.sudo.return_value = env
     return env
 
 
@@ -253,3 +254,57 @@ def test_load_manifest_data_file_uses_explicit_yaml_ref(tmp_path, monkeypatch) -
         [("yaml_ref", "=", "custom.document.key")],
         limit=1,
     )
+
+
+def test_load_manifest_data_file_upgrade_noupdate_creates_missing(
+    tmp_path, monkeypatch
+) -> None:
+    addon_root = tmp_path / "core"
+    addon_root.mkdir()
+    data_path = addon_root / "data" / "permissions.yaml"
+    data_path.parent.mkdir()
+    data_path.write_text(
+        """
+- model: core.model.access
+  noupdate: true
+  records:
+    - id: existing_row
+      yaml_ref: core.model.access_existing
+      name: existing
+      model_name: demo.contact
+      group_name: Internal
+    - id: new_row
+      yaml_ref: core.model.access_new
+      name: new
+      model_name: demo.contact
+      group_name: Internal
+        """.strip(),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(
+        "alycante.modules.data_loader.get_addon_root",
+        lambda slug: addon_root,
+    )
+
+    access = MagicMock()
+    existing = _found_search_result(5)
+
+    def search(domain, limit=1):
+        yaml_ref = domain[0][2]
+        if yaml_ref == "core.model.access_existing":
+            return existing
+        return _empty_search_result()
+
+    access.search.side_effect = search
+    created = MagicMock()
+    created.id = 9
+    access.create.return_value = created
+    env = _make_env(("core.model.access", access))
+
+    load_manifest_data_file(env, "core", "data/permissions.yaml", upgrade=True)
+
+    access.create.assert_called_once()
+    created_vals = access.create.call_args[0][0]
+    assert created_vals["yaml_ref"] == "core.model.access_new"
+    assert created_vals["name"] == "new"

@@ -7,11 +7,8 @@ from django.urls import URLPattern, path
 
 def _build_urlpatterns() -> list[URLPattern]:
     import api.alycante  # noqa: F401 — registers env provider
-    from api.alycante import get_env, is_bootstrapping
     from alycante.http.registry import route_registry
 
-    if not is_bootstrapping():
-        get_env()
     return route_registry.as_django_urls()
 
 

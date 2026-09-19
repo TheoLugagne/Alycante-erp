@@ -5,9 +5,11 @@ from __future__ import annotations
 from unittest.mock import MagicMock, patch
 
 import pytest
+from django.contrib.sessions.backends.signed_cookies import SessionStore
 from rest_framework import status
 from rest_framework.test import APIRequestFactory
 
+from alycante.http.auth import login_user
 from alycante.http.binding import _bind_routes_for_addon
 from alycante.http.pages import load_view_registries, page_registry
 from alycante.http.registry import route_registry
@@ -20,6 +22,20 @@ def _recordset(ids: list[int]) -> MagicMock:
     return recordset
 
 
+def _attach_session(request, user_id: int = 1) -> None:
+    request.session = SessionStore()
+    login_user(request, user_id)
+
+
+def _auth_users() -> MagicMock:
+    user = MagicMock()
+    user.exists.return_value = user
+    user.read.return_value = [{"is_active": True}]
+    users = MagicMock()
+    users.browse.return_value = user
+    return users
+
+
 def _mock_unlink_env(*, existing_ids: list[int]) -> MagicMock:
     env = MagicMock()
     Model = MagicMock()
@@ -28,7 +44,9 @@ def _mock_unlink_env(*, existing_ids: list[int]) -> MagicMock:
     existing.unlink.return_value = True
     browsed.exists.return_value = existing
     Model.browse.return_value = browsed
-    env.__getitem__.return_value = Model
+    users = _auth_users()
+    env.__getitem__.side_effect = lambda name: users if name == "core.users" else Model
+    env.sudo.return_value = env
     return env
 
 
@@ -42,6 +60,7 @@ def test_unlink_success() -> None:
         {"ids": [1, 2]},
         format="json",
     )
+    _attach_session(request)
 
     with patch(
         "alycante.http.views.get_env",
@@ -58,8 +77,9 @@ def test_unlink_rejects_missing_ids_list() -> None:
         {"ids": "1,2"},
         format="json",
     )
+    _attach_session(request)
 
-    with patch("alycante.http.views.get_env"):
+    with patch("alycante.http.views.get_env", return_value=_mock_unlink_env(existing_ids=[1])):
         response = DemoContactUnlinkView.as_view()(request)
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST
@@ -72,8 +92,9 @@ def test_unlink_rejects_empty_ids() -> None:
         {"ids": []},
         format="json",
     )
+    _attach_session(request)
 
-    with patch("alycante.http.views.get_env"):
+    with patch("alycante.http.views.get_env", return_value=_mock_unlink_env(existing_ids=[1])):
         response = DemoContactUnlinkView.as_view()(request)
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST
@@ -87,8 +108,9 @@ def test_unlink_rejects_non_integer_ids(payload: dict[str, object]) -> None:
         payload,
         format="json",
     )
+    _attach_session(request)
 
-    with patch("alycante.http.views.get_env"):
+    with patch("alycante.http.views.get_env", return_value=_mock_unlink_env(existing_ids=[1])):
         response = DemoContactUnlinkView.as_view()(request)
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST
@@ -101,6 +123,7 @@ def test_unlink_returns_404_for_missing_records() -> None:
         {"ids": [1, 99]},
         format="json",
     )
+    _attach_session(request)
 
     with patch(
         "alycante.http.views.get_env",

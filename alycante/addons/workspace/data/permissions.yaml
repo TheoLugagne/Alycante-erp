@@ -1,0 +1,162 @@
+- model: core.model.access
+  noupdate: true
+  records:
+    - id: workspace_workspace_administration
+      yaml_ref: core.model.access_workspace_workspace_administration
+      name: core.administration.permissions.workspace_workspace
+      model_name: workspace.workspace
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: workspace_link_administration
+      yaml_ref: core.model.access_workspace_link_administration
+      name: core.administration.permissions.workspace_link
+      model_name: workspace.link
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: workspace_property_definition_administration
+      yaml_ref: core.model.access_workspace_property_definition_administration
+      name: core.administration.permissions.workspace_property_definition
+      model_name: workspace.property.definition
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: workspace_property_value_administration
+      yaml_ref: core.model.access_workspace_property_value_administration
+      name: core.administration.permissions.workspace_property_value
+      model_name: workspace.property.value
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: workspace_embedded_database_administration
+      yaml_ref: core.model.access_workspace_embedded_database_administration
+      name: core.administration.permissions.workspace_embedded_database
+      model_name: workspace.embedded.database
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: workspace_template_administration
+      yaml_ref: core.model.access_workspace_template_administration
+      name: core.administration.permissions.workspace_template
+      model_name: workspace.template
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: workspace_favorite_administration
+      yaml_ref: core.model.access_workspace_favorite_administration
+      name: core.administration.permissions.workspace_favorite
+      model_name: workspace.favorite
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: workspace_page_view_administration
+      yaml_ref: core.model.access_workspace_page_view_administration
+      name: core.administration.permissions.workspace_page_view
+      model_name: workspace.page.view
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: workspace_workspace_internal
+      yaml_ref: core.model.access_workspace_workspace_internal
+      name: core.internal.permissions.workspace_workspace
+      model_name: workspace.workspace
+      group_name: Internal
+      perm_read: true
+      perm_write: false
+      perm_create: false
+      perm_unlink: false
+
+    - id: workspace_link_internal
+      yaml_ref: core.model.access_workspace_link_internal
+      name: core.internal.permissions.workspace_link
+      model_name: workspace.link
+      group_name: Internal
+      perm_read: true
+      perm_write: false
+      perm_create: false
+      perm_unlink: false
+
+    - id: workspace_property_definition_internal
+      yaml_ref: core.model.access_workspace_property_definition_internal
+      name: core.internal.permissions.workspace_property_definition
+      model_name: workspace.property.definition
+      group_name: Internal
+      perm_read: true
+      perm_write: false
+      perm_create: false
+      perm_unlink: false
+
+    - id: workspace_property_value_internal
+      yaml_ref: core.model.access_workspace_property_value_internal
+      name: core.internal.permissions.workspace_property_value
+      model_name: workspace.property.value
+      group_name: Internal
+      perm_read: true
+      perm_write: false
+      perm_create: false
+      perm_unlink: false
+
+    - id: workspace_embedded_database_internal
+      yaml_ref: core.model.access_workspace_embedded_database_internal
+      name: core.internal.permissions.workspace_embedded_database
+      model_name: workspace.embedded.database
+      group_name: Internal
+      perm_read: true
+      perm_write: false
+      perm_create: false
+      perm_unlink: false
+
+    - id: workspace_template_internal
+      yaml_ref: core.model.access_workspace_template_internal
+      name: core.internal.permissions.workspace_template
+      model_name: workspace.template
+      group_name: Internal
+      perm_read: true
+      perm_write: false
+      perm_create: false
+      perm_unlink: false
+
+    - id: workspace_favorite_internal
+      yaml_ref: core.model.access_workspace_favorite_internal
+      name: core.internal.permissions.workspace_favorite
+      model_name: workspace.favorite
+      group_name: Internal
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: workspace_page_view_internal
+      yaml_ref: core.model.access_workspace_page_view_internal
+      name: core.internal.permissions.workspace_page_view
+      model_name: workspace.page.view
+      group_name: Internal
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true

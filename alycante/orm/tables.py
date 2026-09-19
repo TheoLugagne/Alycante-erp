@@ -131,9 +131,34 @@ class TableManager:
                     f"ALTER TABLE {_quote_ident(table)} "
                     f"ADD COLUMN {_quote_ident(name)} {sql_type} NULL"
                 )
-                cursor.execute(query)
+                self._execute_schema_change(cr, cursor, query, table)
 
             self._ensure_indexes(model, cursor)
+
+    def _execute_schema_change(
+        self,
+        cr: Connection,
+        cursor: Any,
+        query: str,
+        table: str,
+    ) -> None:
+        """Run DDL, clearing leftover lock holders once if PostgreSQL times out."""
+        from psycopg2.errors import LockNotAvailable
+
+        from alycante.sql_db import terminate_stale_backends
+
+        try:
+            cursor.execute(query)
+            return
+        except LockNotAvailable:
+            terminate_stale_backends(cr, min_age_seconds=0)
+        try:
+            cursor.execute(query)
+        except LockNotAvailable as exc:
+            raise AlycanteError(
+                f"Could not lock table {table!r} for schema sync. "
+                "Another PostgreSQL session is holding the table."
+            ) from exc
 
     def sync_registry(self, registry: ModelRegistry, cr: Connection) -> None:
         """Ensure tables exist and add any missing columns (upgrade path).
@@ -149,10 +174,13 @@ class TableManager:
         try:
             for model in registry:
                 self.init_model(model, cr)
+                cr.commit()
             for model in registry:
                 self.sync_model_schema(model, cr)
+                cr.commit()
             for spec in self._collect_relation_specs(registry):
                 self.init_relation_table(spec, cr)
+                cr.commit()
             migrate_legacy_filestore_columns(registry, cr)
             cr.commit()
         except Exception:

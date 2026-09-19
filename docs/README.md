@@ -74,5 +74,4 @@ Custom instance addons typically live under `CUSTOM_ADDONS_PATH` (default: `addo
 
 These are modeled or stubbed but not fully wired yet:
 
-- **Auth / permissions** — `core.model.access` models exist; API views are currently public
 - **Celery / Redis** — mentioned in `.env.example` only

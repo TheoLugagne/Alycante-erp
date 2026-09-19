@@ -1,6 +1,6 @@
 manifest = {
     "name": "Document",
-    "version": "1.0.0",
+    "version": "2.1.0",
     "depends": ["core"],
     "pages": [
         "views/DocumentList.tsx",
@@ -13,5 +13,6 @@ manifest = {
     "styles": ["styles/document.css"],
     "data": [
         "data/slash_commands.yaml",
+        "data/permissions.yaml",
     ],
 }

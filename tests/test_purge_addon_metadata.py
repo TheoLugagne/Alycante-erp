@@ -40,6 +40,7 @@ def test_purge_addon_metadata_unlinks_menus_before_pages() -> None:
         __bool__=MagicMock(return_value=False),
     )
 
+    env.sudo.return_value = env
     env.__getitem__.side_effect = lambda name: {
         "core.menu.entry": CoreMenuEntry,
         "core.page": CorePage,

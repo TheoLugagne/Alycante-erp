@@ -26,7 +26,7 @@ Contact = env["demo.contact"]
 
 File: `alycante/orm/environments.py`
 
-Each environment has a field cache cleared on `env.clear_cache()` (called after module upgrade).
+Each environment has a field cache cleared on `env.clear_cache()` (called after module upgrade). `with_user(uid)` scopes ACL to that user. `sudo()` sets `env.su` and bypasses model and record permissions.
 
 ### Recordset
 

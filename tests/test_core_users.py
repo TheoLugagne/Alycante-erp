@@ -66,7 +66,9 @@ def _make_user_env(
     env = MagicMock()
     env.cr = mock_cr
     env.uid = 1
+    env.su = False
     env.registry = reg
+    env.sudo.return_value = env
 
     def env_getitem(model_name: str) -> Recordset:
         model = reg[model_name]

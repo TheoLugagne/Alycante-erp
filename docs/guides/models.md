@@ -30,6 +30,8 @@ Audit columns are added automatically on every stored model:
 - `create_uid`, `create_date`
 - `write_uid`, `write_date`
 
+Addon models also get owner fields `user_id` and `group_id`. On create, `user_id` defaults to the current user. Record owners (matching `user_id` or membership in `group_id`) have full access on that record. Unowned records follow `core.model.access` only. Superusers and `env.sudo()` bypass ACL.
+
 ## Field types
 
 Fields are imported from `alycante.orm.fields` (re-exported as `alycante.orm.fields`):
@@ -593,7 +595,7 @@ The `core` addon defines platform models in `alycante/addons/core/models/`:
 | `core.module.installation` | Install state per module |
 | `core.users` | User records |
 | `core.model` | Registered model metadata |
-| `core.model.access` | CRUD access rules (planned enforcement) |
+| `core.model.access` | CRUD access rules (enforced by the ORM) |
 
 ## Related
 

@@ -6,6 +6,7 @@ export interface UserProfile {
   email: string
   is_active: boolean
   is_superuser: boolean
+  group_ids: number[]
 }
 
 interface AuthErrorBody {

@@ -65,6 +65,7 @@ def _env(models: dict[str, MagicMock], *, user_id: int = 1, registry: dict[str, 
     all_models = {"core.users": users, **models}
     env = MagicMock()
     env.__getitem__.side_effect = lambda name: all_models[name]
+    env.sudo.return_value = env
     if registry is not None:
         env.registry = registry
     return env

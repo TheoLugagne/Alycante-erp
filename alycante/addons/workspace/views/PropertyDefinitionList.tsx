@@ -7,7 +7,7 @@ export const pageDefinition = {
   type: 'list',
   model: 'workspace.property.definition',
   path: '/workspace/property-definitions',
-  fields: ['name', 'property_type', 'sequence', 'workspace_id'],
+  fields: ['name', 'property_type', 'workspace_id'],
   search: { name: 'ilike', workspace_id: '=' },
 } as const
 

@@ -7,7 +7,7 @@ export const pageDefinition = {
   type: 'form',
   model: 'project.status',
   path: '/project/status/:id',
-  fields: ['name', 'target_model_id', 'target', 'sequence', 'color'],
+  fields: ['name', 'target_model_id', 'target', 'color'],
 } as const
 
 export default function StatusForm({ page }: AddonPageProps) {

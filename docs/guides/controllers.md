@@ -81,7 +81,7 @@ class MyAppSummaryView(PublicAPIView):
         return Response({"contact_count": count})
 ```
 
-Access the ORM via `get_env()` — the same environment bootstrapped at Django startup.
+Access the ORM via `get_env()` — the same environment bootstrapped on the first API request.
 
 ## Base view classes
 
@@ -89,7 +89,9 @@ In `alycante/http/views.py`:
 
 | Class | Purpose |
 |-------|---------|
-| `PublicAPIView` | Base DRF APIView (no auth yet) |
+| `PublicAPIView` | Unauthenticated DRF APIView (login, register, bootstrap, health, styles, pages) |
+| `AuthenticatedAPIView` | Requires an active session user |
+| `SuperuserAPIView` | Requires an authenticated superuser |
 | `HealthView` | Registry health check |
 | `MenuListView` | Menu tree JSON |
 | `PageListView` | Page registry JSON |
@@ -117,7 +119,7 @@ sequenceDiagram
   View-->>Client: JSON Response
 ```
 
-`AlycanteTransactionMiddleware` rolls back stale transactions before each request.
+`AlycanteTransactionMiddleware` rolls back the ORM transaction before each request and again in `finally`, so a failed request cannot leave PostgreSQL idle-in-transaction.
 
 ## Related
 

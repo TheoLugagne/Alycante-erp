@@ -45,6 +45,7 @@ import {
 import { saveNestedX2ManyRecords } from './x2manySave'
 import { detailUrlForRecord } from './PagePathsContext'
 import { FormViewTemplate } from './templates'
+import { useOptionalAuth } from './AuthContext'
 import type { ModelRecord, PageDefinition } from './types'
 
 function editableFieldNames(
@@ -63,6 +64,37 @@ function parseRecordId(recordId: string | undefined): number | undefined {
   }
   const parsed = Number.parseInt(recordId, 10)
   return Number.isNaN(parsed) ? undefined : parsed
+}
+
+function relationalId(value: unknown): number | null {
+  if (value == null || value === false) {
+    return null
+  }
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return value
+  }
+  if (typeof value === 'string' && value !== '') {
+    const parsed = Number.parseInt(value, 10)
+    return Number.isNaN(parsed) ? null : parsed
+  }
+  if (typeof value === 'object' && value !== null && 'id' in value) {
+    return relationalId((value as { id: unknown }).id)
+  }
+  return null
+}
+
+function recordIsOwned(
+  values: ModelRecord,
+  user: { id: number; group_ids?: number[] } | null,
+): boolean {
+  if (!user) {
+    return false
+  }
+  if (relationalId(values.user_id) === user.id) {
+    return true
+  }
+  const groupId = relationalId(values.group_id)
+  return groupId != null && (user.group_ids ?? []).includes(groupId)
 }
 
 interface ModelFormContextValue {
@@ -685,14 +717,17 @@ function ModelFormPageContent({
   const navigate = useNavigate()
   const location = useLocation()
   const { id } = useParams<{ id: string }>()
-  const { saving, save, error, loading } = useModelFormContext()
+  const { saving, save, error, loading, values } = useModelFormContext()
+  const user = useOptionalAuth()?.user ?? null
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const listPath = listPathForFormPage(page.path)
   const detailPath = detailPathForFormPage(page.path)
   const isCreate = isCreateFormPage(page.path, id)
-  const deleteEnabled = page.delete !== false
+  const owned = !isCreate && recordIsOwned(values, user)
+  const writeEnabled = isCreate ? page.create !== false : page.write !== false || owned
+  const deleteEnabled = !isCreate && (page.delete !== false || owned)
   const detailApiRoute = detailApiRouteForPage(page)
   const pickerReturnState = isPickerReturnState(location.state) ? location.state : null
   const returnTo = pickerReturnState?.returnTo
@@ -789,7 +824,7 @@ function ModelFormPageContent({
       onDelete={
         deleteEnabled && !isCreate && detailApiRoute != null ? handleDelete : undefined
       }
-      onSave={() => void handleSave()}
+      onSave={writeEnabled ? () => void handleSave() : undefined}
       onCancel={handleCancel}
     >
       <ModelFormFields />

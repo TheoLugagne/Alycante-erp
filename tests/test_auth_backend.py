@@ -59,25 +59,25 @@ def test_get_request_uid_rejects_invalid_values(django_request) -> None:
     assert get_request_uid(django_request) is None
 
 
-def test_env_for_uid_returns_sudo_env() -> None:
+def test_env_for_uid_returns_with_user_env() -> None:
     base = MagicMock(spec=Environment)
     scoped = MagicMock(spec=Environment)
-    base.sudo.return_value = scoped
+    base.with_user.return_value = scoped
 
     assert env_for_uid(base, None) is base
     assert env_for_uid(base, 5) is scoped
-    base.sudo.assert_called_once_with(5)
+    base.with_user.assert_called_once_with(5)
 
 
 def test_get_authenticated_env_uses_session_uid(django_request) -> None:
     base = MagicMock(spec=Environment)
     scoped = MagicMock(spec=Environment)
-    base.sudo.return_value = scoped
+    base.with_user.return_value = scoped
     login_user(django_request, 9)
 
     with patch("api.alycante.get_base_env", return_value=base):
         assert get_authenticated_env(django_request) is scoped
-    base.sudo.assert_called_once_with(9)
+    base.with_user.assert_called_once_with(9)
 
 
 def test_request_context_is_cleared() -> None:
@@ -95,7 +95,7 @@ def test_get_env_uses_request_uid_from_session() -> None:
     base.uid = 1
     scoped = MagicMock(spec=Environment)
     scoped.uid = 8
-    base.sudo.return_value = scoped
+    base.with_user.return_value = scoped
 
     request = RequestFactory().get("/api/demo/contacts/")
     _attach_session(request)
@@ -105,7 +105,7 @@ def test_get_env_uses_request_uid_from_session() -> None:
         set_current_request(request)
         try:
             assert get_env() is scoped
-            base.sudo.assert_called_once_with(8)
+            base.with_user.assert_called_once_with(8)
         finally:
             set_current_request(None)
 
@@ -117,7 +117,7 @@ def test_get_env_without_request_returns_base_env() -> None:
     with patch("api.alycante.get_base_env", return_value=base):
         set_current_request(None)
         assert get_env() is base
-        base.sudo.assert_not_called()
+        base.with_user.assert_not_called()
 
 
 class _ProbeAuthenticatedView(AuthenticatedAPIView):
@@ -144,6 +144,7 @@ def _mock_user_env(
             {"is_active": is_active, "is_superuser": is_superuser},
         ]
     env.__getitem__.return_value.browse.return_value = user
+    env.sudo.return_value = env
     return env
 
 
@@ -213,3 +214,69 @@ def test_superuser_view_allows_superuser() -> None:
 
     assert response.status_code == 200
     assert response.content == b"ok"
+
+
+def test_should_bootstrap_orm_skips_migrate(monkeypatch: pytest.MonkeyPatch) -> None:
+    import sys
+
+    from api.alycante import get_base_env, reset_env, should_bootstrap_orm
+
+    monkeypatch.setattr(sys, "argv", ["manage.py", "migrate", "--noinput"])
+    assert should_bootstrap_orm() is False
+    reset_env()
+    with pytest.raises(RuntimeError, match="skipped for this Django command"):
+        get_base_env()
+
+    monkeypatch.setattr(sys, "argv", ["manage.py", "runserver"])
+    assert should_bootstrap_orm() is True
+
+
+def test_transaction_middleware_rollbacks_when_get_env_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from alycante.http.middleware import AlycanteTransactionMiddleware
+    from alycante.http.request_context import get_current_request
+
+    request = RequestFactory().get("/api/bootstrap/")
+    conn = MagicMock()
+    conn.closed = 0
+
+    monkeypatch.setattr("alycante.sql_db.current_connection", lambda: conn)
+    monkeypatch.setattr(
+        "alycante.http.env.get_env",
+        MagicMock(side_effect=RuntimeError("bootstrap failed")),
+    )
+
+    middleware = AlycanteTransactionMiddleware(lambda _request: HttpResponse("ok"))
+    with pytest.raises(RuntimeError, match="bootstrap failed"):
+        middleware(request)
+
+    conn.rollback.assert_called()
+    assert get_current_request() is None
+
+
+def test_transaction_middleware_rollbacks_after_view_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from alycante.http.middleware import AlycanteTransactionMiddleware
+    from alycante.http.request_context import get_current_request
+
+    request = RequestFactory().get("/api/bootstrap/")
+    env = MagicMock()
+    conn = MagicMock()
+    conn.closed = 0
+    env.cr = conn
+
+    monkeypatch.setattr("alycante.sql_db.current_connection", lambda: conn)
+    monkeypatch.setattr("alycante.http.env.get_env", MagicMock(return_value=env))
+
+    def _boom(_request: object) -> HttpResponse:
+        raise RuntimeError("view failed")
+
+    middleware = AlycanteTransactionMiddleware(_boom)
+    with pytest.raises(RuntimeError, match="view failed"):
+        middleware(request)
+
+    assert conn.rollback.call_count >= 2
+    assert get_current_request() is None
+

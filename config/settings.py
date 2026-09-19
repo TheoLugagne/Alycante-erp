@@ -60,6 +60,9 @@ DATABASES = {
         "NAME": os.getenv("DB_NAME", "alycante"),
         "USER": os.getenv("DB_USER", "alycante"),
         "PASSWORD": os.getenv("DB_PASSWORD", ""),
+        "OPTIONS": {
+            "connect_timeout": 10,
+        },
     }
 }
 

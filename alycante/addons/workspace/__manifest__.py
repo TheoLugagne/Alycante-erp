@@ -1,10 +1,11 @@
 manifest = {
     "name": "Workspace",
-    "version": "1.0.0",
+    "version": "2.1.0",
     "depends": ["core", "document"],
     "data": [
         "data/templates.yaml",
         "data/slash_commands.yaml",
+        "data/permissions.yaml",
     ],
     "pages": [
         "views/WorkspaceList.tsx",

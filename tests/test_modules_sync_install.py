@@ -42,6 +42,7 @@ def test_workspace_manifest_declares_seed_data() -> None:
 
     assert "data/templates.yaml" in workspace["data"]
     assert "data/slash_commands.yaml" in workspace["data"]
+    assert "data/permissions.yaml" in workspace["data"]
 
 
 def test_discover_addons_resolves_writing_module_order() -> None:

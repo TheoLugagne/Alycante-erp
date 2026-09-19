@@ -22,12 +22,29 @@ from alycante.i18n import _
 
 MIN_PASSWORD_LENGTH = 8
 INVALID_CREDENTIALS_MSG = _("Invalid email or password.")
-PROFILE_FIELDS = ("name", "email", "is_active", "is_superuser")
+PROFILE_FIELDS = ("name", "email", "is_active", "is_superuser", "groups")
+
+
+def _group_ids(value: Any) -> list[int]:
+    ids: list[int] = []
+    for item in value or []:
+        if isinstance(item, dict):
+            raw = item.get("id")
+            if raw is not None:
+                ids.append(int(raw))
+            continue
+        ids.append(int(item))
+    return ids
 
 
 def _user_profile(user: Any) -> dict[str, Any]:
     """Return a JSON-safe user profile without password fields."""
-    return user.read(list(PROFILE_FIELDS))[0]
+    row = dict(user.read(list(PROFILE_FIELDS))[0])
+    if "groups" in row:
+        row["group_ids"] = _group_ids(row.pop("groups"))
+    else:
+        row.setdefault("group_ids", [])
+    return row
 
 
 def _validate_password(password: Any) -> str | None:
@@ -99,7 +116,7 @@ class AuthRegisterView(PublicAPIView):
             return Response({"error": error}, status=status.HTTP_400_BAD_REQUEST)
 
         assert payload is not None
-        env = get_env()
+        env = get_env().sudo()
         Users = env["core.users"]
 
         if Users.search([("email", "=", payload["email"])], limit=1):
@@ -118,6 +135,9 @@ class AuthRegisterView(PublicAPIView):
                     "is_superuser": False,
                 }
             )
+            internal = env["core.groups"].search([("name", "=", "Internal")], limit=1)
+            if internal:
+                user.write({"groups": [internal.id]})
         except ValidationError as exc:
             return orm_error_response(exc)
 
@@ -182,7 +202,7 @@ class AuthMeView(AuthenticatedAPIView):
     def _current_user(self, request: Request) -> Any:
         uid = get_request_uid(request)
         assert uid is not None
-        env = get_env()
+        env = get_env().sudo()
         user = env["core.users"].browse(uid).exists()
         assert user is not None
         return user

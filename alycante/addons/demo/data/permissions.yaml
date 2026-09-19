@@ -1,0 +1,42 @@
+- model: core.model.access
+  noupdate: true
+  records:
+    - id: demo_contact_administration
+      yaml_ref: core.model.access_demo_contact_administration
+      name: core.administration.permissions.demo_contact
+      model_name: demo.contact
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: demo_employee_administration
+      yaml_ref: core.model.access_demo_employee_administration
+      name: core.administration.permissions.demo_employee
+      model_name: demo.employee
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: demo_contact_internal
+      yaml_ref: core.model.access_demo_contact_internal
+      name: core.internal.permissions.demo_contact
+      model_name: demo.contact
+      group_name: Internal
+      perm_read: true
+      perm_write: false
+      perm_create: false
+      perm_unlink: false
+
+    - id: demo_employee_internal
+      yaml_ref: core.model.access_demo_employee_internal
+      name: core.internal.permissions.demo_employee
+      model_name: demo.employee
+      group_name: Internal
+      perm_read: true
+      perm_write: false
+      perm_create: false
+      perm_unlink: false

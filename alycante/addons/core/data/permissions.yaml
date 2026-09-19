@@ -90,3 +90,13 @@
       perm_write: true
       perm_create: true
       perm_unlink: true
+
+    - id: core_model_access
+      yaml_ref: core.model.access_core_model_access
+      name: core.administration.permissions.core_model_access
+      model_name: core.model.access
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true

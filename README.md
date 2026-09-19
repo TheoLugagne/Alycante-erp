@@ -14,7 +14,7 @@ SaaS modulaire déployé instance par instance (une installation = un serveur + 
 | Vues React + menus | `alycante/addons/*/views/` | OK |
 | Contrôleurs HTTP Python | `alycante/addons/*/controllers/` | OK |
 | Frontend React | `frontend/` | OK |
-| Auth / permissions | — | Prévu |
+| Auth / permissions | `alycante/orm/access.py` | OK |
 
 Le serveur Django expose une API REST qui s'appuie sur **l'ORM Alycante** (pas le Django ORM) pour les données métier.
 

@@ -10,7 +10,7 @@ Django provides the HTTP server and REST framework — not business persistence.
 | Alycante ORM | All business models, queries, schema |
 | Django ORM | Not used for addon data |
 
-Run `python manage.py migrate` once for Django-internal tables only. Business tables are created by `alycante.bootstrap()` → `sync_registry()`.
+Run `python manage.py migrate` once for Django-internal tables only. That command does **not** bootstrap the Alycante ORM (so it cannot block on business-schema `ALTER TABLE`). Business tables are created by `alycante.bootstrap()` → `sync_registry()` on the first API request after `runserver` binds port 8000.
 
 ## Key files
 
@@ -22,28 +22,18 @@ Run `python manage.py migrate` once for Django-internal tables only. Business ta
 | `api/alycante.py` | Bootstraps ORM, registers env provider |
 | `api/urls.py` | Builds `urlpatterns` from `route_registry` |
 
-## Bootstrap on startup
+## Bootstrap on first request
 
-`api/alycante.py`:
+`api/alycante.py` caches a process-wide environment. `AppConfig.ready()` and URL import do **not** call `get_env()`, so `runserver` can bind port 8000 immediately.
 
-```python
-def get_env() -> Environment:
-    global _env
-    if _env is None:
-        _env = bootstrap(init_db=settings.ALYCANTE_INIT_DB)
-    return _env
-
-set_env_provider(get_env)
-```
-
-First import of `api.urls` triggers `get_env()`, which:
+The first HTTP request (via `AlycanteTransactionMiddleware`) calls `get_env()` → `bootstrap()`, which:
 
 1. Connects to PostgreSQL
 2. Loads `core` + installed addons
 3. Syncs schema (if `ALYCANTE_INIT_DB`)
-4. Binds pages, menus, and routes
+4. Binds pages, menus, and routes, then `refresh_urlpatterns()`
 
-The environment is cached for the process lifetime.
+The environment is cached for the process lifetime. Live SQL connections are **thread-local**: each Django request thread gets (or reconnects) its own socket via `db_connect()`, so a timed-out connection cannot poison later requests. Before schema sync, bootstrap terminates leftover sessions of the same DB user that are idle-in-transaction or waiting on a lock. Failed bootstrap and every HTTP request end with a rollback so a crashed request cannot leave PostgreSQL `idle in transaction`. Sessions also set `lock_timeout` (15s), `statement_timeout` (300s), and `idle_in_transaction_session_timeout` (60s).
 
 ## Dynamic URL building
 
@@ -51,7 +41,7 @@ The environment is cached for the process lifetime.
 
 ```python
 def _build_urlpatterns():
-    import api.alycante  # ensure bootstrap
+    import api.alycante  # register env provider
     return route_registry.as_django_urls()
 
 urlpatterns = _build_urlpatterns()
@@ -76,6 +66,7 @@ See `_django_path()` in `alycante/http/binding.py`.
 `alycante.http.middleware.AlycanteTransactionMiddleware`:
 
 - Rolls back any open ORM transaction before handling a request
+- Always rolls back in `finally` (including when `get_env()` / bootstrap fails)
 - Ensures clean cursor state for each API call
 
 Registered in `config/settings.py` `MIDDLEWARE`.

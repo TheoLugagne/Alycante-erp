@@ -1,6 +1,6 @@
 manifest = {
     "name": "Project",
-    "version": "1.0.0",
+    "version": "1.3.0",
     "depends": ["core"],
     "pages": [
         "views/ProjectList.tsx",
@@ -19,5 +19,6 @@ manifest = {
     "data": [
         "data/status.yaml",
         "data/tags.yaml",
+        "data/permissions.yaml",
     ],
 }

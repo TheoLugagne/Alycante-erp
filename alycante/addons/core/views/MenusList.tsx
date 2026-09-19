@@ -7,7 +7,7 @@ export const pageDefinition = {
   description: 'Browse menu entries',
   model: 'core.menu.entry',
   path: '/core/menus',
-  fields: ['entry_id', 'name', 'addon', 'parent_entry_id', 'page_id', 'sequence'],
+  fields: ['entry_id', 'name', 'addon', 'parent_entry_id', 'page_id'],
   search: { entry_id: 'ilike', name: 'ilike' },
   type: 'list',
 } as const

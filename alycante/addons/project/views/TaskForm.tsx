@@ -16,7 +16,6 @@ export const pageDefinition = {
     'priority',
     'due_date',
     'assignee_id',
-    'sequence',
     {
       name: 'tag_ids',
       widget: 'many2many_badge',

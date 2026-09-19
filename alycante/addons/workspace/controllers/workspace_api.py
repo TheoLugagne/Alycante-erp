@@ -12,7 +12,7 @@ from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from alycante.exceptions import MissingError, ValidationError
+from alycante.exceptions import AccessError, AlycanteError, MissingError, ValidationError
 from alycante.http.auth import get_request_uid
 from alycante.http.env import get_env
 from alycante.http.routing import route
@@ -427,7 +427,7 @@ class WorkspaceMixin:
     def _handle(self, handler):
         try:
             return handler()
-        except (ValidationError, MissingError) as exc:
+        except (ValidationError, MissingError, AccessError, AlycanteError) as exc:
             return orm_error_response(exc)
 
 

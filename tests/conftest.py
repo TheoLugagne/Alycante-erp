@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import django
 from django.conf import settings
 
 if not settings.configured:
@@ -20,3 +21,5 @@ if not settings.configured:
             "django.contrib.auth.hashers.PBKDF2PasswordHasher",
         ],
     )
+
+django.setup()

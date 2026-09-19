@@ -16,7 +16,15 @@ if TYPE_CHECKING:
 LIFECYCLE_HOOKS = frozenset({"_on_create", "_on_write", "_on_unlink"})
 
 _DELEGATION_SKIP_FIELDS = frozenset(
-    {"id", "create_uid", "create_date", "write_uid", "write_date"}
+    {
+        "id",
+        "create_uid",
+        "create_date",
+        "write_uid",
+        "write_date",
+        "user_id",
+        "group_id",
+    }
 )
 
 _SKIP_METHOD_ATTRS = frozenset(

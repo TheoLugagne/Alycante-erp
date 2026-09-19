@@ -65,8 +65,30 @@ cd "$ROOT"
 # shellcheck disable=SC1091
 source "$VENV/bin/activate"
 run_django_migrate
-python manage.py runserver &
+
+echo "Starting Django on http://127.0.0.1:8000 ..."
+python manage.py runserver 127.0.0.1:8000 &
 BACKEND_PID=$!
+
+echo "Waiting for Django to listen on port 8000..."
+django_ready=0
+for _ in $(seq 1 150); do
+  if ! kill -0 "$BACKEND_PID" 2>/dev/null; then
+    echo "Error: Django process exited before binding port 8000." >&2
+    exit 1
+  fi
+  if python -c "import socket; socket.create_connection(('127.0.0.1', 8000), 0.2).close()" 2>/dev/null; then
+    django_ready=1
+    break
+  fi
+  sleep 0.2
+done
+if [[ "$django_ready" -ne 1 ]]; then
+  echo "Error: Django did not bind port 8000 within 30s." >&2
+  exit 1
+fi
+echo "Django is listening. First API request may wait while the ORM syncs schema."
+echo ""
 
 cd "$ROOT/frontend"
 npm run dev &

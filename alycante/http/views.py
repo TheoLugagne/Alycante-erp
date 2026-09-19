@@ -9,7 +9,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from alycante.exceptions import AlycanteError, MissingError, ValidationError
+from alycante.exceptions import AccessError, AlycanteError, MissingError, ValidationError
 from alycante.http.auth import get_request_uid
 from alycante.http.env import get_env
 from alycante.http.locale_utils import default_language_from_parameters
@@ -18,6 +18,8 @@ from alycante.i18n import _
 
 
 def orm_error_response(exc: Exception) -> Response:
+    if isinstance(exc, AccessError):
+        return Response({"error": str(exc)}, status=status.HTTP_403_FORBIDDEN)
     if isinstance(exc, ValidationError):
         return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
     if isinstance(exc, MissingError):
@@ -52,7 +54,7 @@ class AuthenticatedAPIView(PublicAPIView):
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
-        env = get_env()
+        env = get_env().sudo()
         user = env["core.users"].browse(uid).exists()
         if not user:
             return Response(
@@ -79,7 +81,7 @@ class SuperuserAPIView(AuthenticatedAPIView):
 
         uid = get_request_uid(request)
         assert uid is not None
-        env = get_env()
+        env = get_env().sudo()
         user = env["core.users"].browse(uid).exists()
         assert user is not None
 
@@ -103,7 +105,7 @@ class BootstrapView(PublicAPIView):
     """Expose instance defaults needed before the SPA boots."""
 
     def get(self, request: Request) -> Response:
-        env = get_env()
+        env = get_env().sudo()
         payload: dict[str, Any] = {
             "default_language": default_language_from_parameters(),
             "application_name": "Alycante",
@@ -122,7 +124,7 @@ class BootstrapView(PublicAPIView):
         return Response(payload)
 
 
-class ModelListCreateView(PublicAPIView):
+class ModelListCreateView(AuthenticatedAPIView):
     model_name: ClassVar[str]
     fields: ClassVar[list[str] | None] = None
     search_filters: ClassVar[dict[str, tuple[str, str]]] = {}
@@ -145,18 +147,17 @@ class ModelListCreateView(PublicAPIView):
         Model = env[self.model_name]
         try:
             domain = self.build_search_domain(request)
-        except ValidationError as exc:
+            records = Model.search(domain, order=self.order)
+            field_names = self.fields
+            if field_names is None:
+                field_names = [
+                    name
+                    for name, field in Model._fields.items()
+                    if name != "id" and field.store
+                ]
+            return Response(records.read(field_names, expand_relational=True))
+        except (ValidationError, MissingError, AccessError, AlycanteError) as exc:
             return orm_error_response(exc)
-
-        records = Model.search(domain, order=self.order)
-        field_names = self.fields
-        if field_names is None:
-            field_names = [
-                name
-                for name, field in Model._fields.items()
-                if name != "id" and field.store
-            ]
-        return Response(records.read(field_names, expand_relational=True))
 
     def post(self, request: Request) -> Response:
         env = get_env()
@@ -172,11 +173,11 @@ class ModelListCreateView(PublicAPIView):
                 ]
             rows = record.read(field_names, expand_relational=True)
             return Response(rows[0], status=status.HTTP_201_CREATED)
-        except (ValidationError, MissingError) as exc:
+        except (ValidationError, MissingError, AccessError, AlycanteError) as exc:
             return orm_error_response(exc)
 
 
-class ModelDetailView(PublicAPIView):
+class ModelDetailView(AuthenticatedAPIView):
     model_name: ClassVar[str]
     fields: ClassVar[list[str] | None] = None
     id_url_kwarg: ClassVar[str] = "record_id"
@@ -206,7 +207,7 @@ class ModelDetailView(PublicAPIView):
     def get(self, request: Request, record_id: int) -> Response:
         try:
             return Response(self._read_record(self._get_record(record_id)))
-        except MissingError as exc:
+        except (MissingError, AccessError, AlycanteError) as exc:
             return orm_error_response(exc)
 
     def patch(self, request: Request, record_id: int) -> Response:
@@ -214,18 +215,18 @@ class ModelDetailView(PublicAPIView):
             record = self._get_record(record_id)
             record.write(request.data)
             return Response(self._read_record(record))
-        except (ValidationError, MissingError) as exc:
+        except (ValidationError, MissingError, AccessError, AlycanteError) as exc:
             return orm_error_response(exc)
 
     def delete(self, request: Request, record_id: int) -> Response:
         try:
             self._get_record(record_id).unlink()
             return Response(status=status.HTTP_204_NO_CONTENT)
-        except MissingError as exc:
+        except (MissingError, AccessError, AlycanteError) as exc:
             return orm_error_response(exc)
 
 
-class ModelUnlinkView(PublicAPIView):
+class ModelUnlinkView(AuthenticatedAPIView):
     model_name: ClassVar[str]
 
     def post(self, request: Request) -> Response:
@@ -267,22 +268,120 @@ class ModelUnlinkView(PublicAPIView):
         try:
             existing.unlink()
             return Response(status=status.HTTP_204_NO_CONTENT)
-        except (ValidationError, MissingError) as exc:
+        except (ValidationError, MissingError, AccessError, AlycanteError) as exc:
             return orm_error_response(exc)
 
 
-class MenuListView(PublicAPIView):
+PUBLIC_PAGE_IDS = frozenset({"core.auth.login", "core.auth.register"})
+OWNER_FORM_FIELDS = ("user_id", "group_id")
+
+
+def _allowed_page_ids(env: Any) -> set[str]:
+    from alycante.http.pages import page_registry
+    from alycante.orm.access import has_access
+
+    allowed: set[str] = set()
+    for page in page_registry.items():
+        if not page.model:
+            allowed.add(page.page_id)
+            continue
+        if has_access(env, page.model, "read"):
+            allowed.add(page.page_id)
+    return allowed
+
+
+def _append_owner_fields(payload: dict[str, Any], env: Any, model_name: str) -> None:
+    from alycante.orm.access import eligible_group_ids, eligible_user_ids
+
+    fields = list(payload.get("fields") or [])
+    specs = list(payload.get("field_specs") or [])
+    spec_names = {
+        spec.get("name")
+        for spec in specs
+        if isinstance(spec, dict) and isinstance(spec.get("name"), str)
+    }
+    user_ids = eligible_user_ids(env, model_name)
+    group_ids = eligible_group_ids(env, model_name)
+    owner_specs = {
+        "user_id": {"name": "user_id", "domain": [("id", "in", user_ids)]},
+        "group_id": {"name": "group_id", "domain": [("id", "in", group_ids)]},
+    }
+    for field_name in OWNER_FORM_FIELDS:
+        if field_name not in fields:
+            fields.append(field_name)
+        if field_name not in spec_names:
+            specs.append(owner_specs[field_name])
+    payload["fields"] = fields
+    payload["field_specs"] = specs
+
+
+def _page_payload_for_env(page: Any, env: Any, *, authenticated: bool) -> dict[str, Any] | None:
+    from alycante.orm.access import has_access
+
+    if not authenticated:
+        if page.page_id not in PUBLIC_PAGE_IDS:
+            return None
+        return page.as_dict()
+
+    if page.model:
+        if not has_access(env, page.model, "read"):
+            return None
+        payload = page.as_dict()
+        create_allowed = page.create is not False
+        delete_allowed = page.delete is not False
+        payload["create"] = create_allowed and has_access(env, page.model, "create")
+        payload["write"] = has_access(env, page.model, "write")
+        payload["delete"] = delete_allowed and has_access(env, page.model, "unlink")
+        if page.type == "form":
+            _append_owner_fields(payload, env, page.model)
+        return payload
+
+    payload = page.as_dict()
+    payload.setdefault("write", True)
+    return payload
+
+
+def _filter_menu_tree(nodes: list[dict[str, Any]], allowed_page_ids: set[str]) -> list[dict[str, Any]]:
+    filtered: list[dict[str, Any]] = []
+    for node in nodes:
+        children = _filter_menu_tree(list(node.get("children") or []), allowed_page_ids)
+        page_id = node.get("page_id")
+        if page_id:
+            if page_id not in allowed_page_ids:
+                continue
+            item = dict(node)
+            item["children"] = children
+            filtered.append(item)
+            continue
+        if children:
+            item = dict(node)
+            item["children"] = children
+            filtered.append(item)
+    return filtered
+
+
+class MenuListView(AuthenticatedAPIView):
     def get(self, request: Request) -> Response:
         from alycante.http.menu import menu_registry
 
-        return Response(menu_registry.as_tree())
+        env = get_env()
+        allowed = _allowed_page_ids(env)
+        return Response(_filter_menu_tree(menu_registry.as_tree(), allowed))
 
 
 class PageListView(PublicAPIView):
     def get(self, request: Request) -> Response:
         from alycante.http.pages import page_registry
 
-        return Response(page_registry.as_dicts())
+        uid = get_request_uid(request)
+        env = get_env()
+        authenticated = uid is not None
+        pages: list[dict[str, Any]] = []
+        for page in page_registry.items():
+            payload = _page_payload_for_env(page, env, authenticated=authenticated)
+            if payload is not None:
+                pages.append(payload)
+        return Response(pages)
 
 
 class StyleListView(PublicAPIView):
@@ -292,22 +391,36 @@ class StyleListView(PublicAPIView):
         return Response(style_registry.as_dicts())
 
 
-class ModelFieldsView(PublicAPIView):
+class ModelFieldsView(AuthenticatedAPIView):
     def get(self, request: Request, model_name: str) -> Response:
+        from alycante.orm.access import check_access, eligible_group_ids, eligible_user_ids
+
         env = get_env()
         try:
+            check_access(env, model_name, "read")
             model_cls = get_model_class(env.registry, model_name)
-        except MissingError as exc:
+        except (MissingError, AccessError, AlycanteError) as exc:
             return orm_error_response(exc)
-        return Response(introspect_model_fields_payload(model_cls))
+        payload = introspect_model_fields_payload(model_cls)
+        user_ids = eligible_user_ids(env, model_name)
+        group_ids = eligible_group_ids(env, model_name)
+        for field in payload["fields"]:
+            if field.get("name") == "user_id":
+                field["domain"] = [("id", "in", user_ids)]
+            elif field.get("name") == "group_id":
+                field["domain"] = [("id", "in", group_ids)]
+        return Response(payload)
 
 
-class ModelOnchangeView(PublicAPIView):
+class ModelOnchangeView(AuthenticatedAPIView):
     def post(self, request: Request, model_name: str) -> Response:
+        from alycante.orm.access import check_access
+
         env = get_env()
         try:
+            check_access(env, model_name, "read")
             model_cls = get_model_class(env.registry, model_name)
-        except MissingError as exc:
+        except (MissingError, AccessError, AlycanteError) as exc:
             return orm_error_response(exc)
 
         field_name = request.data.get("field")
@@ -357,16 +470,19 @@ class ModelOnchangeView(PublicAPIView):
                 record_id=record_id,
             )
             return Response({"values": patch})
-        except (ValidationError, MissingError, AlycanteError) as exc:
+        except (ValidationError, MissingError, AccessError, AlycanteError) as exc:
             return orm_error_response(exc)
 
 
-class ModelNameGetView(PublicAPIView):
+class ModelNameGetView(AuthenticatedAPIView):
     def post(self, request: Request, model_name: str) -> Response:
+        from alycante.orm.access import check_access
+
         env = get_env()
         try:
-            Model = get_model_class(env.registry, model_name)
-        except MissingError as exc:
+            check_access(env, model_name, "read")
+            get_model_class(env.registry, model_name)
+        except (MissingError, AccessError, AlycanteError) as exc:
             return orm_error_response(exc)
 
         ids_payload = request.data.get("ids")
@@ -384,17 +500,22 @@ class ModelNameGetView(PublicAPIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        return Response(env[model_name].browse(ids).name_get())
+        try:
+            return Response(env[model_name].browse(ids).name_get())
+        except (AccessError, AlycanteError) as exc:
+            return orm_error_response(exc)
 
 
-class ModelReadView(PublicAPIView):
+class ModelReadView(AuthenticatedAPIView):
     def post(self, request: Request, model_name: str) -> Response:
+        from alycante.orm.access import check_access
         from alycante.orm.commands import _comodel_read_field_names, read
 
         env = get_env()
         try:
+            check_access(env, model_name, "read")
             model_cls = get_model_class(env.registry, model_name)
-        except MissingError as exc:
+        except (MissingError, AccessError, AlycanteError) as exc:
             return orm_error_response(exc)
 
         ids_payload = request.data.get("ids")
@@ -430,10 +551,13 @@ class ModelReadView(PublicAPIView):
             field_names = _comodel_read_field_names(model_cls)
 
         recordset = env[model_name].browse(ids)
-        return Response(read(recordset, field_names, expand_relational=True))
+        try:
+            return Response(read(recordset, field_names, expand_relational=True))
+        except (AccessError, AlycanteError) as exc:
+            return orm_error_response(exc)
 
 
-class ModuleListView(PublicAPIView):
+class ModuleListView(AuthenticatedAPIView):
     def get(self, request: Request) -> Response:
         from alycante.modules.installation import list_module_catalog
 
@@ -444,7 +568,7 @@ class ModuleListView(PublicAPIView):
             return orm_error_response(exc)
 
 
-class ModuleInstallView(PublicAPIView):
+class ModuleInstallView(AuthenticatedAPIView):
     def post(self, request: Request, slug: str) -> Response:
         from alycante.modules.installation import install_module, module_action_catalog
 
@@ -456,7 +580,7 @@ class ModuleInstallView(PublicAPIView):
             return orm_error_response(exc)
 
 
-class ModuleUninstallView(PublicAPIView):
+class ModuleUninstallView(AuthenticatedAPIView):
     def post(self, request: Request, slug: str) -> Response:
         from alycante.modules.installation import module_action_catalog, uninstall_module
 
@@ -468,7 +592,7 @@ class ModuleUninstallView(PublicAPIView):
             return orm_error_response(exc)
 
 
-class ModuleUpgradeView(PublicAPIView):
+class ModuleUpgradeView(AuthenticatedAPIView):
     def post(self, request: Request, slug: str) -> Response:
         from alycante.modules.installation import module_action_catalog, upgrade_module
 

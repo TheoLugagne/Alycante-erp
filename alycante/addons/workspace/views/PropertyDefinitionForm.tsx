@@ -11,7 +11,6 @@ export const pageDefinition = {
     'name',
     'property_type',
     'options',
-    'sequence',
     'workspace_id',
     {
       name: 'value_ids',

@@ -7,7 +7,7 @@ export const pageDefinition = {
   type: 'list',
   model: 'workspace.embedded.database',
   path: '/workspace/embedded-databases',
-  fields: ['document_id', 'model_name', 'view_type', 'sequence'],
+  fields: ['document_id', 'model_name', 'view_type'],
   search: { model_name: 'ilike', view_type: '=' },
 } as const
 

@@ -7,7 +7,7 @@ export const pageDefinition = {
   type: 'list',
   model: 'project.milestone',
   path: '/project/milestones',
-  fields: ['name', 'project_id', 'due_date', {name: 'status_id', domain: [['target_slug', '=', 'project.milestone']]}, 'sequence'],
+  fields: ['name', 'project_id', 'due_date', {name: 'status_id', domain: [['target_slug', '=', 'project.milestone']]}],
   search: { name: 'ilike', project_id: '=', status_id: '=' },
 } as const
 

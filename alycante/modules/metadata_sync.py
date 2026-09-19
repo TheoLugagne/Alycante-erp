@@ -327,6 +327,7 @@ def sync_metadata(env: Environment, addon_names: list[str]) -> None:
     """Sync models, fields, pages, and menus for *addon_names*."""
     global _syncing_metadata
 
+    env = env.sudo()
     _syncing_metadata = True
     try:
         sync_models_and_fields(env, addon_names)
@@ -337,6 +338,7 @@ def sync_metadata(env: Environment, addon_names: list[str]) -> None:
 
 def purge_addon_metadata(env: Environment, slug: str) -> None:
     """Remove synced pages, menus, models, and fields for an uninstalled addon."""
+    env = env.sudo()
     CorePage = env["core.page"]
     CoreMenuEntry = env["core.menu.entry"]
     CoreModel = env["core.model"]

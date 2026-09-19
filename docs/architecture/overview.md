@@ -58,7 +58,7 @@ sequenceDiagram
   participant Reg as Registries
   participant Addons
 
-  Django->>Bootstrap: get_env() on first URL import
+  Django->>Bootstrap: get_env() on first HTTP request
   Bootstrap->>PG: db_connect()
   Bootstrap->>Addons: load_addon core
   Bootstrap->>PG: sync_registry tables
@@ -122,7 +122,7 @@ See [Creating a module](../creating-a-module.md).
 | Dynamic menus, pages, and styles API | OK |
 | React shell with lazy page/style loading | OK |
 | Module catalog (UI + CLI + API) | OK |
-| Auth / permissions enforcement | Planned |
+| Auth / permissions enforcement | OK |
 | Celery / background jobs | Planned |
 
 ## Related docs

@@ -11,6 +11,7 @@ from alycante.http.locale_utils import (
     default_language_from_parameters,
     normalize_language_code,
 )
+from alycante.sql_db import rollback_open_transaction
 
 
 class AlycanteLocaleMiddleware:
@@ -20,19 +21,20 @@ class AlycanteLocaleMiddleware:
         self.get_response = get_response
 
     def __call__(self, request: HttpRequest) -> HttpResponse:
-        accept_language = request.META.get("HTTP_ACCEPT_LANGUAGE", "").strip()
-        if accept_language:
-            primary = accept_language.split(",", 1)[0].strip()
-            resolved = normalize_language_code(primary)
-            if resolved:
-                translation.activate(resolved)
-        else:
-            translation.activate(default_language_from_parameters())
-
         try:
+            accept_language = request.META.get("HTTP_ACCEPT_LANGUAGE", "").strip()
+            if accept_language:
+                primary = accept_language.split(",", 1)[0].strip()
+                resolved = normalize_language_code(primary)
+                if resolved:
+                    translation.activate(resolved)
+            else:
+                translation.activate(default_language_from_parameters())
+
             return self.get_response(request)
         finally:
             translation.deactivate()
+            rollback_open_transaction()
 
 
 class AlycanteTransactionMiddleware:
@@ -46,11 +48,13 @@ class AlycanteTransactionMiddleware:
         from alycante.http.request_context import set_current_request
 
         set_current_request(request)
-        get_env().cr.rollback()
+        env = None
         try:
+            env = get_env()
+            env.cr.rollback()
             return self.get_response(request)
         finally:
-            get_env().cr.rollback()
+            rollback_open_transaction(env.cr if env is not None else None)
             set_current_request(None)
 
 

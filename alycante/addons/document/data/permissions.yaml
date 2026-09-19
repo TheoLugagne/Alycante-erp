@@ -1,0 +1,42 @@
+- model: core.model.access
+  noupdate: true
+  records:
+    - id: document_document_administration
+      yaml_ref: core.model.access_document_document_administration
+      name: core.administration.permissions.document_document
+      model_name: document.document
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: document_slash_command_administration
+      yaml_ref: core.model.access_document_slash_command_administration
+      name: core.administration.permissions.document_slash_command
+      model_name: document.slash.command
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: document_document_internal
+      yaml_ref: core.model.access_document_document_internal
+      name: core.internal.permissions.document_document
+      model_name: document.document
+      group_name: Internal
+      perm_read: true
+      perm_write: false
+      perm_create: false
+      perm_unlink: false
+
+    - id: document_slash_command_internal
+      yaml_ref: core.model.access_document_slash_command_internal
+      name: core.internal.permissions.document_slash_command
+      model_name: document.slash.command
+      group_name: Internal
+      perm_read: true
+      perm_write: false
+      perm_create: false
+      perm_unlink: false

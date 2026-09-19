@@ -343,6 +343,27 @@ class MetaModel(type):
             register = bool(model_name)
 
         fields = _collect_fields(bases, namespace)
+        if register and namespace.get("_addon"):
+            from alycante.orm.fields_relational import Many2One
+
+            if "user_id" not in fields:
+                user_field = Many2One(
+                    "core.users",
+                    ondelete="set null",
+                    index=True,
+                    string="User",
+                )
+                user_field.name = "user_id"
+                fields["user_id"] = user_field
+            if "group_id" not in fields:
+                group_field = Many2One(
+                    "core.groups",
+                    ondelete="set null",
+                    index=True,
+                    string="Group",
+                )
+                group_field.name = "group_id"
+                fields["group_id"] = group_field
         namespace["_fields"] = fields
 
         if model_name and namespace.get("_table") is None:

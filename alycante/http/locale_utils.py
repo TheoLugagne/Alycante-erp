@@ -23,7 +23,14 @@ def default_language_from_parameters() -> str:
     from alycante.http.env import get_env
 
     fallback = normalize_language_code(settings.LANGUAGE_CODE) or "en"
-    env = get_env()
+    try:
+        from api.alycante import is_bootstrapping
+
+        if is_bootstrapping():
+            return fallback
+    except ImportError:
+        pass
+    env = get_env().sudo()
     if "core.parameters" not in env.registry:
         return fallback
 

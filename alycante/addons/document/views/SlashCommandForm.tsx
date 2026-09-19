@@ -24,7 +24,6 @@ export const pageDefinition = {
     'content_markdown',
     'content_text',
     'editor_scope',
-    'sequence',
     'active',
   ],
 } as const
@@ -35,7 +34,6 @@ const METADATA_FIELDS = [
   'keywords',
   'target_content_type',
   'editor_scope',
-  'sequence',
   'active',
 ] as const
 

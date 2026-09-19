@@ -63,6 +63,7 @@ export interface PageDefinitionInput {
   actions?: ActionDefinition[]
   create?: boolean
   delete?: boolean
+  write?: boolean
   api_prefix?: string
   api_route?: string
   kanban?: KanbanConfig
@@ -82,6 +83,7 @@ export interface PageDefinition {
   actions?: ActionDefinition[]
   create?: boolean
   delete?: boolean
+  write?: boolean
   api_prefix?: string
   api_route?: string
   kanban?: KanbanConfig
