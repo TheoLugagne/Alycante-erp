@@ -19,3 +19,6 @@ msgstr "Liste des modules"
 
 msgid "General"
 msgstr "Général"
+
+msgid "Dark Mode"
+msgstr "Mode sombre"

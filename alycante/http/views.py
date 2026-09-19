@@ -104,17 +104,21 @@ class BootstrapView(PublicAPIView):
 
     def get(self, request: Request) -> Response:
         env = get_env()
-        payload: dict[str, str] = {
+        payload: dict[str, Any] = {
             "default_language": default_language_from_parameters(),
             "application_name": "Alycante",
+            "dark_mode": False,
         }
         if "core.parameters" in env.registry:
             Parameters = env["core.parameters"]
             record = Parameters.search([], limit=1)
             if record:
-                rows = record.read(["application_name"])
-                if rows and rows[0].get("application_name"):
-                    payload["application_name"] = rows[0]["application_name"]
+                rows = record.read(["application_name", "dark_mode"])
+                if rows:
+                    row = rows[0]
+                    if row.get("application_name"):
+                        payload["application_name"] = row["application_name"]
+                    payload["dark_mode"] = bool(row.get("dark_mode"))
         return Response(payload)
 
 

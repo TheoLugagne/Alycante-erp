@@ -1,5 +1,6 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
+import { applyTheme } from '@/core/theme'
 import { setAcceptLanguage } from './localeHeader'
 import enCommon from './locales/en/common.json'
 import frCommon from './locales/fr/common.json'
@@ -12,6 +13,7 @@ const LOCALE_STORAGE_KEY = 'alycante.locale'
 export interface BootstrapPayload {
   default_language: string
   application_name: string
+  dark_mode: boolean
 }
 
 function normalizeLocale(code: string | null | undefined): SupportedLocale | null {
@@ -69,7 +71,12 @@ async function fetchBootstrap(): Promise<BootstrapPayload> {
     if (!response.ok) {
       throw new Error(`${response.status} ${response.statusText}`)
     }
-    return (await response.json()) as BootstrapPayload
+    const payload = (await response.json()) as Partial<BootstrapPayload>
+    return {
+      default_language: payload.default_language ?? 'en',
+      application_name: payload.application_name ?? 'Alycante',
+      dark_mode: Boolean(payload.dark_mode),
+    }
   })
 }
 
@@ -79,6 +86,7 @@ export function initI18n(): Promise<BootstrapPayload> {
   if (!initPromise) {
     initPromise = (async () => {
       const bootstrap = await fetchBootstrap()
+      applyTheme(bootstrap.dark_mode)
       const locale = resolveLocale(bootstrap.default_language)
 
       await i18n.use(initReactI18next).init({

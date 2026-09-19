@@ -19,7 +19,7 @@
 .action-bar__btn--primary {
   background: var(--color-primary, #2563eb);
   border-color: var(--color-primary, #2563eb);
-  color: #fff;
+  color: var(--color-on-primary);
 }
 
 .action-bar__btn--primary:hover {
@@ -33,7 +33,7 @@
 .action-bar__btn--danger {
   background: var(--color-error, #b91c1c);
   border-color: var(--color-error, #b91c1c);
-  color: #fff;
+  color: var(--color-on-primary);
 }
 
 .action-bar__btn--danger:hover:not(:disabled) {
@@ -65,12 +65,12 @@
 
 .action-bar__btn--view-mode-active {
   background: var(--color-primary, #2563eb);
-  color: #fff;
+  color: var(--color-on-primary);
 }
 
 .action-bar__btn--view-mode-active:hover {
   background: var(--color-primary, #2563eb);
-  color: #fff;
+  color: var(--color-on-primary);
 }
 
 .form-actions {
@@ -91,7 +91,7 @@
 .form-actions__btn--primary {
   background: var(--color-primary, #2563eb);
   border-color: var(--color-primary, #2563eb);
-  color: #fff;
+  color: var(--color-on-primary);
 }
 
 .form-actions__btn--primary:hover {
@@ -106,7 +106,7 @@
 .form-actions__btn--danger {
   background: var(--color-error, #b91c1c);
   border-color: var(--color-error, #b91c1c);
-  color: #fff;
+  color: var(--color-on-primary);
   margin-right: auto;
 }
 

@@ -17,7 +17,7 @@
   border: 1px solid var(--border-color, #e5e7eb);
   border-radius: 8px;
   overflow: hidden;
-  background: #fff;
+  background: var(--color-surface);
 }
 
 .workspace-shell-header {
@@ -71,7 +71,7 @@
 .workspace-view-bar .action-bar__btn--view-mode-active.action-bar__btn--link,
 .workspace-view-bar .action-bar__btn--view-mode-active.action-bar__btn--link:hover {
   background: var(--color-primary, #2563eb);
-  color: #fff;
+  color: var(--color-on-primary);
 }
 
 .workspace-view-bar .action-bar__btn--link:hover {
@@ -137,11 +137,11 @@
 }
 
 .workspace-list-page .action-bar__btn--primary.action-bar__btn--link {
-  color: #fff;
+  color: var(--color-on-primary);
 }
 
 .workspace-list-page .action-bar__btn--primary.action-bar__btn--link:hover {
-  color: #fff;
+  color: var(--color-on-primary);
   filter: brightness(1.05);
   text-decoration: none;
 }

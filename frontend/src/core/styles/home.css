@@ -63,7 +63,7 @@
 .module-card:hover {
   transform: translateY(-3px);
   box-shadow: var(--shadow-lg);
-  border-color: #bfdbfe;
+  border-color: var(--color-primary-border);
   text-decoration: none;
 }
 

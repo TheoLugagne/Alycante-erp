@@ -42,13 +42,13 @@
   font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.04em;
-  color: #fff;
+  color: var(--color-on-primary);
   text-decoration: none;
   text-transform: uppercase;
 }
 
 .menu-shell__brand:hover {
-  color: #fff;
+  color: var(--color-on-primary);
   opacity: 0.85;
   text-decoration: none;
 }
@@ -95,7 +95,7 @@
 
 .menu-link--active {
   background: var(--color-primary);
-  color: #fff;
+  color: var(--color-on-primary);
 }
 
 .menu-folder {

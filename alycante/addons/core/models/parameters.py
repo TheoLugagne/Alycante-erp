@@ -8,4 +8,5 @@ class CoreParameters(Model):
     application_name = fields.Char(required=True, default="Alycante")
     default_language = fields.Selection(required=True, selection=[('en', 'English'), ('fr', 'Français')], default='en')
     maintenance_mode = fields.Boolean(required=True, default=False)
+    dark_mode = fields.Boolean(required=True, default=False, string="Dark Mode")
 

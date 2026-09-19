@@ -1,5 +1,5 @@
 .field-empty {
-  color: var(--color-text-subtle, #94a3b8);
+  color: var(--color-text-subtle);
 }
 
 .field-char,
@@ -13,7 +13,7 @@
 }
 
 .field-boolean--true {
-  color: #166534;
+  color: var(--color-success);
   font-weight: 600;
 }
 
@@ -22,7 +22,7 @@
 }
 
 .field-badge {
-  background: #f1f5f9;
+  background: var(--color-surface-muted);
   border-radius: 999px;
   color: var(--color-text-muted);
   display: inline-block;
@@ -33,7 +33,7 @@
 }
 
 .field-relational-link {
-  color: var(--color-primary, #2563eb);
+  color: var(--color-primary);
   font-weight: 500;
   text-decoration: none;
 }
@@ -50,17 +50,19 @@
 }
 
 .field-x2many-tags {
-  background: #eff6ff;
+  background: var(--color-primary-soft);
   border-radius: var(--radius-sm, 4px);
-  color: #1d4ed8;
+  color: var(--color-primary-hover);
   display: inline-block;
   font-size: 0.85rem;
   padding: 0.1rem 0.45rem;
 }
 
 .field-input {
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm, 4px);
+  color: inherit;
   font: inherit;
   max-width: 100%;
   padding: 0.35rem 0.5rem;
@@ -95,11 +97,11 @@
 }
 
 .field-relational-picker__trigger:hover {
-  background: #f8fafc;
+  background: var(--color-surface-muted);
 }
 
 .field-relational-picker__placeholder {
-  color: var(--color-text-subtle, #94a3b8);
+  color: var(--color-text-subtle);
 }
 
 .field-relational-picker__clear {
@@ -121,11 +123,11 @@
 }
 
 .search__row--clickable:hover {
-  background: #f8fafc;
+  background: var(--color-surface-muted);
 }
 
 .field-x2many--edit {
-  color: var(--color-text-subtle, #94a3b8);
+  color: var(--color-text-subtle);
   font-style: italic;
 }
 
@@ -181,10 +183,10 @@
 }
 
 .field-x2many-badges__expand {
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-primary-border);
   border-radius: 999px;
-  color: #1d4ed8;
+  color: var(--color-primary-hover);
   cursor: pointer;
   flex-shrink: 0;
   font-size: 0.85rem;
@@ -194,12 +196,12 @@
 }
 
 .field-x2many-badges__expand:hover {
-  background: #dbeafe;
+  background: var(--color-primary-soft-hover);
 }
 
 .field-x2many-badges__chip {
   align-items: center;
-  background: #f1f5f9;
+  background: var(--color-surface-muted);
   border-radius: 999px;
   display: inline-flex;
   flex-shrink: 0;
@@ -287,7 +289,7 @@
 }
 
 .modal__backdrop {
-  background: rgba(15, 23, 42, 0.45);
+  background: var(--color-overlay);
   border: none;
   cursor: default;
   height: 100%;
@@ -301,7 +303,7 @@
 .modal__backdrop:hover,
 .modal__backdrop:focus,
 .modal__backdrop:focus-visible {
-  background: rgba(15, 23, 42, 0.45);
+  background: var(--color-overlay);
 }
 
 .modal__panel {
@@ -364,7 +366,7 @@
 
 .modal__extend:hover,
 .modal__close:hover {
-  background: #f8fafc;
+  background: var(--color-surface-muted);
   color: var(--color-text);
 }
 
@@ -433,7 +435,7 @@
 .search__confirm {
   background: var(--color-primary);
   border-color: var(--color-primary);
-  color: #fff;
+  color: var(--color-on-primary);
 }
 
 .search__confirm:hover:not(:disabled) {
@@ -532,7 +534,7 @@
 
 .field-html a,
 .field-markdown a {
-  color: var(--color-primary, #2563eb);
+  color: var(--color-primary);
   text-decoration: underline;
 }
 
@@ -546,7 +548,7 @@
 
 .field-html pre,
 .field-markdown pre {
-  background: #f8fafc;
+  background: var(--color-surface-muted);
   border-radius: var(--radius-sm, 4px);
   font-size: 0.9em;
   margin: 0.5rem 0;
@@ -556,7 +558,7 @@
 
 .field-html code,
 .field-markdown code {
-  background: #f1f5f9;
+  background: var(--color-surface-muted);
   border-radius: var(--radius-sm, 4px);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.9em;
@@ -623,7 +625,7 @@
 }
 
 .field-html-editor__content .ProseMirror p.is-empty:first-child::before {
-  color: #999;
+  color: var(--color-text-subtle);
   content: attr(data-placeholder);
   float: left;
   height: 0;
@@ -631,17 +633,17 @@
 }
 
 .field-html-editor__content .ProseMirror a {
-  color: #2563eb;
+  color: var(--color-primary);
   cursor: pointer;
   text-decoration: underline;
 }
 
 .field-html-editor__content .ProseMirror a:hover {
-  color: #1d4ed8;
+  color: var(--color-primary-hover);
 }
 
 .field-html-editor__content .ProseMirror code {
-  background: #f1f5f9;
+  background: var(--color-surface-muted);
   border-radius: 4px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.9em;
@@ -653,10 +655,10 @@
 }
 
 .html-slash-menu {
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
   max-height: 320px;
@@ -666,7 +668,7 @@
 }
 
 .html-slash-menu__empty {
-  color: #64748b;
+  color: var(--color-text-muted);
   font-size: 0.875rem;
   margin: 0;
   padding: 8px 10px;
@@ -687,25 +689,25 @@
 
 .html-slash-menu__item:hover,
 .html-slash-menu__item--active {
-  background: #f1f5f9;
+  background: var(--color-surface-muted);
 }
 
 .html-slash-menu__title {
-  color: #0f172a;
+  color: var(--color-text);
   font-size: 0.9375rem;
   font-weight: 600;
 }
 
 .html-slash-menu__description {
-  color: #64748b;
+  color: var(--color-text-muted);
   font-size: 0.8125rem;
 }
 
 .html-bubble-menu {
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.1);
+  box-shadow: var(--shadow-md);
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
@@ -716,7 +718,7 @@
   background: transparent;
   border: 1px solid transparent;
   border-radius: 4px;
-  color: #334155;
+  color: var(--color-text);
   cursor: pointer;
   font: inherit;
   font-size: 0.8125rem;
@@ -725,14 +727,14 @@
 }
 
 .html-bubble-menu__btn:hover:not(:disabled) {
-  background: #f1f5f9;
-  border-color: #e2e8f0;
+  background: var(--color-surface-muted);
+  border-color: var(--color-border);
 }
 
 .html-bubble-menu__btn--active {
-  background: #e0e7ff;
-  border-color: #a5b4fc;
-  color: #3730a3;
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary-border);
+  color: var(--color-primary-hover);
 }
 
 .html-bubble-menu__btn:disabled {
@@ -742,7 +744,7 @@
 
 .html-bubble-menu__divider {
   align-self: stretch;
-  background: #e2e8f0;
+  background: var(--color-border);
   margin: 2px 4px;
   width: 1px;
 }

@@ -1,6 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ForceGraph2D, { type ForceGraphMethods, type NodeObject } from 'react-force-graph-2d'
+import { readCssColor } from '@/core/theme'
 import type { GraphCanvasProps, GraphNode } from './types'
+
+function graphThemeColors() {
+  return {
+    surfaceMuted: readCssColor('--color-surface-muted', '#f8fafc'),
+    primarySoft: readCssColor('--color-primary-soft-hover', '#dbeafe'),
+    primary: readCssColor('--color-primary', '#2563eb'),
+    border: readCssColor('--color-border', '#cbd5e1'),
+    text: readCssColor('--color-text', '#0f172a'),
+    primaryHover: readCssColor('--color-primary-hover', '#1d4ed8'),
+    textMuted: readCssColor('--color-text-muted', '#64748b'),
+  }
+}
 
 interface ForceNode extends NodeObject {
   id: string
@@ -80,6 +93,7 @@ export function GraphCanvas({
   )
 
   const rootClassName = ['graph-canvas', className].filter(Boolean).join(' ')
+  const colors = graphThemeColors()
 
   if (nodes.length === 0) {
     return (
@@ -102,7 +116,7 @@ export function GraphCanvas({
         }}
         linkDirectionalArrowLength={3.5}
         linkDirectionalArrowRelPos={1}
-        linkColor={() => 'rgba(100, 116, 139, 0.55)'}
+        linkColor={() => colors.textMuted}
         nodeCanvasObject={(node, context, globalScale) => {
           const forceNode = node as ForceNode
           const label = forceNode.name
@@ -116,8 +130,8 @@ export function GraphCanvas({
           const y = (forceNode.y ?? 0) - boxHeight / 2
           const highlighted = highlightSet.has(forceNode.id)
 
-          context.fillStyle = highlighted ? '#dbeafe' : '#f8fafc'
-          context.strokeStyle = highlighted ? '#2563eb' : '#cbd5e1'
+          context.fillStyle = highlighted ? colors.primarySoft : colors.surfaceMuted
+          context.strokeStyle = highlighted ? colors.primary : colors.border
           context.lineWidth = highlighted ? 2 / globalScale : 1 / globalScale
           context.beginPath()
           if (typeof context.roundRect === 'function') {
@@ -128,7 +142,7 @@ export function GraphCanvas({
           context.fill()
           context.stroke()
 
-          context.fillStyle = highlighted ? '#1d4ed8' : '#0f172a'
+          context.fillStyle = highlighted ? colors.primaryHover : colors.text
           context.textAlign = 'center'
           context.textBaseline = 'middle'
           context.fillText(label, forceNode.x ?? 0, forceNode.y ?? 0)

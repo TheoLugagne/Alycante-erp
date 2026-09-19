@@ -110,7 +110,7 @@
 }
 
 .model-table th {
-  background: #f8fafc;
+  background: var(--color-surface-muted);
   font-size: 0.85rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;

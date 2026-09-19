@@ -158,6 +158,9 @@ msgstr "Langue par défaut"
 msgid "Maintenance Mode"
 msgstr "Mode maintenance"
 
+msgid "Dark Mode"
+msgstr "Mode sombre"
+
 msgid "English"
 msgstr "Anglais"
 

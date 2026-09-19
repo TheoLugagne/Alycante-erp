@@ -63,7 +63,7 @@
 }
 
 .auth-form__error {
-  background: #fef2f2;
+  background: var(--color-danger-soft);
   border-radius: var(--radius-sm);
   color: var(--color-error);
   font-size: 0.875rem;
@@ -72,9 +72,9 @@
 }
 
 .auth-form__success {
-  background: #f0fdf4;
+  background: var(--color-success-soft);
   border-radius: var(--radius-sm);
-  color: #166534;
+  color: var(--color-success);
   font-size: 0.875rem;
   margin: 0;
   padding: 0.5rem 0.75rem;
@@ -102,7 +102,7 @@
 }
 
 .app-shell__auth-link:hover {
-  color: #fff;
+  color: var(--color-on-primary);
   text-decoration: none;
 }
 
