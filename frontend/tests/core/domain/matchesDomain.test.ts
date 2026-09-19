@@ -59,6 +59,37 @@ describe('matchesDomain', () => {
     ).toBe(false)
   })
 
+  it('matches many2many membership against a context project', () => {
+    const tag = {
+      id: 1,
+      name: 'Bug',
+      project_ids: { ids: [7, 9], count: 2 },
+    }
+    expect(
+      matchesDomain(tag, [['project_ids', '=', { ref: 'project_id' }]], {
+        project_id: { id: 7, display_name: 'Project' },
+      }),
+    ).toBe(true)
+    expect(
+      matchesDomain(tag, [['project_ids', '=', { ref: 'project_id' }]], {
+        project_id: 4,
+      }),
+    ).toBe(false)
+    expect(
+      matchesDomain(tag, [['project_ids', '=', { ref: 'project_id' }]], {
+        project_id: null,
+      }),
+    ).toBe(false)
+  })
+
+  it('matches many2many id lists with = and in', () => {
+    const tag = { id: 2, name: 'Feature', project_ids: [3, 8] }
+    expect(matchesDomain(tag, [['project_ids', '=', 8]])).toBe(true)
+    expect(matchesDomain(tag, [['project_ids', 'in', [1, 8]]])).toBe(true)
+    expect(matchesDomain(tag, [['project_ids', 'in', [1, 2]]])).toBe(false)
+    expect(matchesDomain(tag, [['project_ids', '!=', 4]])).toBe(true)
+  })
+
   it('combines multiple terms with implicit AND', () => {
     expect(
       matchesDomain(record, [

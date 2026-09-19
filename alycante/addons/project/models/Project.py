@@ -28,7 +28,11 @@ class Project(Model):
     responsible_id = fields.Many2One("core.users", string="Responsible", ondelete="set null")
     milestone_ids = fields.One2Many("project.milestone", inverse="project_id")
     task_ids = fields.One2Many("project.task", inverse="project_id")
-    tag_ids = fields.Many2Many("project.tag")
+    tag_ids = fields.Many2Many(
+        "project.tag",
+        relation="project_project_tag_ids_rel",
+        string="Tags",
+    )
 
     def create(self, vals: dict[str, Any]) -> Any:
         Status.apply_default(self.env, self._name, vals)

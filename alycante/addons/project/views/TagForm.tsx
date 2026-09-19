@@ -10,6 +10,7 @@ export const pageDefinition = {
     fields: [
         'name',
         'color',
+        { name: 'project_ids', widget: 'many2many_badge', options: { edit: 'link' } },
     ],
 } as const
 

@@ -17,6 +17,12 @@ export const pageDefinition = {
     'due_date',
     'assignee_id',
     'sequence',
+    {
+      name: 'tag_ids',
+      widget: 'many2many_badge',
+      options: { edit: 'link' },
+      domain: [['project_ids', '=', { ref: 'project_id' }]],
+    },
   ],
 } as const
 

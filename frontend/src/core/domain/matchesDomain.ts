@@ -1,4 +1,4 @@
-import { parseRelationalRef } from '../fields/parseValues'
+import { isX2ManyValue, parseRelationalRef, parseX2ManyValue } from '../fields/parseValues'
 import type { ModelRecord } from '../types'
 
 export type DomainContext = ModelRecord
@@ -20,6 +20,55 @@ function recordFieldValue(record: ModelRecord, fieldName: string): unknown {
 
 function valuesEqual(left: unknown, right: unknown): boolean {
   return normalizeDomainValue(left) === normalizeDomainValue(right)
+}
+
+function collectRelationIds(value: unknown): number[] | null {
+  if (isX2ManyValue(value)) {
+    return parseX2ManyValue(value)?.ids ?? []
+  }
+  if (!Array.isArray(value)) {
+    return null
+  }
+  const ids: number[] = []
+  for (const item of value) {
+    const ref = parseRelationalRef(item)
+    if (ref) {
+      ids.push(ref.id)
+      continue
+    }
+    const number = Number(item)
+    if (!Number.isNaN(number)) {
+      ids.push(number)
+    }
+  }
+  return ids
+}
+
+function expectedAsIds(value: unknown): number[] {
+  const fromList = collectRelationIds(value)
+  if (fromList) {
+    return fromList
+  }
+  const normalized = normalizeDomainValue(value)
+  return typeof normalized === 'number' ? [normalized] : []
+}
+
+function matchesX2Many(
+  actualIds: number[],
+  operator: string,
+  expected: unknown,
+): boolean | null {
+  const expectedIds = expectedAsIds(expected)
+  switch (operator) {
+    case '=':
+      return expectedIds.length > 0 && expectedIds.every((id) => actualIds.includes(id))
+    case '!=':
+      return expectedIds.length === 0 || expectedIds.every((id) => !actualIds.includes(id))
+    case 'in':
+      return expectedIds.some((id) => actualIds.includes(id))
+    default:
+      return null
+  }
 }
 
 function resolveDomainExpected(value: unknown, context?: DomainContext): unknown {
@@ -94,6 +143,14 @@ function matchesTerm(
   }
 
   const expected = resolveDomainExpected(expectedRaw, context)
+  const actualIds = collectRelationIds(record[field])
+  if (actualIds) {
+    const x2manyResult = matchesX2Many(actualIds, operator, expected)
+    if (x2manyResult != null) {
+      return x2manyResult
+    }
+  }
+
   const actual = recordFieldValue(record, field)
 
   switch (operator) {

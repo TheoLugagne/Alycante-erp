@@ -79,8 +79,14 @@ def test_load_writing_addons_registers_expected_models() -> None:
 
     workspace_cls = registry["workspace.workspace"]
     project_cls = registry["project.project"]
+    tag_cls = registry["project.tag"]
+    task_cls = registry["project.task"]
     assert "project_id" in workspace_cls._fields
     assert "workspace_ids" in project_cls._fields
+    assert "project_ids" in tag_cls._fields
+    assert "tag_ids" in task_cls._fields
+    assert project_cls._fields["tag_ids"].relation == tag_cls._fields["project_ids"].relation
+    assert project_cls._fields["tag_ids"].relation == "project_project_tag_ids_rel"
 
 
 def test_sync_available_modules_upserts_writing_modules() -> None:
