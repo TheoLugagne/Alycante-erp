@@ -566,45 +566,53 @@ class ModelReadView(AuthenticatedAPIView):
 class ModuleListView(AuthenticatedAPIView):
     def get(self, request: Request) -> Response:
         from alycante.modules.installation import list_module_catalog
+        from alycante.orm.access import check_access
 
         env = get_env()
         try:
+            check_access(env, "core.module", "read")
             return Response(list_module_catalog(env))
-        except AlycanteError as exc:
+        except (AccessError, AlycanteError) as exc:
             return orm_error_response(exc)
 
 
 class ModuleInstallView(AuthenticatedAPIView):
     def post(self, request: Request, slug: str) -> Response:
         from alycante.modules.installation import install_module, module_action_catalog
+        from alycante.orm.access import check_access
 
         env = get_env()
         try:
+            check_access(env, "core.module", "write")
             install_module(env, slug)
             return Response(module_action_catalog(env, slug), status=status.HTTP_200_OK)
-        except AlycanteError as exc:
+        except (AccessError, AlycanteError) as exc:
             return orm_error_response(exc)
 
 
 class ModuleUninstallView(AuthenticatedAPIView):
     def post(self, request: Request, slug: str) -> Response:
         from alycante.modules.installation import module_action_catalog, uninstall_module
+        from alycante.orm.access import check_access
 
         env = get_env()
         try:
+            check_access(env, "core.module", "unlink")
             uninstall_module(env, slug)
             return Response(module_action_catalog(env, slug), status=status.HTTP_200_OK)
-        except AlycanteError as exc:
+        except (AccessError, AlycanteError) as exc:
             return orm_error_response(exc)
 
 
 class ModuleUpgradeView(AuthenticatedAPIView):
     def post(self, request: Request, slug: str) -> Response:
         from alycante.modules.installation import module_action_catalog, upgrade_module
+        from alycante.orm.access import check_access
 
         env = get_env()
         try:
+            check_access(env, "core.module", "write")
             upgrade_module(env, slug)
             return Response(module_action_catalog(env, slug), status=status.HTTP_200_OK)
-        except AlycanteError as exc:
+        except (AccessError, AlycanteError) as exc:
             return orm_error_response(exc)

@@ -1,6 +1,6 @@
 manifest = {
     "name": "Core",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "depends": [],
     "pages": [
         "views/UsersList.tsx",

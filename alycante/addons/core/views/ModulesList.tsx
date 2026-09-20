@@ -25,6 +25,7 @@ export const pageDefinition = {
   id: 'core.modules.list',
   name: 'Modules List',
   description: 'Modules List',
+  model: 'core.module',
   path: '/core/modules',
   fields: ['name', 'slug', 'version', 'state', 'depends'],
   type: 'list',

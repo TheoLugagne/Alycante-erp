@@ -17,6 +17,7 @@ from alycante.http.views import (
     ModelDetailView,
     ModelListCreateView,
     PageListView,
+    _allowed_page_ids,
     _filter_menu_tree,
     _page_payload_for_env,
     _with_owner_read_fields,
@@ -453,6 +454,91 @@ def test_pages_hide_core_users_for_internal_and_keep_login_public() -> None:
         assert form_payload is not None
         assert "user_id" in form_payload["fields"]
         assert "group_id" in form_payload["fields"]
+
+
+def test_applications_menu_hidden_without_core_module_read() -> None:
+    modules = PageDefinition(
+        page_id="core.modules.list",
+        addon="core",
+        type="list",
+        path="/core/modules",
+        name="Modules List",
+        model="core.module",
+    )
+    parameters = PageDefinition(
+        page_id="core.parameters",
+        addon="core",
+        type="form",
+        path="/core/parameters/:id",
+        name="Parameters",
+        model="core.parameters",
+    )
+    env = _internal_read_env()
+    registry = MagicMock()
+    registry.items.return_value = [modules, parameters]
+
+    with patch("alycante.http.pages.page_registry", registry):
+        with patch(
+            "alycante.orm.access.has_access",
+            side_effect=lambda _env, model, op: model == "core.parameters" and op == "read",
+        ):
+            allowed = _allowed_page_ids(env)
+
+    assert "core.modules.list" not in allowed
+    assert "core.parameters" in allowed
+
+    tree = [
+        {
+            "entry_id": "core.modules",
+            "name": "Applications",
+            "page_id": "core.modules.list",
+            "children": [],
+        },
+        {
+            "entry_id": "core.menu",
+            "name": "Parameters",
+            "page_id": "core.parameters",
+            "children": [],
+        },
+    ]
+    filtered = _filter_menu_tree(tree, allowed)
+    assert [node["entry_id"] for node in filtered] == ["core.menu"]
+
+
+def test_modules_pages_hidden_without_core_module_read() -> None:
+    modules_list = PageDefinition(
+        page_id="core.modules.list",
+        addon="core",
+        type="list",
+        path="/core/modules",
+        name="Modules List",
+        model="core.module",
+    )
+    module_form = PageDefinition(
+        page_id="core.module.form",
+        addon="core",
+        type="form",
+        path="/core/modules/:slug",
+        name="Module Form",
+        model="core.module",
+    )
+    env = _internal_read_env()
+
+    with patch("alycante.orm.access.has_access", return_value=False):
+        assert _page_payload_for_env(modules_list, env, authenticated=True) is None
+        assert _page_payload_for_env(module_form, env, authenticated=True) is None
+
+    with patch(
+        "alycante.orm.access.has_access",
+        side_effect=lambda _env, model, op: model == "core.module" and op == "read",
+    ):
+        list_payload = _page_payload_for_env(modules_list, env, authenticated=True)
+        form_payload = _page_payload_for_env(module_form, env, authenticated=True)
+
+    assert list_payload is not None
+    assert list_payload["page_id"] == "core.modules.list"
+    assert form_payload is not None
+    assert form_payload["page_id"] == "core.module.form"
 
 
 def test_menus_prune_pages_without_read() -> None:

@@ -25,6 +25,7 @@ export const pageDefinition = {
   id: 'core.module.form',
   name: 'Module Form',
   description: 'Module Form',
+  model: 'core.module',
   path: '/core/modules/:slug',
   fields: ['name', 'slug', 'version', 'installed_version', 'state', 'depends', 'discoverable', 'is_enabled'],
   type: 'form',
