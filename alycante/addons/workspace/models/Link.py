@@ -2,11 +2,12 @@ from __future__ import annotations
 
 from typing import Any
 
+from alycante.addons.workspace.access import WorkspaceScopedAccess
 from alycante.exceptions import ValidationError
 from alycante.orm import Model, fields
 
 
-class Link(Model):
+class Link(WorkspaceScopedAccess, Model):
     _name = "workspace.link"
     _description = "Document Link"
 

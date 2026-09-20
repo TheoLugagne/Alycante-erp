@@ -7,7 +7,7 @@ interface WorkspacePageHeaderProps {
   properties: PropertyEntry[]
   onToggleFavorite: () => void
   actions?: ReactNode
-  pageActions: ComponentProps<typeof PageActionsMenu>
+  pageActions?: ComponentProps<typeof PageActionsMenu>
 }
 
 export function WorkspacePageHeader({
@@ -35,7 +35,7 @@ export function WorkspacePageHeader({
           {isFavorite ? '★' : '☆'}
         </button>
         {actions}
-        <PageActionsMenu {...pageActions} />
+        {pageActions ? <PageActionsMenu {...pageActions} /> : null}
       </div>
 
       {badges.length > 0 ? (

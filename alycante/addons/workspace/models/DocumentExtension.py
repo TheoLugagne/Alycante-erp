@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from alycante.addons.workspace.access import enforce_workspace_scope
 from alycante.exceptions import ValidationError
 from alycante.orm import Model, fields
 from alycante.tools.wikilinks import sync_document_links
@@ -41,6 +42,19 @@ class DocumentWorkspaceExtension(Model):
     link_target_ids = fields.One2Many("workspace.link", inverse="target_id")
     favorite_ids = fields.One2Many("workspace.favorite", inverse="document_id")
     page_view_ids = fields.One2Many("workspace.page.view", inverse="document_id")
+
+    @classmethod
+    def _record_access_domain(cls, env: Any) -> list[Any]:
+        return []
+
+    @classmethod
+    def _check_access(
+        cls,
+        recordset: Any,
+        operation: str,
+        vals: dict[str, Any] | None = None,
+    ) -> bool:
+        return enforce_workspace_scope(recordset, operation, vals)
 
     @classmethod
     def _validate_parent_cycle(

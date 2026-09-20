@@ -1,7 +1,8 @@
+from alycante.addons.workspace.access import WorkspaceScopedAccess
 from alycante.orm import Model, fields
 
 
-class PropertyValue(Model):
+class PropertyValue(WorkspaceScopedAccess, Model):
     _name = "workspace.property.value"
     _description = "Workspace Property Value"
 

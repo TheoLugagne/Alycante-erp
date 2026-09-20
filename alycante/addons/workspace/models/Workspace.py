@@ -1,7 +1,8 @@
+from alycante.addons.workspace.access import WorkspaceScopedAccess
 from alycante.orm import Model, fields
 
 
-class Workspace(Model):
+class Workspace(WorkspaceScopedAccess, Model):
     _name = "workspace.workspace"
     _description = "Workspace"
 

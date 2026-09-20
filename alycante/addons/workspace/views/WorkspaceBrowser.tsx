@@ -48,6 +48,7 @@ interface WorkspaceMainPanelProps {
   onDocumentConverted: () => void
   rightPanelCollapsed: boolean
   onToggleRightPanel: () => void
+  canManage: boolean
 }
 
 function WorkspaceMainPanel({
@@ -63,6 +64,7 @@ function WorkspaceMainPanel({
   onDocumentConverted,
   rightPanelCollapsed,
   onToggleRightPanel,
+  canManage,
 }: WorkspaceMainPanelProps) {
   const [properties, setProperties] = useState<PropertyEntry[]>([])
   const [propertyDraft, setPropertyDraft] = useState<Record<string, unknown>>({})
@@ -184,15 +186,19 @@ function WorkspaceMainPanel({
         isFavorite={favoriteIds.has(documentId)}
         properties={mergedProperties}
         onToggleFavorite={() => void handleToggleFavorite()}
-        pageActions={{
-          documentId,
-          contentType: contentSnapshot.contentType,
-          tree: sidebar.tree,
-          onDuplicate: handleDuplicate,
-          onMove: handleMove,
-          onConvert: handleConvert,
-          onDelete: handleDelete,
-        }}
+        pageActions={
+          canManage
+            ? {
+                documentId,
+                contentType: contentSnapshot.contentType,
+                tree: sidebar.tree,
+                onDuplicate: handleDuplicate,
+                onMove: handleMove,
+                onConvert: handleConvert,
+                onDelete: handleDelete,
+              }
+            : undefined
+        }
       />
 
       <div className="workspace-browser__editor-layout">
@@ -214,6 +220,7 @@ function WorkspaceMainPanel({
             onPageSelect={onSelectPage}
             saveOnLoad={saveOnLoad}
             onSaveOnLoadComplete={onSaveOnLoadComplete}
+            canManage={canManage}
             onSave={() => {
               void loadBacklinks()
               void onReloadSidebar()
@@ -251,8 +258,9 @@ function WorkspaceMainPanel({
             saving={propertiesSaving}
             collapsed={propertiesCollapsed}
             onToggleCollapsed={() => setPropertiesCollapsed((current) => !current)}
-            onChange={handlePropertyChange}
-            onSave={() => void handlePropertySave()}
+            onChange={canManage ? handlePropertyChange : undefined}
+            onSave={canManage ? () => void handlePropertySave() : undefined}
+            readOnly={!canManage}
           />
 
           <section
@@ -501,8 +509,8 @@ export default function WorkspaceBrowser({ page }: AddonPageProps) {
               recents={sidebar.recents}
               selectedId={selectedPageId}
               onSelect={(node) => selectPage(Number(node.id))}
-              onMove={handleMove}
-              onCreate={handleCreateRequest}
+              onMove={sidebar.can_manage ? handleMove : undefined}
+              onCreate={sidebar.can_manage ? handleCreateRequest : undefined}
             />
           </div>
         )}
@@ -526,13 +534,16 @@ export default function WorkspaceBrowser({ page }: AddonPageProps) {
               onDocumentConverted={() => setDocumentReloadKey((current) => current + 1)}
               rightPanelCollapsed={rightPanelCollapsed}
               onToggleRightPanel={() => setRightPanelCollapsed((current) => !current)}
+              canManage={Boolean(sidebar.can_manage)}
             />
           ) : (
             <div className="workspace-browser__empty">
               <p>No pages yet.</p>
-              <button type="button" onClick={() => handleCreateRequest(null)}>
-                Create first page
-              </button>
+              {sidebar.can_manage ? (
+                <button type="button" onClick={() => handleCreateRequest(null)}>
+                  Create first page
+                </button>
+              ) : null}
             </div>
           )}
         </main>

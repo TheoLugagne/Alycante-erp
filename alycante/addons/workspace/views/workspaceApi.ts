@@ -21,6 +21,7 @@ export interface SidebarPayload {
   tree: TreeNode[]
   favorites: PageSummary[]
   recents: PageSummary[]
+  can_manage?: boolean
 }
 
 export interface BacklinkEntry {

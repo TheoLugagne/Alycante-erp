@@ -1,7 +1,8 @@
+from alycante.addons.workspace.access import WorkspaceScopedAccess
 from alycante.orm import Model, fields
 
 
-class EmbeddedDatabase(Model):
+class EmbeddedDatabase(WorkspaceScopedAccess, Model):
     _name = "workspace.embedded.database"
     _description = "Embedded Database Block"
 

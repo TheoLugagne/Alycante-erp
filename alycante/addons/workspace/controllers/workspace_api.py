@@ -12,6 +12,7 @@ from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from alycante.addons.workspace.access import can_manage_workspace
 from alycante.exceptions import AccessError, AlycanteError, MissingError, ValidationError
 from alycante.http.auth import get_request_uid
 from alycante.http.env import get_env
@@ -538,6 +539,7 @@ class WorkspaceSidebarView(AuthenticatedAPIView, WorkspaceMixin):
                     "tree": _build_tree(page_rows),
                     "favorites": favorite_rows,
                     "recents": recents,
+                    "can_manage": can_manage_workspace(env, workspace_id),
                 }
             )
 

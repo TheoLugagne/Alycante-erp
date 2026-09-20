@@ -2,11 +2,12 @@ from __future__ import annotations
 
 from typing import Any
 
+from alycante.addons.workspace.access import WorkspaceScopedAccess
 from alycante.exceptions import ValidationError
 from alycante.orm import Model, fields
 
 
-class Template(Model):
+class Template(WorkspaceScopedAccess, Model):
     _name = "workspace.template"
     _description = "Workspace Page Template"
 

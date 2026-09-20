@@ -34,6 +34,7 @@ interface WorkspaceDocumentPanelProps {
   onSave?: () => void
   saveOnLoad?: boolean
   onSaveOnLoadComplete?: () => void
+  canManage?: boolean
 }
 
 function EmbeddedBlocksFromEditor() {
@@ -178,6 +179,7 @@ export function WorkspaceDocumentPanel({
   onSave,
   saveOnLoad = false,
   onSaveOnLoadComplete,
+  canManage = false,
 }: WorkspaceDocumentPanelProps) {
   const wikiPages = useMemo(
     () =>
@@ -205,26 +207,37 @@ export function WorkspaceDocumentPanel({
     [wikilinkExtensions],
   )
 
+  const documentPage = useMemo(
+    () => ({
+      ...DOCUMENT_PAGE,
+      create: canManage,
+      write: canManage,
+      delete: canManage,
+    }),
+    [canManage],
+  )
+
   const embeddedModal = useEmbeddedDatabaseModal(documentId)
 
   return (
     <>
-      <ModelFormPage page={DOCUMENT_PAGE} recordIdOverride={documentId} stayOnPage afterSave={onSave}>
-        <AutoSaveOnLoad enabled={saveOnLoad} onComplete={onSaveOnLoadComplete} />
-        <AutoSaveOnChange documentId={documentId} enabled />
+      <ModelFormPage page={documentPage} recordIdOverride={documentId} stayOnPage afterSave={onSave}>
+        <AutoSaveOnLoad enabled={saveOnLoad && canManage} onComplete={onSaveOnLoadComplete} />
+        <AutoSaveOnChange documentId={documentId} enabled={canManage} />
         <ContentSnapshotBridge onChange={onContentChange} />
         <DocumentEditorBody
-          page={DOCUMENT_PAGE}
+          page={documentPage}
           htmlEditorExtensions={editorExtensions}
           wikiPageOptions={wikiPages}
           onPageSelect={onPageSelect}
-          headerExtra={<DocumentTemplateToggle />}
+          headerExtra={canManage ? <DocumentTemplateToggle /> : undefined}
           showCancel={false}
           showSettings={false}
+          readOnly={!canManage}
         />
         <EmbeddedBlocksFromEditor />
       </ModelFormPage>
-      {embeddedModal}
+      {canManage ? embeddedModal : null}
     </>
   )
 }
