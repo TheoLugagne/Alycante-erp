@@ -140,6 +140,13 @@ def record_access_domain(env: Any, model: Any) -> list[Any]:
         or not has_owner_fields(model)
     ):
         return []
+
+    extra = getattr(model, "_record_access_domain", None)
+    if callable(extra):
+        custom = extra(env)
+        if isinstance(custom, list):
+            return custom
+
     return [
         "|",
         "|",
@@ -242,20 +249,29 @@ def _owner_rows(recordset: Any) -> list[dict[str, Any]]:
     return sudo_set.read(["user_id", "group_id"])
 
 
-def check_record_operation(recordset: Any, operation: str) -> None:
-    """Enforce model + record ACL for write/unlink (and empty write)."""
+def check_record_operation(
+    recordset: Any,
+    operation: str,
+    vals: dict[str, Any] | None = None,
+) -> None:
+    """Enforce model + record ACL for create/write/unlink."""
     env = recordset.env
     model = recordset._model
     model_name = model._name
 
-    if operation == "create":
-        check_access(env, model_name, "create")
-        return
     if operation == "read":
         check_access(env, model_name, "read")
         return
 
     if getattr(env, "su", False) or not access_enforced(env) or is_superuser(env):
+        return
+
+    extra_check = getattr(model, "_check_access", None)
+    if callable(extra_check) and extra_check(recordset, operation, vals) is True:
+        return
+
+    if operation == "create":
+        check_access(env, model_name, "create")
         return
 
     model_allowed = has_access(env, model_name, operation)
@@ -293,6 +309,7 @@ def assert_records_readable(recordset: Any) -> None:
         or is_superuser(env)
         or not recordset._ids
         or not has_owner_fields(model)
+        or not record_access_domain(env, model)
     ):
         return
 

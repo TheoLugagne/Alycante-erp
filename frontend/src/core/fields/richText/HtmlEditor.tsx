@@ -16,6 +16,7 @@ export interface HtmlEditorProps {
   extensions?: Extensions
   slashCommands?: readonly HtmlSlashCommandItem[]
   enableWikilinks?: boolean
+  editable?: boolean
 }
 
 const DEFAULT_PLACEHOLDER = "Type '/' for commands…"
@@ -28,6 +29,7 @@ export function HtmlEditor({
   extensions: extraExtensions,
   slashCommands = [],
   enableWikilinks = false,
+  editable = true,
 }: HtmlEditorProps) {
   const slashCommandsRef = useRef(slashCommands)
   slashCommandsRef.current = slashCommands
@@ -62,10 +64,18 @@ export function HtmlEditor({
     immediatelyRender: true,
     extensions,
     content: normalizeHtml(value),
+    editable,
     onUpdate: ({ editor: currentEditor }) => {
       onChange(normalizeHtml(currentEditor.getHTML()))
     },
   })
+
+  useEffect(() => {
+    if (!editor) {
+      return
+    }
+    editor.setEditable(editable)
+  }, [editable, editor])
 
   useEffect(() => {
     if (!editor) {
@@ -87,7 +97,7 @@ export function HtmlEditor({
 
   return (
     <div className={rootClassName}>
-      <HtmlEditorBubbleMenu editor={editor} />
+      {editable ? <HtmlEditorBubbleMenu editor={editor} /> : null}
       <EditorContent editor={editor} className="field-html-editor__content" />
     </div>
   )

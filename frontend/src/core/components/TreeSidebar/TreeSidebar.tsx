@@ -7,6 +7,7 @@ interface TreeItemProps {
   selectedId?: number | string | null
   dragNodeId: number | string | null
   dropTarget: DropTarget | null
+  canDrag: boolean
   onSelect?: (node: TreeNode) => void
   onDragStart: (nodeId: number | string) => void
   onDragEnd: () => void
@@ -30,6 +31,7 @@ function TreeItem({
   selectedId,
   dragNodeId,
   dropTarget,
+  canDrag,
   onSelect,
   onDragStart,
   onDragEnd,
@@ -46,15 +48,22 @@ function TreeItem({
 
   const handleDragStart = useCallback(
     (event: DragEvent<HTMLButtonElement>) => {
+      if (!canDrag) {
+        event.preventDefault()
+        return
+      }
       event.dataTransfer.effectAllowed = 'move'
       event.dataTransfer.setData('text/plain', nodeKey(node.id))
       onDragStart(node.id)
     },
-    [node.id, onDragStart],
+    [canDrag, node.id, onDragStart],
   )
 
   const handleDragOver = useCallback(
     (event: DragEvent<HTMLLIElement>) => {
+      if (!canDrag) {
+        return
+      }
       event.preventDefault()
       event.dataTransfer.dropEffect = 'move'
       onDragOver({
@@ -63,11 +72,14 @@ function TreeItem({
         sequence: (node.sequence ?? 0) + 1,
       })
     },
-    [node.id, node.sequence, onDragOver],
+    [canDrag, node.id, node.sequence, onDragOver],
   )
 
   const handleDrop = useCallback(
     (event: DragEvent<HTMLLIElement>) => {
+      if (!canDrag) {
+        return
+      }
       event.preventDefault()
       event.stopPropagation()
       onDrop({
@@ -76,7 +88,7 @@ function TreeItem({
         sequence: (node.sequence ?? 0) + 1,
       })
     },
-    [node.id, node.sequence, onDrop],
+    [canDrag, node.id, node.sequence, onDrop],
   )
 
   return (
@@ -97,12 +109,12 @@ function TreeItem({
             : 'tree-sidebar__node'
         }
         style={{ paddingLeft: `${12 + depth * 16}px` }}
-        draggable
+        draggable={canDrag}
         aria-selected={isSelected}
         data-dragging={isDragging || undefined}
         onClick={() => onSelect?.(node)}
-        onDragStart={handleDragStart}
-        onDragEnd={onDragEnd}
+        onDragStart={canDrag ? handleDragStart : undefined}
+        onDragEnd={canDrag ? onDragEnd : undefined}
       >
         {node.icon ? <span className="tree-sidebar__icon">{node.icon}</span> : null}
         <span className="tree-sidebar__label">{node.name}</span>
@@ -117,6 +129,7 @@ function TreeItem({
               selectedId={selectedId}
               dragNodeId={dragNodeId}
               dropTarget={dropTarget}
+              canDrag={canDrag}
               onSelect={onSelect}
               onDragStart={onDragStart}
               onDragEnd={onDragEnd}
@@ -154,6 +167,7 @@ export function TreeSidebar({
   const [dragNodeId, setDragNodeId] = useState<number | string | null>(null)
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null)
 
+  const canDrag = Boolean(onMove)
   const rootClassName = ['tree-sidebar', className].filter(Boolean).join(' ')
 
   const handleDragEnd = useCallback(() => {
@@ -178,6 +192,9 @@ export function TreeSidebar({
   )
 
   const handleRootDragOver = useCallback((event: DragEvent<HTMLUListElement>) => {
+    if (!onMove) {
+      return
+    }
     event.preventDefault()
     event.dataTransfer.dropEffect = 'move'
     setDropTarget({
@@ -185,7 +202,7 @@ export function TreeSidebar({
       parentId: null,
       sequence: (nodes[nodes.length - 1]?.sequence ?? 0) + 10,
     })
-  }, [nodes])
+  }, [nodes, onMove])
 
   const handleRootDrop = useCallback(
     (event: DragEvent<HTMLUListElement>) => {
@@ -240,6 +257,7 @@ export function TreeSidebar({
             selectedId={selectedId}
             dragNodeId={dragNodeId}
             dropTarget={dropTarget}
+            canDrag={canDrag}
             onSelect={onSelect}
             onDragStart={setDragNodeId}
             onDragEnd={handleDragEnd}

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { fetchModelRecordsRead } from '../../api'
+import { messageFromApiError } from '../../apiError'
 import { parseX2ManyValue } from '../parseValues'
 import type { X2ManyRecord } from '../types'
 import {
@@ -56,6 +58,7 @@ export function useX2ManyRows(
   value: unknown,
   columns: string[],
 ): UseX2ManyRowsResult {
+  const { t } = useTranslation()
   const parsed = useMemo(() => parseX2ManyValue(value), [value])
   const ids = useMemo(() => persistedX2ManyIds(parsed?.ids ?? []), [parsed])
   const idsKey = ids.join(',')
@@ -109,7 +112,12 @@ export function useX2ManyRows(
       } catch (err) {
         if (!cancelled) {
           setFetched(ids.map((id) => ({ id, display_name: `#${id}` })))
-          setError(err instanceof Error ? err.message : 'Failed to load related records.')
+          setError(
+            messageFromApiError(err, t, {
+              forbiddenKey: 'search.forbidden',
+              fallbackKey: 'errors.failedLoadRecords',
+            }),
+          )
         }
       } finally {
         if (!cancelled) {
@@ -123,7 +131,7 @@ export function useX2ManyRows(
     return () => {
       cancelled = true
     }
-  }, [columns, columnsKey, embedded, ids, idsKey, modelName])
+  }, [columns, columnsKey, embedded, ids, idsKey, modelName, t])
 
   if (!parsed) {
     return { rows: [], loading: false, error: null }

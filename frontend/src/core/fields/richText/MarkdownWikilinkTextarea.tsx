@@ -35,6 +35,7 @@ interface MarkdownWikilinkTextareaProps {
   className?: string
   placeholder?: string
   minHeight?: number
+  readOnly?: boolean
 }
 
 function filterPages(pages: WikilinkPageOption[], query: string): WikilinkPageOption[] {
@@ -83,6 +84,7 @@ export function MarkdownWikilinkTextarea({
   className,
   placeholder,
   minHeight = 480,
+  readOnly = false,
 }: MarkdownWikilinkTextareaProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const wikilinkItemRefs = useRef<Array<HTMLButtonElement | null>>([])
@@ -265,6 +267,7 @@ export function MarkdownWikilinkTextarea({
         value={value}
         placeholder={placeholder}
         rows={1}
+        readOnly={readOnly}
         onClick={handleClick}
         onKeyUp={(event) => setCursor(event.currentTarget.selectionStart ?? 0)}
         onSelect={(event) => setCursor(event.currentTarget.selectionStart ?? 0)}
@@ -275,7 +278,7 @@ export function MarkdownWikilinkTextarea({
           requestAnimationFrame(resize)
         }}
       />
-      {showSlashMenu && slashMenuPosition ? (
+      {showSlashMenu && slashMenuPosition && !readOnly ? (
         <TextAreaSlashCommandMenu
           items={slashFilteredCommands}
           selectedIndex={slashSelectedIndex}
@@ -283,7 +286,7 @@ export function MarkdownWikilinkTextarea({
           onSelect={applySlashCommand}
         />
       ) : null}
-      {showWikilinkMenu && menuPosition ? (
+      {showWikilinkMenu && menuPosition && !readOnly ? (
         <div
           className="html-slash-menu wikilink-textarea__menu"
           role="listbox"

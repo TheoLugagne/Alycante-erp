@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { fetchModelNameGet } from '../../api'
+import { messageFromApiError } from '../../apiError'
 import { parseRelationalRef, parseX2ManyValue, recordDisplayName } from '../parseValues'
 import type { RelationalRef, X2ManyRecord } from '../types'
 
@@ -42,6 +44,7 @@ export function useX2ManyRecords(
   modelName: string | null | undefined,
   value: unknown,
 ): UseX2ManyRecordsResult {
+  const { t } = useTranslation()
   const parsed = useMemo(() => parseX2ManyValue(value), [value])
   const ids = useMemo(() => parsed?.ids ?? [], [parsed])
   const idsKey = ids.join(',')
@@ -88,7 +91,12 @@ export function useX2ManyRecords(
       } catch (err) {
         if (!cancelled) {
           setFetched(ids.map((id) => ({ id, display_name: `#${id}` })))
-          setError(err instanceof Error ? err.message : 'Failed to load record labels.')
+          setError(
+            messageFromApiError(err, t, {
+              forbiddenKey: 'search.forbidden',
+              fallbackKey: 'errors.failedLoadRecords',
+            }),
+          )
         }
       } finally {
         if (!cancelled) {
@@ -102,7 +110,7 @@ export function useX2ManyRecords(
     return () => {
       cancelled = true
     }
-  }, [embedded, ids, idsKey, modelName])
+  }, [embedded, ids, idsKey, modelName, t])
 
   if (!parsed || ids.length === 0) {
     return { records: [], loading: false, error: null }

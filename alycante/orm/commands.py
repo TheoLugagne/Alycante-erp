@@ -552,13 +552,15 @@ def create(
         validate_owner_assignment,
     )
 
-    check_record_operation(recordset, "create")
     normalized: list[dict[str, Any]] = []
     for vals in vals_list:
         item = dict(vals)
         apply_create_defaults(env, model, item)
         validate_owner_assignment(env, model, item)
+        check_record_operation(recordset, "create", vals=item)
         normalized.append(item)
+    if not normalized:
+        check_record_operation(recordset, "create")
     vals_list = normalized
 
     created_ids: list[int] = []
@@ -1185,7 +1187,7 @@ def write(recordset: Recordset, vals: dict[str, Any]) -> bool:
         validate_owner_assignment,
     )
 
-    check_record_operation(recordset, "write")
+    check_record_operation(recordset, "write", vals=vals)
     validate_owner_assignment(recordset.env, recordset._model, vals)
 
     if not recordset._ids:

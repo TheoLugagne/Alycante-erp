@@ -169,6 +169,7 @@ export interface DocumentEditorBodyProps {
   showCancel?: boolean
   showSettings?: boolean
   showTitle?: boolean
+  readOnly?: boolean
 }
 
 export function DocumentEditorBody({
@@ -183,6 +184,7 @@ export function DocumentEditorBody({
   showCancel = true,
   showSettings = true,
   showTitle = true,
+  readOnly = false,
 }: DocumentEditorBodyProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -258,6 +260,7 @@ export function DocumentEditorBody({
                   value={values.name == null ? '' : String(values.name)}
                   placeholder="Untitled document"
                   aria-label={fieldLabel('name', fieldsByName)}
+                  readOnly={readOnly}
                   onChange={(event) => setFieldValue('name', event.target.value)}
                 />
                 {fieldErrors.name ? (
@@ -302,7 +305,7 @@ export function DocumentEditorBody({
                 {t('actions.cancel')}
               </button>
               ) : null}
-              <ModelFormSaveButton />
+              {readOnly ? null : <ModelFormSaveButton />}
             </div>
           </header>
 
@@ -328,6 +331,7 @@ export function DocumentEditorBody({
               htmlEditorPlaceholder={htmlEditorPlaceholder}
               wikiPageOptions={wikiPageOptions}
               onPageSelect={onPageSelect}
+              readOnly={readOnly}
             />
           </div>
         </div>

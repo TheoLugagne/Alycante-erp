@@ -4,6 +4,43 @@ const inFlight = new Map<string, Promise<unknown>>()
 
 const DEDUPE_METHODS = new Set(['GET', 'HEAD'])
 
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
+function textFromErrorBody(value: unknown): string | null {
+  if (typeof value === 'string' && value.trim()) {
+    return value.trim()
+  }
+  if (Array.isArray(value) && value.length > 0) {
+    return textFromErrorBody(value[0])
+  }
+  return null
+}
+
+export async function parseApiErrorResponse(response: Response): Promise<string> {
+  const body = (await response.json().catch(() => null)) as
+    | { error?: unknown; detail?: unknown }
+    | null
+  const fromBody = textFromErrorBody(body?.error) ?? textFromErrorBody(body?.detail)
+  if (fromBody) {
+    return fromBody
+  }
+  if (response.status === 401) {
+    return 'Authentication required.'
+  }
+  if (response.status === 403) {
+    return 'You are not allowed to access this.'
+  }
+  return `${response.status} ${response.statusText}`
+}
+
 export function localeFetchInit(init?: RequestInit): RequestInit {
   const headers = new Headers(init?.headers)
   headers.set('Accept-Language', getAcceptLanguage())
@@ -47,8 +84,8 @@ export async function dedupedFetchJson<T>(
     if (!response.ok) {
       const message = parseError
         ? await parseError(response)
-        : `${response.status} ${response.statusText}`
-      throw new Error(message)
+        : await parseApiErrorResponse(response)
+      throw new ApiError(message, response.status)
     }
     if (response.status === 204) {
       return undefined as T

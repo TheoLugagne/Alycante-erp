@@ -89,6 +89,23 @@ class _RelationalField(Field):
         return type(self)(**params)
 
 
+def _relational_id(value: Any) -> int | None:
+    """Normalize a many2one/one2one write value to a stored integer FK."""
+    if value is None or value is False or value == "":
+        return None
+    if isinstance(value, dict):
+        raw = value.get("id")
+        if raw is None or raw is False or raw == "":
+            return None
+        return int(raw)
+    ids = getattr(value, "ids", None)
+    if isinstance(ids, (list, tuple)):
+        if not ids:
+            return None
+        return int(ids[0])
+    return int(value)
+
+
 class One2One(_RelationalField):
     _type = "one2one"
     _python_type = int
@@ -98,14 +115,10 @@ class One2One(_RelationalField):
         return self._relational_column_type()
 
     def convert(self, value: Any) -> int | None:
-        if value is None or value == "":
-            return None
-        return int(value)
+        return _relational_id(value)
 
     def convert_to_record(self, row_value: Any) -> int | None:
-        if row_value is None:
-            return None
-        return int(row_value)
+        return _relational_id(row_value)
 
 
 class One2Many(_RelationalField):
@@ -163,14 +176,10 @@ class Many2One(_RelationalField):
         return self._relational_column_type()
 
     def convert(self, value: Any) -> int | None:
-        if value is None or value == "":
-            return None
-        return int(value)
+        return _relational_id(value)
 
     def convert_to_record(self, row_value: Any) -> int | None:
-        if row_value is None:
-            return None
-        return int(row_value)
+        return _relational_id(row_value)
 
 
 class Many2Many(_RelationalField):

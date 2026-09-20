@@ -164,13 +164,7 @@ class ModelListCreateView(AuthenticatedAPIView):
         Model = env[self.model_name]
         try:
             record = Model.create(request.data)
-            field_names = self.fields
-            if field_names is None:
-                field_names = [
-                    name
-                    for name, field in Model._fields.items()
-                    if name != "id" and field.store
-                ]
+            field_names = _with_owner_read_fields(self.fields, Model)
             rows = record.read(field_names, expand_relational=True)
             return Response(rows[0], status=status.HTTP_201_CREATED)
         except (ValidationError, MissingError, AccessError, AlycanteError) as exc:
@@ -195,13 +189,7 @@ class ModelDetailView(AuthenticatedAPIView):
         return existing
 
     def _read_record(self, record) -> dict[str, Any]:
-        field_names = self.fields
-        if field_names is None:
-            field_names = [
-                name
-                for name, field in record._model._fields.items()
-                if name != "id" and field.store
-            ]
+        field_names = _with_owner_read_fields(self.fields, record._model)
         return record.read(field_names, expand_relational=True)[0]
 
     def get(self, request: Request, record_id: int) -> Response:
@@ -274,6 +262,24 @@ class ModelUnlinkView(AuthenticatedAPIView):
 
 PUBLIC_PAGE_IDS = frozenset({"core.auth.login", "core.auth.register"})
 OWNER_FORM_FIELDS = ("user_id", "group_id")
+
+
+def _stored_field_names(model: Any) -> list[str]:
+    return [
+        name
+        for name, field in model._fields.items()
+        if name != "id" and field.store
+    ]
+
+
+def _with_owner_read_fields(field_names: list[str] | None, model: Any) -> list[str]:
+    """Keep page field lists, but always return owner FKs after form save/load."""
+    names = list(field_names) if field_names is not None else _stored_field_names(model)
+    model_fields = getattr(model, "_fields", {}) or {}
+    for name in OWNER_FORM_FIELDS:
+        if name in model_fields and name not in names:
+            names.append(name)
+    return names
 
 
 def _allowed_page_ids(env: Any) -> set[str]:

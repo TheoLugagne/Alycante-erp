@@ -31,6 +31,7 @@ export interface DocumentContentEditorProps {
   htmlEditorPlaceholder?: string
   wikiPageOptions?: WikilinkPageOption[]
   onPageSelect?: (pageId: number) => void
+  readOnly?: boolean
 }
 
 export function DocumentContentEditor({
@@ -42,6 +43,7 @@ export function DocumentContentEditor({
   htmlEditorPlaceholder,
   wikiPageOptions,
   onPageSelect,
+  readOnly = false,
 }: DocumentContentEditorProps) {
   const stringValue = value == null ? '' : String(value)
   const minHeight = useViewportEditorMinHeight()
@@ -59,8 +61,9 @@ export function DocumentContentEditor({
         onChange={onChange}
         extensions={htmlEditorExtensions}
         placeholder={htmlEditorPlaceholder}
-        slashCommands={htmlSlashCommands}
+        slashCommands={readOnly ? [] : htmlSlashCommands}
         enableWikilinks={hasWikiPages}
+        editable={!readOnly}
       />
     )
   }
@@ -77,18 +80,20 @@ export function DocumentContentEditor({
           onChange={onChange}
           pages={wikiPageOptions}
           onPageSelect={onPageSelect}
-          slashCommands={markdownSlashCommands}
+          slashCommands={readOnly ? [] : markdownSlashCommands}
           placeholder={markdownPlaceholder}
           minHeight={minHeight}
+          readOnly={readOnly}
         />
       ) : (
         <SlashCommandTextarea
           className="field-input document-editor__markdown-source"
           value={stringValue}
           onChange={onChange}
-          slashCommands={markdownSlashCommands}
+          slashCommands={readOnly ? [] : markdownSlashCommands}
           placeholder={markdownPlaceholder}
           minHeight={minHeight}
+          readOnly={readOnly}
         />
       )
 
@@ -112,9 +117,10 @@ export function DocumentContentEditor({
       className="field-input document-editor__text"
       value={stringValue}
       onChange={onChange}
-      slashCommands={textSlashCommands}
+      slashCommands={readOnly ? [] : textSlashCommands}
       placeholder="Start writing… Type / for commands."
       minHeight={minHeight}
+      readOnly={readOnly}
     />
   )
 }

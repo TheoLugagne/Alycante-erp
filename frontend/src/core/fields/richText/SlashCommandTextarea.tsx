@@ -15,6 +15,7 @@ interface SlashCommandTextareaProps {
   className?: string
   placeholder?: string
   minHeight?: number
+  readOnly?: boolean
 }
 
 export function SlashCommandTextarea({
@@ -24,6 +25,7 @@ export function SlashCommandTextarea({
   className,
   placeholder,
   minHeight = 480,
+  readOnly = false,
 }: SlashCommandTextareaProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const [cursor, setCursor] = useState(0)
@@ -71,6 +73,7 @@ export function SlashCommandTextarea({
         value={value}
         placeholder={placeholder}
         rows={1}
+        readOnly={readOnly}
         onKeyUp={(event) => setCursor(event.currentTarget.selectionStart ?? 0)}
         onSelect={(event) => setCursor(event.currentTarget.selectionStart ?? 0)}
         onKeyDown={(event) => {
@@ -82,7 +85,7 @@ export function SlashCommandTextarea({
           requestAnimationFrame(resize)
         }}
       />
-      {showMenu && menuPosition ? (
+      {showMenu && menuPosition && !readOnly ? (
         <TextAreaSlashCommandMenu
           items={filteredCommands}
           selectedIndex={selectedIndex}

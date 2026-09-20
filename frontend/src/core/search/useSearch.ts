@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { messageFromApiError } from '../apiError'
 import { dedupedFetchJson, listApiRouteForModel } from '../api'
 import { useListPageForModel } from '../PagePathsContext'
 import type { ModelRecord } from '../types'
@@ -14,6 +16,7 @@ export interface UseSearchResult {
 }
 
 export function useSearch(model: string, query: string): UseSearchResult {
+  const { t } = useTranslation()
   const listPage = useListPageForModel(model)
   const [debouncedQuery, setDebouncedQuery] = useState(query)
   const [rows, setRows] = useState<ModelRecord[]>([])
@@ -45,7 +48,12 @@ export function useSearch(model: string, query: string): UseSearchResult {
       } catch (err) {
         if (!cancelled) {
           setRows([])
-          setError(err instanceof Error ? err.message : 'Failed to load records.')
+          setError(
+            messageFromApiError(err, t, {
+              forbiddenKey: 'search.forbidden',
+              fallbackKey: 'errors.failedLoadRecords',
+            }),
+          )
         }
       } finally {
         if (!cancelled) {
@@ -59,7 +67,7 @@ export function useSearch(model: string, query: string): UseSearchResult {
     return () => {
       cancelled = true
     }
-  }, [apiRoute, searchConfig, debouncedQuery])
+  }, [apiRoute, searchConfig, debouncedQuery, t])
 
   return { rows, loading, error, columns }
 }

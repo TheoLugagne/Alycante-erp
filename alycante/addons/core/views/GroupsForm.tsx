@@ -37,7 +37,7 @@ export const pageDefinition = {
         // Link-only editing: pick users from search, no inline cell edits, badge display.
         { name: 'users', widget: 'many2many_badge', options: { edit: 'link' } },
         // Full inline editing: editable table rows plus add existing / add row.
-        { name: 'model_access', widget: 'one2many_badge', options: { edit: 'readonly' } },
+        { name: 'model_access', widget: 'one2many_badge', options: { edit: 'full' } },
     ],
     type: 'form',
 } as const

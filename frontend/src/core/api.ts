@@ -48,7 +48,6 @@ export async function fetchModelNameGet(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ids }),
     },
-    parseApiError,
   )
 }
 
@@ -73,7 +72,6 @@ export async function fetchModelRecordsRead(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     },
-    parseApiError,
   )
 }
 
@@ -88,7 +86,6 @@ export async function createModelRecord(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     },
-    parseApiError,
   )
 }
 
@@ -104,7 +101,6 @@ export async function patchModelRecord(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     },
-    parseApiError,
   )
 }
 
@@ -134,11 +130,6 @@ interface ModelOnchangeResponse {
   values: ModelRecord
 }
 
-async function parseApiError(response: Response): Promise<string> {
-  const body = (await response.json().catch(() => null)) as { error?: string } | null
-  return body?.error ?? `${response.status} ${response.statusText}`
-}
-
 export async function fetchModelOnchange(
   modelName: string,
   request: ModelOnchangeRequest,
@@ -158,7 +149,6 @@ export async function fetchModelOnchange(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     },
-    parseApiError,
   )
   return data.values ?? {}
 }

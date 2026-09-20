@@ -216,6 +216,7 @@ def test_sidebar_view_returns_tree_favorites_and_recents(api_factory: APIRequest
         {"id": 2, "name": "Child", "icon": None, "parent_id": 1}
     ]
     assert response.data["recents"][0]["id"] == 1
+    assert response.data["can_manage"] is True
 
 
 def test_templates_view_returns_workspace_templates(api_factory: APIRequestFactory) -> None:

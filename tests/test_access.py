@@ -14,11 +14,14 @@ from alycante.exceptions import AccessError, ValidationError
 from alycante.http.auth import login_user
 from alycante.http.pages import PageDefinition
 from alycante.http.views import (
+    ModelDetailView,
     ModelListCreateView,
     PageListView,
     _filter_menu_tree,
     _page_payload_for_env,
+    _with_owner_read_fields,
 )
+from alycante.orm.fields_relational import Many2One
 from alycante.orm.access import (
     apply_create_defaults,
     check_access,
@@ -502,3 +505,60 @@ def test_page_list_view_public_pages_only_without_session() -> None:
 
     assert response.status_code == status.HTTP_200_OK
     assert [page["page_id"] for page in response.data] == ["core.auth.login"]
+
+
+def test_with_owner_read_fields_appends_missing_owner_fks() -> None:
+    model = MagicMock()
+    model._fields = {"name": object(), "user_id": object(), "group_id": object()}
+
+    assert _with_owner_read_fields(["name", "email"], model) == [
+        "name",
+        "email",
+        "user_id",
+        "group_id",
+    ]
+    assert _with_owner_read_fields(["name", "user_id", "group_id"], model) == [
+        "name",
+        "user_id",
+        "group_id",
+    ]
+
+
+def test_detail_read_includes_owner_fields_omitted_from_page() -> None:
+    class ContactDetailView(ModelDetailView):
+        model_name = "demo.contact"
+        fields = ["name", "email"]
+
+    record = MagicMock()
+    record._model._fields = {
+        "name": object(),
+        "email": object(),
+        "user_id": object(),
+        "group_id": object(),
+    }
+    record.read.return_value = [
+        {
+            "id": 10,
+            "name": "Ada",
+            "email": "ada@example.com",
+            "user_id": {"id": 2, "display_name": "Ada"},
+            "group_id": {"id": 3, "display_name": "Internal"},
+        }
+    ]
+
+    payload = ContactDetailView()._read_record(record)
+
+    record.read.assert_called_once_with(
+        ["name", "email", "user_id", "group_id"],
+        expand_relational=True,
+    )
+    assert payload["user_id"]["id"] == 2
+    assert payload["group_id"]["id"] == 3
+
+
+def test_many2one_convert_accepts_expanded_relational_payload() -> None:
+    field = Many2One("core.users")
+    assert field.convert({"id": 7, "display_name": "Ada"}) == 7
+    assert field.convert(None) is None
+    assert field.convert(False) is None
+    assert field.convert(4) == 4

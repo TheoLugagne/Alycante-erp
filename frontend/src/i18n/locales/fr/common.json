@@ -58,7 +58,9 @@
     "failedLoadCatalog": "Échec du chargement du catalogue de modules.",
     "loginFailed": "Échec de la connexion.",
     "registrationFailed": "Échec de l'inscription.",
-    "failedUpdateProfile": "Échec de la mise à jour du profil."
+    "failedUpdateProfile": "Échec de la mise à jour du profil.",
+    "unauthorized": "Vous devez être connecté pour continuer.",
+    "forbidden": "Vous n'êtes pas autorisé à accéder à ceci."
   },
   "nav": {
     "brand": "Alycante",
@@ -82,7 +84,8 @@
     "select": "Sélectionner",
     "selectAll": "Tout sélectionner",
     "selectAllRows": "Sélectionner toutes les lignes",
-    "selectRecord": "Sélectionner l'enregistrement {{id}}"
+    "selectRecord": "Sélectionner l'enregistrement {{id}}",
+    "forbidden": "Vous n'êtes pas autorisé à consulter ou sélectionner ces enregistrements."
   },
   "modal": {
     "closeDialog": "Fermer la boîte de dialogue",

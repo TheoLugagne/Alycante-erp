@@ -58,7 +58,9 @@
     "failedLoadCatalog": "Failed to load module catalog.",
     "loginFailed": "Login failed.",
     "registrationFailed": "Registration failed.",
-    "failedUpdateProfile": "Failed to update profile."
+    "failedUpdateProfile": "Failed to update profile.",
+    "unauthorized": "You must be signed in to continue.",
+    "forbidden": "You are not allowed to access this."
   },
   "nav": {
     "brand": "Alycante",
@@ -82,7 +84,8 @@
     "select": "Select",
     "selectAll": "Select all",
     "selectAllRows": "Select all rows",
-    "selectRecord": "Select record {{id}}"
+    "selectRecord": "Select record {{id}}",
+    "forbidden": "You are not allowed to view or select these records."
   },
   "modal": {
     "closeDialog": "Close dialog",
