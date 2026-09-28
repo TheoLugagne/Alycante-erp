@@ -10,7 +10,7 @@ import { listPathForFormPage, validateFormRecord } from '../../formValues'
 import { ModelFormSaveButton, useModelFormContext } from '../../ModelFormPage'
 import type { PageDefinition } from '../../types'
 import type { WikilinkPageOption } from '../../fields/richText/WikilinkExtension'
-import { DocumentContentEditor } from './DocumentContentEditor'
+import { DocumentContentEditor, type MarkdownViewMode } from './DocumentContentEditor'
 import { contentFieldForType } from './documentEditorShared'
 
 interface DocumentFormFieldProps {
@@ -194,7 +194,7 @@ export function DocumentEditorBody({
   const [settingsConfirmed, setSettingsConfirmed] = useState(!requireSettingsFirst)
   const [modalOpen, setModalOpen] = useState(initialModalOpen || requireSettingsFirst)
   const [settingsSnapshot, setSettingsSnapshot] = useState<SettingsSnapshot | null>(null)
-  const [markdownPreviewOpen, setMarkdownPreviewOpen] = useState(false)
+  const [markdownView, setMarkdownView] = useState<MarkdownViewMode>('write')
 
   const contentType = values.content_type
   const contentField = contentFieldForType(contentType)
@@ -278,14 +278,29 @@ export function DocumentEditorBody({
             ) : null}
             <div className="document-editor__actions" role="toolbar" aria-label={t('actions.formActions')}>
               {contentType === 'markdown' ? (
-                <button
-                  type="button"
-                  className="form-actions__btn form-actions__btn--secondary"
-                  aria-pressed={markdownPreviewOpen}
-                  onClick={() => setMarkdownPreviewOpen((current) => !current)}
-                >
-                  {markdownPreviewOpen ? 'Hide preview' : 'Preview'}
-                </button>
+                <div className="action-bar__view-modes" role="group" aria-label="Markdown view">
+                  {([
+                    ['write', 'Write'],
+                    ['preview', 'Preview'],
+                    ['split', 'Split'],
+                  ] as const).map(([mode, label]) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      className={[
+                        'action-bar__btn',
+                        'action-bar__btn--view-mode',
+                        markdownView === mode ? 'action-bar__btn--view-mode-active' : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      aria-pressed={markdownView === mode}
+                      onClick={() => setMarkdownView(mode)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               ) : null}
               {showSettings ? (
               <button
@@ -326,7 +341,7 @@ export function DocumentEditorBody({
               contentType={contentType}
               value={values[contentField]}
               onChange={(nextValue) => setFieldValue(contentField, nextValue)}
-              showMarkdownPreview={markdownPreviewOpen}
+              markdownView={markdownView}
               htmlEditorExtensions={htmlEditorExtensions}
               htmlEditorPlaceholder={htmlEditorPlaceholder}
               wikiPageOptions={wikiPageOptions}

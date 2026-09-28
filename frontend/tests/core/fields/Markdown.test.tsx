@@ -52,6 +52,52 @@ describe('MarkdownField', () => {
     expect(markup).toContain('<strong>Bold</strong>')
   })
 
+  it('renders a single newline as a line break in detail mode', () => {
+    const markup = renderToStaticMarkup(
+      createElement(MarkdownField, {
+        field: {
+          name: 'bio_md',
+          type: 'markdown',
+          string: 'Bio (Markdown)',
+          required: false,
+          readonly: false,
+          store: true,
+          related_model: null,
+          selection: null,
+        },
+        value: 'first line\nsecond line',
+        mode: 'detail',
+      }),
+    )
+
+    expect(markup).toContain('<br')
+    expect(markup).toContain('first line')
+    expect(markup).toContain('second line')
+    expect(markup).not.toContain('first line second line')
+  })
+
+  it('keeps single newlines as line breaks in detail mode', () => {
+    const markup = renderToStaticMarkup(
+      createElement(MarkdownField, {
+        field: {
+          name: 'bio_md',
+          type: 'markdown',
+          string: 'Bio (Markdown)',
+          required: false,
+          readonly: false,
+          store: true,
+          related_model: null,
+          selection: null,
+        },
+        value: '(λx.x x) (λy.y)\n(λf.λx.f (f x))',
+        mode: 'detail',
+      }),
+    )
+
+    expect(markup).toContain('<br')
+    expect(markup).not.toContain('(λy.y) (λf')
+  })
+
   it('does not render embedded HTML from markdown source', () => {
     const markup = renderToStaticMarkup(
       createElement(MarkdownField, {

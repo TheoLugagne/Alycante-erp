@@ -22,11 +22,13 @@ function useViewportEditorMinHeight(offset = 160): number {
   return minHeight
 }
 
+export type MarkdownViewMode = 'write' | 'preview' | 'split'
+
 export interface DocumentContentEditorProps {
   contentType: unknown
   value: unknown
   onChange: (value: unknown) => void
-  showMarkdownPreview?: boolean
+  markdownView?: MarkdownViewMode
   htmlEditorExtensions?: Extensions
   htmlEditorPlaceholder?: string
   wikiPageOptions?: WikilinkPageOption[]
@@ -38,7 +40,7 @@ export function DocumentContentEditor({
   contentType,
   value,
   onChange,
-  showMarkdownPreview = false,
+  markdownView = 'write',
   htmlEditorExtensions,
   htmlEditorPlaceholder,
   wikiPageOptions,
@@ -97,10 +99,12 @@ export function DocumentContentEditor({
         />
       )
 
+    const showPreview = markdownView !== 'write'
+
     return (
-      <div className="document-editor__markdown">
+      <div className={`document-editor__markdown document-editor__markdown--${markdownView}`}>
         {textarea}
-        {showMarkdownPreview ? (
+        {showPreview ? (
           <MarkdownDisplay
             markdown={stringValue}
             className="document-editor__markdown-preview field-markdown"

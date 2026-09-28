@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import ReactMarkdown from 'react-markdown'
+import remarkBreaks from 'remark-breaks'
 import { preprocessMarkdownWikilinks, resolvePageNameToId } from '../../utils/wikilinks'
 import type { WikilinkPageOption } from './WikilinkExtension'
 
@@ -66,6 +67,7 @@ export function MarkdownDisplay({
   return (
     <div className={className}>
       <ReactMarkdown
+        remarkPlugins={[remarkBreaks]}
         urlTransform={(url) => {
           if (url.startsWith('wikilink:') || url.startsWith('page-mention:')) {
             return url
