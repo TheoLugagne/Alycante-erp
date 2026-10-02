@@ -113,6 +113,39 @@ def test_on_write_hooks_chain_in_order() -> None:
     assert calls == ["base", "extension"]
 
 
+def test_check_write_hooks_chain_in_order() -> None:
+    reg = ModelRegistry()
+    calls: list[str] = []
+
+    class Contact(Model):
+        _name = "test.contact"
+        _registry = reg
+
+        name = fields.Char()
+
+        @classmethod
+        def _check_write(cls, recordset: Recordset, vals: dict[str, Any]) -> None:
+            calls.append("base")
+
+    class ContactExtension(Model):
+        _inherit = "test.contact"
+        _registry = reg
+        _sequence = 10
+
+        phone = fields.Char()
+
+        @classmethod
+        def _check_write(cls, recordset: Recordset, vals: dict[str, Any]) -> None:
+            calls.append("extension")
+
+    reg.resolve_inheritance()
+
+    recordset = Recordset(None, Contact)
+    Contact._check_write(recordset, {"name": "Alice"})
+
+    assert calls == ["base", "extension"]
+
+
 def test_sync_registry_adds_nullable_column_for_extension_field() -> None:
     reg = ModelRegistry()
 

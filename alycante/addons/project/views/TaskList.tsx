@@ -12,6 +12,7 @@ export const pageDefinition = {
     'project_id',
     'milestone_id',
     { name: 'status_id', domain: [['target_slug', '=', 'project.task']] },
+    'completion_percent',
     'priority',
     'due_date',
     'assignee_id',
@@ -32,7 +33,14 @@ export const pageDefinition = {
     groupBy: 'status_id',
     groupByDomain: [['target_slug', '=', 'project.task']],
     titleField: 'name',
-    cardFields: ['priority', 'due_date', 'assignee_id', 'project_id', 'tag_ids'],
+    cardFields: [
+      'priority',
+      'due_date',
+      'assignee_id',
+      'project_id',
+      'completion_percent',
+      'tag_ids',
+    ],
   },
 } as const
 

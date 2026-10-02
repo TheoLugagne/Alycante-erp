@@ -1228,6 +1228,8 @@ def write(recordset: Recordset, vals: dict[str, Any]) -> bool:
     if not prepared and not delegated_vals and not x2many_vals and not filestore_touch:
         return True
 
+    _invoke_hooks(model, "_check_write", recordset, vals)
+
     now = _utcnow()
     uid = env.uid
     old_locations: set[str] = set()

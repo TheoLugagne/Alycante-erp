@@ -7,6 +7,9 @@ export const pageDefinition = {
   type: 'form',
   model: 'project.task',
   path: '/project/tasks/:id',
+  tabs: [
+    { id: 'project.task.form.tab.subtasks', label: 'Subtasks', sequence: 10 },
+  ],
   fields: [
     { name: 'name', pos: 'full' },
     { name: 'description', pos: 'full' },
@@ -23,6 +26,26 @@ export const pageDefinition = {
     { name: 'status_id', domain: [['target_slug', '=', 'project.task']], pos: 'left' },
     { name: 'priority', pos: 'right' },
     { name: 'assignee_id', pos: 'full' },
+    {
+      name: 'parent_id',
+      domain: [['project_id', '=', { ref: 'project_id' }]],
+      pos: 'left',
+    },
+    { name: 'completion_percent', pos: 'right' },
+    {
+      name: 'blocking_task_ids',
+      widget: 'many2many_badge',
+      options: { edit: 'link' },
+      domain: [['project_id', '=', { ref: 'project_id' }]],
+      pos: 'full',
+    },
+    {
+      name: 'child_ids',
+      widget: 'one2many_list',
+      options: { edit: 'full' },
+      domain: [['project_id', '=', { ref: 'project_id' }]],
+      tab: 'project.task.form.tab.subtasks',
+    },
   ],
 } as const
 

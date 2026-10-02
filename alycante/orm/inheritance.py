@@ -13,7 +13,7 @@ from alycante.orm.fields import Field
 if TYPE_CHECKING:
     from alycante.orm.models import Model
 
-LIFECYCLE_HOOKS = frozenset({"_on_create", "_on_write", "_on_unlink"})
+LIFECYCLE_HOOKS = frozenset({"_on_create", "_check_write", "_on_write", "_on_unlink"})
 
 _DELEGATION_SKIP_FIELDS = frozenset(
     {
