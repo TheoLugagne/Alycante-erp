@@ -7,7 +7,12 @@ export const pageDefinition = {
   type: 'form',
   model: 'workspace.page.view',
   path: '/workspace/page-views/:id',
-  fields: ['user_id', 'document_id', 'last_viewed'],
+  fields: [
+    {name: 'user_id', pos: 'full'},
+    {name: 'document_id', pos: 'full'},
+    {name: 'last_viewed', pos: 'full'},
+    {name: 'group_id', pos: 'full'},
+  ],
 } as const
 
 export default function PageViewForm({ page }: AddonPageProps) {

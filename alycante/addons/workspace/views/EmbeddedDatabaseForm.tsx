@@ -7,7 +7,13 @@ export const pageDefinition = {
   type: 'form',
   model: 'workspace.embedded.database',
   path: '/workspace/embedded-databases/:id',
-  fields: ['document_id', 'model_name', 'view_type', 'fields_config', 'domain'],
+  fields: [
+    {name: 'document_id', pos: 'left'},
+    {name: 'model_name', pos: 'right'},
+    {name: 'view_type', pos: 'full'},
+    {name: 'fields_config', pos: 'full'},
+    {name: 'domain', pos: 'full'},
+  ],
 } as const
 
 export default function EmbeddedDatabaseForm({ page }: AddonPageProps) {

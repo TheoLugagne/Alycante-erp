@@ -13,8 +13,8 @@ export const pageDefinition = {
   model: 'workspace.workspace',
   path: '/workspace/workspaces/:id',
   fields: [
-    'name',
-    'description',
+    { name: 'name', pos: 'full' },
+    { name: 'description', pos: 'full' },
     {
       name: 'template_ids',
       widget: 'one2many_list',

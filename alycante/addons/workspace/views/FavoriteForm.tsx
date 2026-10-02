@@ -7,7 +7,11 @@ export const pageDefinition = {
   type: 'form',
   model: 'workspace.favorite',
   path: '/workspace/favorites/:id',
-  fields: ['user_id', 'document_id'],
+  fields: [
+    {name: 'user_id', pos: 'full'},
+    {name: 'document_id', pos: 'full'},
+    {name: 'group_id', pos: 'full'},
+  ],
 } as const
 
 export default function FavoriteForm({ page }: AddonPageProps) {

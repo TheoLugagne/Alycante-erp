@@ -8,12 +8,12 @@ export const pageDefinition = {
   model: 'workspace.template',
   path: '/workspace/templates/:id',
   fields: [
-    'name',
-    'description',
-    'is_default',
-    'is_global',
-    'workspace_id',
-    'source_document_id',
+    { name: 'name', pos: 'full' },
+    { name: 'description', pos: 'full' },
+    { name: 'is_default', pos: 'left' },
+    { name: 'is_global', pos: 'right' },
+    { name: 'workspace_id', pos: 'left' },
+    { name: 'source_document_id', pos: 'right' },
   ],
 } as const
 

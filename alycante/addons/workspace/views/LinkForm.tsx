@@ -7,7 +7,11 @@ export const pageDefinition = {
   type: 'form',
   model: 'workspace.link',
   path: '/workspace/links/:id',
-  fields: ['source_id', 'target_id', 'link_type'],
+  fields: [
+    {name: 'source_id', pos: 'left'},
+    {name: 'target_id', pos: 'right'},
+    {name: 'link_type', pos: 'full'},
+  ],
 } as const
 
 export default function LinkForm({ page }: AddonPageProps) {

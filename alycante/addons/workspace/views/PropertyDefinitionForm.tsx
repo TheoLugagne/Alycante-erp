@@ -8,16 +8,11 @@ export const pageDefinition = {
   model: 'workspace.property.definition',
   path: '/workspace/property-definitions/:id',
   fields: [
-    'name',
-    'property_type',
-    'options',
-    'workspace_id',
-    {
-      name: 'value_ids',
-      widget: 'one2many_list',
-      options: { edit: 'full' },
-      domain: [['property_id', '=', '']],
-    },
+    {name: 'name', pos: 'full'},
+    {name: 'property_type', pos: 'left'},
+    {name: 'workspace_id', pos: 'right'},
+    {name: 'options', pos: 'full'},
+    {name: 'value_ids', widget: 'one2many_list', options: { edit: 'full' }, domain: [['property_id', '=', '']]},
   ],
 } as const
 
