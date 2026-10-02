@@ -67,5 +67,6 @@ export function enrichPageDefinition(
     api_prefix: apiPrefix,
     api_route: apiRoute,
     kanban: input.kanban,
+    tabs: input.tabs,
   }
 }

@@ -47,6 +47,7 @@ Parsed from TSX by `alycante/http/tsx_pages.py`, validated in `alycante/http/pag
 | `model` | Yes for `list`/`detail`/`form` | ORM model name, e.g. `demo.contact` |
 | `name` | No | Display name |
 | `fields` | No | Field names or [field specs](#x2many-field-configuration) exposed in API responses and generic UI |
+| `tabs` | No | Form pages. Ordered `{ id, label }` list rendered under the header grid. See [Form tabs](#form-tabs). |
 | `search` | No | Query param → domain operator map, e.g. `{ name: "ilike" }` |
 | `create` | No | List pages only. Default **enabled** for model-bound lists: toolbar shows a **Create** link to `{listPath}/new` (or an explicit `/new` form page for the same model when registered). Set `false` to hide it. Use explicit `actions` with `id: 'create'` to override label or route. |
 | `delete` | No | List and form pages. Default **enabled** for model-bound pages: list pages show row selection and a **Delete** toolbar button when rows are selected; form pages show a **Delete** button in the form footer with Save/Cancel (not on `/new` create pages). Set `false` to hide delete UI. Use explicit `actions` with `id: 'delete'` to override the built-in button. |
@@ -143,6 +144,69 @@ Use `ModelFormPage` for create flows (`type: 'form'` with a create path). Generi
 
 Reference: `alycante/addons/demo/views/ContactForm.tsx`.
 
+### Form field placement
+
+Generated forms (`ModelFormFields`) lay fields out in a two-column grid. Pages that render `ModelFormFields` pick this up without a page-level flag, including custom bodies (parameters, slash commands, the relational create modal). Authors set `pos` on a field spec in `pageDefinition.fields`.
+
+```tsx
+fields: [
+  { name: 'name', pos: 'left' },
+  { name: 'priority', pos: 'right' },
+  { name: 'description', pos: 'full' },
+  'start_date', // next free cell: left, then right
+  { name: 'task_ids', widget: 'one2many_list', options: { edit: 'full' } }, // always both columns
+]
+```
+
+| `pos` | Effect |
+|-------|--------|
+| `left` | Place in the left column |
+| `right` | Place in the right column |
+| `full` | Close the current row and span both columns |
+| omitted | Fill the next open cell, left then right |
+
+- An automatic field (no `pos`) does not backfill a hole left by an explicit `right`. Later automatic fields continue on the next row.
+- `full` closes the current row and spans both columns.
+- A relational **list** display is always `full`, even when `pos` says otherwise. That is a `one2many` with no widget, or any x2many widget whose name ends in `_list` (`one2many_list`, `many2many_list`). Badge widgets stay in a column: a `many2many` with no widget, or any widget ending in `_badge`.
+- Allowed values are `left`, `right`, and `full`. A missing `pos` is valid. Any other value is rejected when the page definition is loaded.
+- Below 720px the grid stacks to one column. Form actions stay under the grid.
+
+### Form tabs
+
+The two-column grid stays at the top of the form. A page can declare `tabs` under that grid and assign fields to them with `tab` on the field spec. Fields that omit `tab` stay in the header grid. Save and Cancel stay under the tabs, so one submit covers every tab. A page that omits `tabs` keeps a single grid.
+
+```tsx
+fields: [
+  'name',
+  { name: 'priority', pos: 'right', sequence: 20 },
+  { name: 'task_ids', widget: 'one2many_list', options: { edit: 'full' }, tab: 'tasks', sequence: 10 },
+  { name: 'tag_ids', widget: 'many2many_badge', tab: 'tasks', sequence: 1 },
+  { name: 'milestone_ids', widget: 'one2many_list', tab: 'milestones', sequence: 1 },
+],
+tabs: [
+  { id: 'tasks', label: 'Tasks' },
+  { id: 'milestones', label: 'Milestones' },
+],
+```
+
+`tabs` is an ordered list of `{ id, label }`. `id` and `label` are non-empty strings. Duplicate ids are rejected when the page definition is loaded. Tab labels are translated with the rest of the page definition.
+
+A field spec `tab` is the id of one of those tabs. A `tab` that does not match a declared id is rejected. On an extension page the check runs after inheritance merge, so an extension can place fields on a parent tab or append new tabs. Tabs merge by id: the parent label is kept, and an extension tab whose id is new is appended.
+
+A declared tab with no visible fields is omitted. The first remaining tab is selected. Selection stays in the form component.
+
+The header grid and each tab are separate regions. Inside a tab, the [two-column rules](#form-field-placement) still apply: `pos` of `left`, `right`, or `full`, automatic fill left then right, and relational lists span both columns.
+
+Callers that pass a field-name subset to `ModelFormFields` (parameters, slash commands) tab and sort only that subset.
+
+#### Field sequence
+
+`sequence` on a field spec is an integer. It chooses which field comes first from top to bottom before the two-column layout runs. Lower numbers come first. An omitted `sequence` defaults to `10`. Ties keep declaration order. A non-integer `sequence` is rejected when the page definition is loaded.
+
+Sequence is scoped to one region. The header (fields that omit `tab`) has its own sequence. Each tab starts again at its own sequence, so `sequence: 1` on a tab field is the first field in that tab. The same number in the header or in another tab does not change this region's order. In the example, `tag_ids` (`sequence: 1`) is above `task_ids` (`sequence: 10`) inside Tasks, while Milestones starts over at `sequence: 1`.
+
+Sorting applies only when rendering the form. `page.fields` stays in declaration order, so list and kanban columns keep that order.
+
 ### X2many field configuration
 
 Form pages can configure one2many and many2many fields with **widgets** (display layout) and **edit modes** (how users change related records). Use field spec objects in `pageDefinition.fields` instead of plain field name strings.
@@ -164,6 +228,9 @@ fields: [
 | Property | Description |
 |----------|-------------|
 | `name` | ORM field name (required) |
+| `pos` | Optional column: `left`, `right`, or `full`. See [Form field placement](#form-field-placement). |
+| `tab` | Optional tab id. Fields that omit `tab` stay in the header grid. See [Form tabs](#form-tabs). |
+| `sequence` | Optional integer order within the header or within one tab. Lower comes first. Defaults to `10`. |
 | `widget` | Optional display override: `one2many_list`, `many2many_badge`, … |
 | `options.edit` | Optional edit behavior in form edit context (see below) |
 

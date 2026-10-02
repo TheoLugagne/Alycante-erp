@@ -3,9 +3,11 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type SubmitEvent,
   type ReactNode,
 } from 'react'
@@ -43,10 +45,11 @@ import {
   type PickerRestoreState,
 } from './formValues'
 import { saveNestedX2ManyRecords } from './x2manySave'
+import { layoutFormRegions, type FormTabRegion, type LaidOutFormField } from './formLayout'
 import { detailUrlForRecord } from './PagePathsContext'
 import { FormViewTemplate } from './templates'
 import { useOptionalAuth } from './AuthContext'
-import type { ModelRecord, PageDefinition } from './types'
+import type { FormTab, ModelRecord, PageDefinition } from './types'
 
 function editableFieldNames(
   fieldNames: string[],
@@ -606,7 +609,7 @@ export interface ModelFormFieldsProps {
 }
 
 export function ModelFormFields({ names }: ModelFormFieldsProps) {
-  const { page, values, fieldsByName, setFieldValue, fieldErrors } = useModelFormContext()
+  const { page, fieldsByName } = useModelFormContext()
   const configuredFields = page.fields ?? []
   const columns = names
     ? [...names]
@@ -614,9 +617,57 @@ export function ModelFormFields({ names }: ModelFormFieldsProps) {
       ? configuredFields
       : [...fieldsByName.keys()].filter((name) => name !== 'id')
 
+  const specsByName = new Map((page.field_specs ?? []).map((spec) => [spec.name, spec]))
+  const regions = layoutFormRegions(
+    columns.map((fieldName) => {
+      const spec = specsByName.get(fieldName)
+      const field = fieldsByName.get(fieldName)
+      return {
+        name: fieldName,
+        pos: spec?.pos,
+        fieldType: field?.type,
+        widget: spec?.widget,
+        tab: spec?.tab,
+        sequence: spec?.sequence,
+      }
+    }),
+    page.tabs ?? [],
+  )
+
+  if (regions.tabs.length === 0) {
+    return <FormFieldGrid laidOut={regions.header} />
+  }
+
   return (
     <>
-      {columns.map((fieldName) => {
+      {regions.header.length > 0 ? <FormFieldGrid laidOut={regions.header} /> : null}
+      <FormTabBar tabs={page.tabs ?? []} regions={regions.tabs} />
+    </>
+  )
+}
+
+function FormFieldGrid({
+  laidOut,
+  id,
+  labelledBy,
+  panel = false,
+}: {
+  laidOut: readonly LaidOutFormField[]
+  id?: string
+  labelledBy?: string
+  panel?: boolean
+}) {
+  const { page, values, fieldsByName, setFieldValue, fieldErrors } = useModelFormContext()
+
+  return (
+    <div
+      className={panel ? 'model-form__fields model-form__tabpanel' : 'model-form__fields'}
+      id={id}
+      role={panel ? 'tabpanel' : undefined}
+      aria-labelledby={labelledBy}
+    >
+      {laidOut.map((item) => {
+        const fieldName = item.name
         const field = fieldsByName.get(fieldName)
         const fieldError = fieldErrors[fieldName]
         const errorId = `field-${fieldName}-error`
@@ -624,13 +675,16 @@ export function ModelFormFields({ names }: ModelFormFieldsProps) {
 
         const rowClassName = [
           'model-form__row',
+          `model-form__row--${item.column}`,
           field?.readonly && 'model-form__row--readonly',
         ]
           .filter(Boolean)
           .join(' ')
 
+        const rowStyle = { '--form-row': item.row } as CSSProperties
+
         return (
-          <div key={fieldName} className={rowClassName}>
+          <div key={fieldName} className={rowClassName} style={rowStyle}>
             <label className="model-form__label" htmlFor={`field-${fieldName}`}>
               {fieldLabel(fieldName, fieldsByName)}
               {showRequiredMarker && (
@@ -662,7 +716,59 @@ export function ModelFormFields({ names }: ModelFormFieldsProps) {
           </div>
         )
       })}
-    </>
+    </div>
+  )
+}
+
+function FormTabBar({
+  tabs,
+  regions,
+}: {
+  tabs: readonly FormTab[]
+  regions: readonly FormTabRegion[]
+}) {
+  const labelById = new Map(tabs.map((tab) => [tab.id, tab.label]))
+  const [selectedId, setSelectedId] = useState(regions[0]?.id)
+  const activeId = regions.some((region) => region.id === selectedId)
+    ? selectedId
+    : regions[0]?.id
+  const baseId = useId()
+  const active = regions.find((region) => region.id === activeId)
+
+  return (
+    <div className="model-form__tabs">
+      <div className="model-form__tablist" role="tablist">
+        {regions.map((region) => {
+          const selected = region.id === activeId
+          const tabDomId = `${baseId}-tab-${region.id}`
+          return (
+            <button
+              key={region.id}
+              type="button"
+              className={
+                selected ? 'model-form__tab model-form__tab--selected' : 'model-form__tab'
+              }
+              role="tab"
+              id={tabDomId}
+              aria-selected={selected}
+              aria-controls={`${baseId}-panel-${region.id}`}
+              tabIndex={selected ? 0 : -1}
+              onClick={() => setSelectedId(region.id)}
+            >
+              {labelById.get(region.id) ?? region.id}
+            </button>
+          )
+        })}
+      </div>
+      {active ? (
+        <FormFieldGrid
+          laidOut={active.fields}
+          id={`${baseId}-panel-${active.id}`}
+          labelledBy={`${baseId}-tab-${active.id}`}
+          panel
+        />
+      ) : null}
+    </div>
   )
 }
 

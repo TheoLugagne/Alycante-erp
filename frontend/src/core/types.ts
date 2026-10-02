@@ -21,8 +21,21 @@ export interface ActionDefinition {
   visible?: ActionVisibility
 }
 
+export type FieldSpecPosition = 'left' | 'right' | 'full'
+
+export interface FormTab {
+  id: string
+  label: string
+}
+
 export interface FieldSpec {
   name: string
+  /** Column in the generated form grid. Omitted fields fill the next open cell, left then right. */
+  pos?: FieldSpecPosition
+  /** Tab id. Omitted fields stay in the header grid above the tabs. */
+  tab?: string
+  /** Order within the header or within one tab. Lower comes first. Defaults to 10. */
+  sequence?: number
   widget?: string
   options?: {
     edit?: 'full' | 'link' | 'readonly'
@@ -67,6 +80,7 @@ export interface PageDefinitionInput {
   api_prefix?: string
   api_route?: string
   kanban?: KanbanConfig
+  tabs?: FormTab[]
 }
 
 export interface PageDefinition {
@@ -87,6 +101,7 @@ export interface PageDefinition {
   api_prefix?: string
   api_route?: string
   kanban?: KanbanConfig
+  tabs?: FormTab[]
   extensions?: PageExtension[]
 }
 

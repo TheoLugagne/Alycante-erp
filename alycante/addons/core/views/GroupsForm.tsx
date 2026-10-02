@@ -6,7 +6,35 @@ import type { AddonPageProps } from '@/core/types'
  *
  * Each entry is either a field name string or a field spec object:
  *
- *   { name: string, widget?: string, options?: { edit?: 'full' | 'link' | 'readonly' }, domain?: unknown[] }
+ *   { name: string, pos?: 'left' | 'right' | 'full', tab?: string, sequence?: number, widget?: string, options?: { edit?: 'full' | 'link' | 'readonly' }, domain?: unknown[] }
+ *
+ * **Column placement** (`pos`, generated forms):
+ *
+ * - omitted — next open cell, left then right (does not backfill a hole left by an explicit `right`)
+ * - `left` / `right` — that column
+ * - `full` — close the current row and span both columns
+ *
+ * A relational list (`one2many` with no widget, or any x2many widget ending in `_list`)
+ * always spans both columns, even if `pos` says otherwise. Badge widgets stay in a column.
+ *
+ * **Tabs** (`tab`, generated forms):
+ *
+ * - omitted — stays in the header grid above the tab bar
+ * - a tab id — placed in that tab; the page declares `tabs: [{ id, label }]`
+ *
+ * A declared tab with no visible fields is omitted. Inside a tab, column placement
+ * still applies. Save and Cancel stay under the tabs, so one submit covers every tab.
+ * An extension can add fields onto a parent tab or append a new tab. Tabs merge by id:
+ * the parent label is kept.
+ *
+ * **Order** (`sequence`, generated forms):
+ *
+ * - integer; lower comes first; omitted defaults to `10`; ties keep declaration order
+ * - scoped to the header or to one tab, so the same number in another region does not
+ *   change this region's order
+ *
+ * Sorting applies only when rendering the form. `fields` stays in declaration order
+ * for list and kanban columns.
  *
  * **Edit modes** (`options.edit`, default `full` in form edit context):
  *

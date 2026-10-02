@@ -20,6 +20,7 @@ if TYPE_CHECKING:
 PAGE_TYPES = frozenset({"list", "form", "kanban"})
 MODEL_PAGE_TYPES = frozenset({"list", "form", "kanban"})
 ACTION_TYPES = frozenset({"refresh", "navigate", "api", "custom"})
+FIELD_SPEC_POSITIONS = frozenset({"left", "right", "full"})
 
 
 def _pluralize(name: str) -> str:
@@ -90,6 +91,7 @@ class PageDefinition:
     api_prefix: str | None = None
     api_route: str | None = None
     kanban: dict[str, Any] | None = None
+    tabs: list[dict[str, Any]] = field(default_factory=list)
     extensions: list[PageExtensionDefinition] = field(default_factory=list)
 
     @property
@@ -127,6 +129,8 @@ class PageDefinition:
             payload["api_route"] = self.api_route
         if self.kanban is not None:
             payload["kanban"] = dict(self.kanban)
+        if self.tabs:
+            payload["tabs"] = _translate_tabs(self.tabs)
         if self.extensions:
             payload["extensions"] = [extension.as_dict() for extension in self.extensions]
         return payload
@@ -387,13 +391,125 @@ def _parse_fields_and_specs(
                     f"{context} field specs must include a non-empty string 'name'."
                 )
             name = name.strip()
+            _validate_field_spec_pos(item, context=context, name=name)
+            _validate_field_spec_tab(item, context=context, name=name)
+            _validate_field_spec_sequence(item, context=context, name=name)
             fields.append(name)
-            field_specs.append(dict(item))
+            field_specs.append(_normalized_field_spec(item))
         else:
             raise AlycanteError(
                 f"{context} must define 'fields' as a list of strings or field specs."
             )
     return fields, field_specs
+
+
+def _validate_field_spec_pos(
+    item: dict[str, Any],
+    *,
+    context: str,
+    name: str,
+) -> None:
+    if "pos" not in item:
+        return
+    pos = item["pos"]
+    if pos not in FIELD_SPEC_POSITIONS:
+        raise AlycanteError(
+            f"{context} field {name!r} has invalid pos {pos!r}; "
+            f"expected one of {sorted(FIELD_SPEC_POSITIONS)}."
+        )
+
+
+def _validate_field_spec_tab(
+    item: dict[str, Any],
+    *,
+    context: str,
+    name: str,
+) -> None:
+    if "tab" not in item:
+        return
+    tab = item["tab"]
+    if not isinstance(tab, str) or not tab.strip():
+        raise AlycanteError(
+            f"{context} field {name!r} must define a non-empty string 'tab' when set."
+        )
+
+
+def _validate_field_spec_sequence(
+    item: dict[str, Any],
+    *,
+    context: str,
+    name: str,
+) -> None:
+    if "sequence" not in item:
+        return
+    sequence = item["sequence"]
+    if type(sequence) is not int:
+        raise AlycanteError(
+            f"{context} field {name!r} has invalid sequence {sequence!r}; expected an integer."
+        )
+
+
+def _normalized_field_spec(item: dict[str, Any]) -> dict[str, Any]:
+    spec = dict(item)
+    tab = spec.get("tab")
+    if isinstance(tab, str):
+        spec["tab"] = tab.strip()
+    return spec
+
+
+def _parse_tabs(raw: dict[str, Any], *, context: str) -> list[dict[str, str]]:
+    tabs_raw = raw.get("tabs", [])
+    if tabs_raw is None:
+        return []
+    if not isinstance(tabs_raw, list):
+        raise AlycanteError(f"{context} must define 'tabs' as a list.")
+
+    tabs: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for item in tabs_raw:
+        if not isinstance(item, dict):
+            raise AlycanteError(f"{context} tab entries must be mappings.")
+        tab_id = item.get("id")
+        label = item.get("label")
+        if not isinstance(tab_id, str) or not tab_id.strip():
+            raise AlycanteError(f"{context} tabs require a non-empty string 'id'.")
+        if not isinstance(label, str) or not label.strip():
+            raise AlycanteError(f"{context} tabs require a non-empty string 'label'.")
+        tab_id = tab_id.strip()
+        if tab_id in seen:
+            raise AlycanteError(f"{context} tab id {tab_id!r} is duplicated.")
+        seen.add(tab_id)
+        tabs.append({"id": tab_id, "label": label.strip()})
+    return tabs
+
+
+def _translate_tabs(tabs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    translated: list[dict[str, Any]] = []
+    for tab in tabs:
+        payload = dict(tab)
+        label = payload.get("label")
+        if isinstance(label, str):
+            payload["label"] = _(label)
+        translated.append(payload)
+    return translated
+
+
+def _validate_field_tab_references(
+    field_specs: list[dict[str, Any]],
+    tabs: list[dict[str, Any]],
+    *,
+    context: str,
+) -> None:
+    tab_ids = {tab.get("id") for tab in tabs if isinstance(tab.get("id"), str)}
+    for spec in field_specs:
+        if "tab" not in spec:
+            continue
+        tab = spec.get("tab")
+        name = spec.get("name")
+        if tab not in tab_ids:
+            raise AlycanteError(
+                f"{context} field {name!r} references unknown tab {tab!r}."
+            )
 
 
 def _parse_actions(
@@ -508,6 +624,7 @@ def _build_page_definition(
 
     page_context = f"{context} {page_id!r}"
     fields, field_specs = _parse_fields_and_specs(raw, context=page_context)
+    tabs = _parse_tabs(raw, context=page_context)
     kanban = parse_kanban_config(raw, page_type=page_type or "", context=page_context)
 
     search_raw = _require_mapping(raw, "search", context=page_context)
@@ -564,6 +681,9 @@ def _build_page_definition(
                 fields.append(field_name)
                 field_specs.append({"name": field_name})
 
+    if inherit is None:
+        _validate_field_tab_references(field_specs, tabs, context=page_context)
+
     return PageDefinition(
         page_id=page_id,
         addon=addon,
@@ -583,6 +703,7 @@ def _build_page_definition(
         api_prefix=resolved_api_prefix,
         api_route=resolved_api_route,
         kanban=kanban,
+        tabs=tabs,
     )
 
 
@@ -698,6 +819,8 @@ def _merge_extension_metadata(
         for action in parent.actions
         if isinstance(action.get("id"), str)
     }
+    tabs = list(parent.tabs)
+    tab_ids = {tab.get("id") for tab in tabs if isinstance(tab.get("id"), str)}
 
     for extension in sorted_extensions:
         for field_name in extension.fields:
@@ -719,8 +842,21 @@ def _merge_extension_metadata(
                 parent.actions.append(dict(action))
                 action_ids.add(action_id)
 
+        for tab in extension.tabs:
+            tab_id = tab.get("id")
+            if isinstance(tab_id, str) and tab_id not in tab_ids:
+                tabs.append(dict(tab))
+                tab_ids.add(tab_id)
+
+    _validate_field_tab_references(
+        field_specs,
+        tabs,
+        context=f"Page {parent.page_id!r}",
+    )
+
     parent.fields = field_names
     parent.field_specs = field_specs
+    parent.tabs = tabs
 
 
 def _attach_extensions_to_pages(
