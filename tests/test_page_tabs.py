@@ -25,7 +25,7 @@ def _form_page(
     inherit: str | None = None,
     fields: list[str] | None = None,
     field_specs: list[dict[str, object]] | None = None,
-    tabs: list[dict[str, str]] | None = None,
+    tabs: list[dict[str, object]] | None = None,
     sequence: int = 10,
 ) -> PageDefinition:
     names = fields if fields is not None else ["name"]
@@ -76,6 +76,53 @@ def test_build_page_definition_accepts_tabs_field_tab_and_sequence() -> None:
         {"id": "tasks", "label": "Tasks"},
         {"id": "milestones", "label": "Milestones"},
     ]
+
+
+def test_build_page_definition_orders_tabs_by_sequence() -> None:
+    page = _build_page_definition(
+        "demo",
+        _form_page_raw(
+            tabs=[
+                {"id": "milestones", "label": "Milestones", "sequence": 20},
+                {"id": "notes", "label": "Notes"},
+                {"id": "tasks", "label": "Tasks", "sequence": 5},
+            ],
+        ),
+        context="Addon demo",
+    )
+
+    assert page.tabs == [
+        {"id": "tasks", "label": "Tasks", "sequence": 5},
+        {"id": "notes", "label": "Notes"},
+        {"id": "milestones", "label": "Milestones", "sequence": 20},
+    ]
+
+
+def test_build_page_definition_keeps_tab_declaration_order_on_equal_sequence() -> None:
+    page = _build_page_definition(
+        "demo",
+        _form_page_raw(
+            tabs=[
+                {"id": "tasks", "label": "Tasks", "sequence": 10},
+                {"id": "milestones", "label": "Milestones", "sequence": 10},
+            ],
+        ),
+        context="Addon demo",
+    )
+
+    assert [tab["id"] for tab in page.tabs] == ["tasks", "milestones"]
+
+
+@pytest.mark.parametrize("sequence", ["10", 1.5, True, None])
+def test_build_page_definition_rejects_non_integer_tab_sequence(sequence: object) -> None:
+    with pytest.raises(AlycanteError, match="tab 'tasks' has invalid sequence"):
+        _build_page_definition(
+            "demo",
+            _form_page_raw(
+                tabs=[{"id": "tasks", "label": "Tasks", "sequence": sequence}],
+            ),
+            context="Addon demo",
+        )
 
 
 def test_build_page_definition_omits_tab_and_sequence_when_unset() -> None:
@@ -219,3 +266,53 @@ def test_merge_rejects_extension_field_on_unknown_tab() -> None:
 
     assert parent.fields == ["name"]
     assert parent.tabs == [{"id": "tasks", "label": "Tasks"}]
+
+
+def test_merge_orders_extension_tab_by_sequence() -> None:
+    parent = _form_page(
+        "demo.contact.form",
+        fields=["name"],
+        tabs=[
+            {"id": "tasks", "label": "Tasks", "sequence": 10},
+            {"id": "milestones", "label": "Milestones", "sequence": 20},
+        ],
+    )
+    extension = _form_page(
+        "demo.contact.form.extra",
+        inherit="demo.contact.form",
+        fields=["workspace_ids"],
+        field_specs=[{"name": "workspace_ids", "tab": "workspaces"}],
+        tabs=[{"id": "workspaces", "label": "Workspaces", "sequence": 15}],
+    )
+    pages_by_id = {
+        parent.page_id: parent,
+        extension.page_id: extension,
+    }
+
+    _merge_extension_metadata(parent, [extension], pages_by_id=pages_by_id)
+
+    assert parent.tabs == [
+        {"id": "tasks", "label": "Tasks", "sequence": 10},
+        {"id": "workspaces", "label": "Workspaces", "sequence": 15},
+        {"id": "milestones", "label": "Milestones", "sequence": 20},
+    ]
+
+
+def test_merge_keeps_parent_tab_sequence() -> None:
+    parent = _form_page(
+        "demo.contact.form",
+        tabs=[{"id": "tasks", "label": "Tasks", "sequence": 30}],
+    )
+    extension = _form_page(
+        "demo.contact.form.extra",
+        inherit="demo.contact.form",
+        tabs=[{"id": "tasks", "label": "Replaced", "sequence": 1}],
+    )
+    pages_by_id = {
+        parent.page_id: parent,
+        extension.page_id: extension,
+    }
+
+    _merge_extension_metadata(parent, [extension], pages_by_id=pages_by_id)
+
+    assert parent.tabs == [{"id": "tasks", "label": "Tasks", "sequence": 30}]

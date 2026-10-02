@@ -26,6 +26,8 @@ export type FieldSpecPosition = 'left' | 'right' | 'full'
 export interface FormTab {
   id: string
   label: string
+  /** Tab bar order. Lower comes first. Defaults to 10. */
+  sequence?: number
 }
 
 export interface FieldSpec {

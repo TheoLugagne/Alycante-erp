@@ -47,7 +47,7 @@ Parsed from TSX by `alycante/http/tsx_pages.py`, validated in `alycante/http/pag
 | `model` | Yes for `list`/`detail`/`form` | ORM model name, e.g. `demo.contact` |
 | `name` | No | Display name |
 | `fields` | No | Field names or [field specs](#x2many-field-configuration) exposed in API responses and generic UI |
-| `tabs` | No | Form pages. Ordered `{ id, label }` list rendered under the header grid. See [Form tabs](#form-tabs). |
+| `tabs` | No | Form pages. `{ id, label, sequence? }` list rendered under the header grid. `sequence` sets tab order. See [Form tabs](#form-tabs). |
 | `search` | No | Query param → domain operator map, e.g. `{ name: "ilike" }` |
 | `create` | No | List pages only. Default **enabled** for model-bound lists: toolbar shows a **Create** link to `{listPath}/new` (or an explicit `/new` form page for the same model when registered). Set `false` to hide it. Use explicit `actions` with `id: 'create'` to override label or route. |
 | `delete` | No | List and form pages. Default **enabled** for model-bound pages: list pages show row selection and a **Delete** toolbar button when rows are selected; form pages show a **Delete** button in the form footer with Save/Cancel (not on `/new` create pages). Set `false` to hide delete UI. Use explicit `actions` with `id: 'delete'` to override the built-in button. |
@@ -184,14 +184,14 @@ fields: [
   { name: 'milestone_ids', widget: 'one2many_list', tab: 'milestones', sequence: 1 },
 ],
 tabs: [
-  { id: 'tasks', label: 'Tasks' },
-  { id: 'milestones', label: 'Milestones' },
+  { id: 'tasks', label: 'Tasks', sequence: 10 },
+  { id: 'milestones', label: 'Milestones', sequence: 20 },
 ],
 ```
 
-`tabs` is an ordered list of `{ id, label }`. `id` and `label` are non-empty strings. Duplicate ids are rejected when the page definition is loaded. Tab labels are translated with the rest of the page definition.
+`tabs` is a list of `{ id, label, sequence? }`. `id` and `label` are non-empty strings. `sequence` is an integer that sets tab order: lower numbers come first, an omitted `sequence` defaults to `10`, and ties keep declaration order. Duplicate ids and a non-integer `sequence` are rejected when the page definition is loaded. Tab labels are translated with the rest of the page definition.
 
-A field spec `tab` is the id of one of those tabs. A `tab` that does not match a declared id is rejected. On an extension page the check runs after inheritance merge, so an extension can place fields on a parent tab or append new tabs. Tabs merge by id: the parent label is kept, and an extension tab whose id is new is appended.
+A field spec `tab` is the id of one of those tabs. A `tab` that does not match a declared id is rejected. On an extension page the check runs after inheritance merge, so an extension can place fields on a parent tab or add a new tab. Tabs merge by id: the parent label and sequence are kept, and an extension tab whose id is new is included. The merged list is ordered by `sequence`.
 
 A declared tab with no visible fields is omitted. The first remaining tab is selected. Selection stays in the form component.
 

@@ -105,7 +105,10 @@ const TABS = [
   { id: 'milestones' },
 ]
 
-function regions(fields: FormRegionInput[], tabs: readonly { id: string }[] = TABS) {
+function regions(
+  fields: FormRegionInput[],
+  tabs: readonly { id: string; sequence?: number }[] = TABS,
+) {
   const laidOut = layoutFormRegions(fields, tabs)
   return {
     header: laidOut.header.map((field) => ({
@@ -175,6 +178,25 @@ describe('layoutFormRegions', () => {
         },
       ],
     })
+  })
+
+  it('orders tabs by sequence and keeps declaration order when sequence ties', () => {
+    expect(
+      regions(
+        [
+          { name: 'task', tab: 'tasks' },
+          { name: 'note', tab: 'notes' },
+          { name: 'extra', tab: 'later' },
+          { name: 'milestone', tab: 'milestones' },
+        ],
+        [
+          { id: 'milestones', sequence: 20 },
+          { id: 'notes' },
+          { id: 'tasks', sequence: 5 },
+          { id: 'later', sequence: 10 },
+        ],
+      ).tabs.map((tab) => tab.id),
+    ).toEqual(['tasks', 'notes', 'later', 'milestones'])
   })
 
   it('omits a declared tab that has no fields and packs each panel on its own', () => {

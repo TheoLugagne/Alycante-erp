@@ -21,6 +21,7 @@ PAGE_TYPES = frozenset({"list", "form", "kanban"})
 MODEL_PAGE_TYPES = frozenset({"list", "form", "kanban"})
 ACTION_TYPES = frozenset({"refresh", "navigate", "api", "custom"})
 FIELD_SPEC_POSITIONS = frozenset({"left", "right", "full"})
+_DEFAULT_TAB_SEQUENCE = 10
 
 
 def _pluralize(name: str) -> str:
@@ -457,14 +458,25 @@ def _normalized_field_spec(item: dict[str, Any]) -> dict[str, Any]:
     return spec
 
 
-def _parse_tabs(raw: dict[str, Any], *, context: str) -> list[dict[str, str]]:
+def _tab_sequence(tab: dict[str, Any]) -> int:
+    sequence = tab.get("sequence", _DEFAULT_TAB_SEQUENCE)
+    if type(sequence) is not int:
+        return _DEFAULT_TAB_SEQUENCE
+    return sequence
+
+
+def _sort_tabs(tabs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return sorted(tabs, key=_tab_sequence)
+
+
+def _parse_tabs(raw: dict[str, Any], *, context: str) -> list[dict[str, Any]]:
     tabs_raw = raw.get("tabs", [])
     if tabs_raw is None:
         return []
     if not isinstance(tabs_raw, list):
         raise AlycanteError(f"{context} must define 'tabs' as a list.")
 
-    tabs: list[dict[str, str]] = []
+    tabs: list[dict[str, Any]] = []
     seen: set[str] = set()
     for item in tabs_raw:
         if not isinstance(item, dict):
@@ -479,8 +491,17 @@ def _parse_tabs(raw: dict[str, Any], *, context: str) -> list[dict[str, str]]:
         if tab_id in seen:
             raise AlycanteError(f"{context} tab id {tab_id!r} is duplicated.")
         seen.add(tab_id)
-        tabs.append({"id": tab_id, "label": label.strip()})
-    return tabs
+        tab: dict[str, Any] = {"id": tab_id, "label": label.strip()}
+        if "sequence" in item:
+            sequence = item["sequence"]
+            if type(sequence) is not int:
+                raise AlycanteError(
+                    f"{context} tab {tab_id!r} has invalid sequence {sequence!r}; "
+                    "expected an integer."
+                )
+            tab["sequence"] = sequence
+        tabs.append(tab)
+    return _sort_tabs(tabs)
 
 
 def _translate_tabs(tabs: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -856,7 +877,7 @@ def _merge_extension_metadata(
 
     parent.fields = field_names
     parent.field_specs = field_specs
-    parent.tabs = tabs
+    parent.tabs = _sort_tabs(tabs)
 
 
 def _attach_extensions_to_pages(

@@ -121,16 +121,27 @@ export interface LaidOutFormRegions {
 /**
  * Split fields into the header and one region per declared tab, sort each region
  * by sequence (default 10, then declaration order), then pack that region on its own.
- * A declared tab with no fields is omitted. Sequence does not cross regions.
+ * Tabs are ordered the same way. A declared tab with no fields is omitted.
+ * Sequence does not cross regions.
  */
 export function layoutFormRegions(
   fields: readonly FormRegionInput[],
-  tabs: readonly { id: string }[],
+  tabs: readonly { id: string; sequence?: number }[],
 ): LaidOutFormRegions {
-  const tabIds = new Set(tabs.map((tab) => tab.id))
+  const orderedTabs = tabs
+    .map((tab, order) => ({ tab, order }))
+    .sort((left, right) => {
+      const sequenceDiff = fieldSequence(left.tab.sequence) - fieldSequence(right.tab.sequence)
+      if (sequenceDiff !== 0) {
+        return sequenceDiff
+      }
+      return left.order - right.order
+    })
+    .map((entry) => entry.tab)
+  const tabIds = new Set(orderedTabs.map((tab) => tab.id))
   const header: Array<FormRegionInput & { order: number }> = []
   const byTab = new Map<string, Array<FormRegionInput & { order: number }>>()
-  for (const tab of tabs) {
+  for (const tab of orderedTabs) {
     byTab.set(tab.id, [])
   }
 
@@ -148,7 +159,7 @@ export function layoutFormRegions(
 
   return {
     header: pack(header),
-    tabs: tabs
+    tabs: orderedTabs
       .map((tab) => ({
         id: tab.id,
         fields: pack(byTab.get(tab.id) ?? []),
