@@ -20,12 +20,14 @@ import type { AddonPageProps } from '@/core/types'
  * **Tabs** (`tab`, generated forms):
  *
  * - omitted — stays in the header grid above the tab bar
- * - a tab id — placed in that tab; the page declares `tabs: [{ id, label }]`
+ * - a tab id — placed in that tab; the page declares `tabs: [{ id, label, sequence? }]`
  *
- * A declared tab with no visible fields is omitted. Inside a tab, column placement
- * still applies. Save and Cancel stay under the tabs, so one submit covers every tab.
- * An extension can add fields onto a parent tab or append a new tab. Tabs merge by id:
- * the parent label is kept.
+ * Tab `sequence` is an integer. Lower comes first. Omitted defaults to `10`. Ties keep
+ * declaration order. A declared tab with no visible fields is omitted. Inside a tab,
+ * column placement still applies. Save and Cancel stay under the tabs, so one submit
+ * covers every tab. An extension can add fields onto a parent tab or add a new tab.
+ * Tabs merge by id: the parent label and sequence are kept, then the list is ordered
+ * by `sequence`.
  *
  * **Order** (`sequence`, generated forms):
  *

@@ -8,8 +8,8 @@ export const pageDefinition = {
   model: 'project.project',
   path: '/project/projects/:id',
   tabs: [
-    { id: 'project.project.form.tab.tasks', label: 'Tasks' },
-    { id: 'project.project.form.tab.milestones', label: 'Milestones' },
+    { id: 'project.project.form.tab.tasks', label: 'Tasks', sequence: 10 },
+    { id: 'project.project.form.tab.milestones', label: 'Milestones', sequence: 20 },
   ],
   fields: [
     {name: 'name', pos: 'full'},
