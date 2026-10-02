@@ -10,13 +10,13 @@ export const pageDefinition = {
   model: 'core.page',
   path: '/core/pages/:id',
   fields: [
-    'name',
-    'path',
-    'fields_config',
-    'search_config',
-    'actions_config',
-    'api_prefix',
-    'api_route',
+    {name: 'name', pos: 'full'},
+    {name: 'path', pos: 'full'},
+    {name: 'fields_config', pos: 'left'},
+    {name: 'search_config', pos: 'right'},
+    {name: 'actions_config', pos: 'full'},
+    {name: 'api_prefix', pos: 'left'},
+    {name: 'api_route', pos: 'right'},
   ],
 } as const
 

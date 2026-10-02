@@ -7,7 +7,15 @@ export const pageDefinition = {
     description: 'Edit model access',
     model: 'core.model.access',
     path: '/core/model/access/:id',
-    fields: ['name', 'model_id', 'group_id', 'perm_create', 'perm_read', 'perm_write', 'perm_unlink'],
+    fields: [
+        { name: 'name', pos: 'full'},
+        { name: 'model_id', pos: 'left'},
+        { name: 'group_id', pos: 'right'},
+        { name: 'perm_create', pos: 'left'},
+        { name: 'perm_read', pos: 'right'},
+        { name: 'perm_write', pos: 'left'},
+        { name: 'perm_unlink', pos: 'right'},
+    ],
     type: 'form',
 } as const
 

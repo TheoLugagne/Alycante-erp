@@ -60,12 +60,12 @@ export const pageDefinition = {
     model: 'core.groups',
     path: '/core/groups/:id',
     fields: [
-        'name',
-        'description',
+        { name: "name", pos: 'full'},
+        { name: "description", pos: 'full'},
         // Link-only editing: pick users from search, no inline cell edits, badge display.
-        { name: 'users', widget: 'many2many_badge', options: { edit: 'link' } },
+        { name: 'users', widget: 'many2many_badge', options: { edit: 'link' }, pos: 'full' },
         // Full inline editing: editable table rows plus add existing / add row.
-        { name: 'model_access', widget: 'one2many_badge', options: { edit: 'full' } },
+        { name: 'model_access', widget: 'one2many_badge', options: { edit: 'full' }, pos: 'full' },
     ],
     type: 'form',
 } as const
