@@ -8,8 +8,8 @@ export const pageDefinition = {
     model: 'project.tag',
     path: '/project/tags/:id',
     fields: [
-        'name',
-        'color',
+        {name: 'name', pos: 'left'},
+        {name: 'color', pos: 'right'},
         { name: 'project_ids', widget: 'many2many_badge', options: { edit: 'link' } },
     ],
 } as const
