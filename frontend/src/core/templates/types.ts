@@ -62,6 +62,7 @@ export interface ListViewTemplateProps {
   deleting?: boolean
   children?: ReactNode
   actionBar?: ReactNode
+  onVisibleColumnsChange?: (columns: string[]) => void
 }
 
 export interface KanbanViewTemplateProps {

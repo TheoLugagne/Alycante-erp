@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { apiRouteForRecord, dedupedFetchJson } from './api'
@@ -6,6 +6,7 @@ import { localeFetchInit } from './dedupedFetch'
 import { useModelFields } from './fields'
 import { createPathForListPage, detailApiRouteForPage, unlinkApiRouteForPage } from './formValues'
 import { kanbanPatchValue } from './kanbanUtils'
+import { listRouteWithFields } from './listColumns'
 import { useCreatePathForModel } from './PagePathsContext'
 import { ActionBar, KanbanViewTemplate, ListViewTemplate } from './templates'
 import type { CollectionViewMode, ModelRecord, PageDefinition } from './types'
@@ -45,9 +46,13 @@ export function ModelListPage({ page }: ModelListPageProps) {
   const [selectedIds, setSelectedIds] = useState<number[]>([])
   const [deleting, setDeleting] = useState(false)
   const [movingRecordId, setMovingRecordId] = useState<number | string | null>(null)
+  const loadedOnce = useRef(false)
 
   const apiRoute = page.api_route
   const fields = page.fields ?? []
+  const [visibleColumns, setVisibleColumns] = useState<string[] | null>(null)
+  const requestedFields = visibleColumns ?? fields
+  const requestRoute = apiRoute ? listRouteWithFields(apiRoute, fields, requestedFields) : null
   const detailPath = detailPathForListPage(page)
   const deleteEnabled = page.delete !== false
   const unlinkRoute = unlinkApiRouteForPage(page.api_route, page.api_prefix)
@@ -92,7 +97,7 @@ export function ModelListPage({ page }: ModelListPageProps) {
 
   const loadRows = useCallback(
     async (refresh = false) => {
-      if (!apiRoute) {
+      if (!requestRoute) {
         setError(t('errors.noApiRoute'))
         if (!refresh) {
           setInitialLoading(false)
@@ -108,12 +113,13 @@ export function ModelListPage({ page }: ModelListPageProps) {
       }
 
       try {
-        const data = await dedupedFetchJson<RecordRow[]>(apiRoute)
+        const data = await dedupedFetchJson<RecordRow[]>(requestRoute)
         setRows(data)
         setError(null)
       } catch (err) {
         setError(err instanceof Error ? err.message : t('errors.failedLoadRecords'))
       } finally {
+        loadedOnce.current = true
         if (refresh) {
           setRefreshing(false)
         } else {
@@ -121,11 +127,11 @@ export function ModelListPage({ page }: ModelListPageProps) {
         }
       }
     },
-    [apiRoute, t],
+    [requestRoute, t],
   )
 
   useEffect(() => {
-    void loadRows()
+    void loadRows(loadedOnce.current)
   }, [loadRows])
 
   const toggleRow = useCallback((row: ModelRecord) => {
@@ -289,6 +295,7 @@ export function ModelListPage({ page }: ModelListPageProps) {
       onDelete={deleteEnabled && unlinkRoute != null ? handleDelete : undefined}
       deleting={deleting}
       actionBar={actionBar}
+      onVisibleColumnsChange={setVisibleColumns}
     />
   )
 }

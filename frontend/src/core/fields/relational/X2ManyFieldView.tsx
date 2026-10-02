@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useListColumns } from '../../listColumns'
 import { useDetailPathForModel, useListPageForModel } from '../../PagePathsContext'
 import { useModel } from '../../ModelContext'
 import { useModelFields } from '../useModelFields'
@@ -36,10 +37,16 @@ export function X2ManyFieldView({
   const displayMode = resolveX2ManyDisplayMode(fieldType, widget, mode)
   const { fieldsByName, loading: fieldsLoading } = useModelFields(modelName ?? undefined)
   const parsed = parseX2ManyValue(value)
-  const columns = useMemo(
+  const fallbackColumns = useMemo(
     () => resolveX2ManyColumns(listPage?.fields, [...fieldsByName.values()], parentModelName),
     [fieldsByName, listPage?.fields, parentModelName],
   )
+  const columnControls = useListColumns(
+    listPage?.type === 'list' ? listPage.page_id : undefined,
+    modelName ?? undefined,
+    fallbackColumns,
+  )
+  const columns = columnControls.visibleColumns
   const { rows, loading: rowsLoading, error: rowsError } = useX2ManyRows(
     displayMode === 'list' ? modelName : null,
     value,
@@ -99,6 +106,8 @@ export function X2ManyFieldView({
         fieldsByName={fieldsByName}
         fieldSpecs={listPage?.field_specs}
         mode={mode === 'list' ? 'list' : 'detail'}
+        detailPath={detailPath}
+        columnControls={columnControls}
       />
     </div>
   )

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from alycante.exceptions import AlycanteError
+from alycante.exceptions import AlycanteError, ValidationError
 from alycante.models import Model
 from alycante.fields import fields, UniqueRule
 
@@ -135,6 +135,68 @@ class CorePage(Model):
             _in_core_page_write_hook = False
 
 
+class CorePageListColumn(Model):
+    _name = "core.page.list.column"
+    _table = "core_page_list_column"
+    _description = "Page List Column"
+
+    page_id = fields.Many2One(
+        "core.page",
+        required=True,
+        ondelete="cascade",
+        index=True,
+    )
+    field_name = fields.Char(required=True)
+    is_hidden = fields.Boolean(default=False)
+    sequence = fields.Integer(default=0)
+    from_definition = fields.Boolean(default=False)
+
+    @classmethod
+    def _validate_unique_pair(
+        cls,
+        env: Any,
+        page_id: Any,
+        field_name: Any,
+        exclude_id: int | None = None,
+    ) -> None:
+        if page_id is None or page_id is False or not field_name:
+            return
+
+        existing = env[cls._name].search(
+            [
+                ("page_id", "=", int(page_id)),
+                ("field_name", "=", field_name),
+            ],
+            limit=1,
+        )
+        if existing and (exclude_id is None or existing.id != int(exclude_id)):
+            raise ValidationError("This field is already a column on the page.")
+
+    def create(self, vals: dict[str, Any]) -> Recordset:
+        self._validate_unique_pair(
+            self.env,
+            vals.get("page_id"),
+            vals.get("field_name"),
+        )
+        return super().create(vals)
+
+    @classmethod
+    def _on_write(cls, recordset: Recordset, vals: dict[str, Any]) -> None:
+        if "page_id" not in vals and "field_name" not in vals:
+            return
+
+        rows = recordset.read(["page_id", "field_name"])
+        for row in rows:
+            page_id = vals.get("page_id", row.get("page_id"))
+            field_name = vals.get("field_name", row.get("field_name"))
+            cls._validate_unique_pair(
+                recordset.env,
+                page_id,
+                field_name,
+                exclude_id=row.get("id"),
+            )
+
+
 class CoreMenuEntry(Model):
     _name = "core.menu.entry"
     _table = "core_menu_entry"
@@ -203,6 +265,7 @@ __all__ = [
     "CoreModule",
     "CoreModuleInstallation",
     "CorePage",
+    "CorePageListColumn",
     "CoreUsers",
     "CoreGroups",
     "CoreParameters",

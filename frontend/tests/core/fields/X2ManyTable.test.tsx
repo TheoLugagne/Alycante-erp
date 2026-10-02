@@ -1,5 +1,6 @@
-import { createElement } from 'react'
+import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { X2ManyRecordsTable } from '@/core/fields/relational/X2ManyRecordsTable'
 import type { FieldMeta } from '@/core/fields/types'
@@ -79,5 +80,40 @@ describe('X2ManyRecordsTable', () => {
 
     expect(markup).not.toContain('field-input')
     expect(markup).toContain('field-x2many-table__remove')
+  })
+
+  it('links a saved row id to the form and leaves new rows as text', () => {
+    const fieldsByName = new Map<string, FieldMeta>([
+      ['name', field('name', { string: 'Name' })],
+    ])
+
+    function render(element: ReactElement) {
+      return renderToStaticMarkup(createElement(MemoryRouter, null, element))
+    }
+
+    const saved = render(
+      createElement(X2ManyRecordsTable, {
+        rows: [{ id: 7, name: 'Ada' }],
+        columns: ['name'],
+        fieldsByName,
+        mode: 'detail',
+        detailPath: '/project/tasks/:id',
+      }),
+    )
+    const draft = render(
+      createElement(X2ManyRecordsTable, {
+        rows: [{ id: -1, name: '' }],
+        columns: ['name'],
+        fieldsByName,
+        mode: 'edit',
+        detailPath: '/project/tasks/:id',
+        onCellChange: vi.fn(),
+      }),
+    )
+
+    expect(saved).toContain('href="/project/tasks/7"')
+    expect(saved).toContain('Open record 7')
+    expect(draft).toContain('New')
+    expect(draft).not.toContain('href="/project/tasks/-1"')
   })
 })

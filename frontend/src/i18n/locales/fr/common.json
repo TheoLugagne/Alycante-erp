@@ -93,7 +93,11 @@
     "extend": "Agrandir"
   },
   "table": {
-    "id": "id"
+    "id": "id",
+    "columnSettings": "Colonnes",
+    "showColumns": "Afficher les colonnes",
+    "sortBy": "Trier par {{field}}",
+    "openRecord": "Ouvrir l'enregistrement {{id}}"
   },
   "modules": {
     "name": "Nom",

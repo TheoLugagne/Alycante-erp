@@ -148,13 +148,11 @@ class ModelListCreateView(AuthenticatedAPIView):
         try:
             domain = self.build_search_domain(request)
             records = Model.search(domain, order=self.order)
-            field_names = self.fields
-            if field_names is None:
-                field_names = [
-                    name
-                    for name, field in Model._fields.items()
-                    if name != "id" and field.store
-                ]
+            field_names = _list_read_field_names(
+                Model,
+                self.fields,
+                _fields_query_names(request),
+            )
             return Response(records.read(field_names, expand_relational=True))
         except (ValidationError, MissingError, AccessError, AlycanteError) as exc:
             return orm_error_response(exc)
@@ -282,6 +280,44 @@ def _with_owner_read_fields(field_names: list[str] | None, model: Any) -> list[s
     return names
 
 
+def _fields_query_names(request: Request) -> list[str]:
+    """Parse a comma-separated or repeated ``fields`` query parameter."""
+    names: list[str] = []
+    seen: set[str] = set()
+    for raw in request.query_params.getlist("fields"):
+        if not isinstance(raw, str):
+            continue
+        for part in raw.split(","):
+            name = part.strip()
+            if not name or name in seen:
+                continue
+            seen.add(name)
+            names.append(name)
+    return names
+
+
+def _is_real_model_field(model: Any, name: str) -> bool:
+    if name == "id":
+        return False
+    return name in (getattr(model, "_fields", {}) or {})
+
+
+def _list_read_field_names(
+    model: Any,
+    page_fields: list[str] | None,
+    requested: list[str],
+) -> list[str]:
+    """Return page fields plus any extra real model fields named in the query."""
+    names = list(page_fields) if page_fields is not None else _stored_field_names(model)
+    seen = set(names)
+    for name in requested:
+        if name in seen or not _is_real_model_field(model, name):
+            continue
+        names.append(name)
+        seen.add(name)
+    return names
+
+
 def _allowed_page_ids(env: Any) -> set[str]:
     from alycante.http.pages import page_registry
     from alycante.orm.access import has_access
@@ -395,6 +431,189 @@ class StyleListView(PublicAPIView):
         from alycante.http.styles import style_registry
 
         return Response(style_registry.as_dicts())
+
+
+_COLUMN_ORDER = "sequence asc, id asc"
+
+
+class PageListColumnsView(AuthenticatedAPIView):
+    """Read and replace the shared column layout for a list page."""
+
+    def get(self, request: Request, page_id: str) -> Response:
+        try:
+            return Response(_read_page_columns(page_id))
+        except (ValidationError, MissingError, AccessError, AlycanteError) as exc:
+            return orm_error_response(exc)
+
+    def put(self, request: Request, page_id: str) -> Response:
+        try:
+            return Response(_replace_page_columns(page_id, request.data))
+        except (ValidationError, MissingError, AccessError, AlycanteError) as exc:
+            return orm_error_response(exc)
+
+
+def _list_page(page_id: str) -> Any:
+    from alycante.http.pages import page_registry
+
+    try:
+        page = page_registry.get(page_id)
+    except AlycanteError as exc:
+        raise MissingError(_("Page %(page_id)r not found.") % {"page_id": page_id}) from exc
+    if page.type != "list" or not page.model:
+        raise ValidationError(_("Columns are only available for list pages."))
+    return page
+
+
+def _require_page_read(env: Any, model_name: str) -> None:
+    from alycante.orm.access import check_access
+
+    check_access(env, model_name, "read")
+
+
+def _core_page_record(env: Any, page_id: str) -> Any:
+    return env.sudo()["core.page"].search([("page_id", "=", page_id)], limit=1)
+
+
+def _column_payload(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    payload: list[dict[str, Any]] = []
+    for row in rows:
+        sequence = row.get("sequence")
+        payload.append(
+            {
+                "id": row.get("id"),
+                "field_name": row.get("field_name"),
+                "is_hidden": bool(row.get("is_hidden")),
+                "sequence": int(sequence) if isinstance(sequence, int) else 0,
+                "from_definition": bool(row.get("from_definition")),
+            }
+        )
+    return payload
+
+
+def _read_column_rows(columns: Any, page_db_id: int) -> list[dict[str, Any]]:
+    records = columns.search([("page_id", "=", page_db_id)], order=_COLUMN_ORDER)
+    if not records:
+        return []
+    return _column_payload(
+        records.read(["field_name", "is_hidden", "sequence", "from_definition"])
+    )
+
+
+def _read_page_columns(page_id: str) -> list[dict[str, Any]]:
+    page = _list_page(page_id)
+    env = get_env()
+    _require_page_read(env, page.model)
+    page_record = _core_page_record(env, page_id)
+    if not page_record:
+        return []
+    return _read_column_rows(env.sudo()["core.page.list.column"], page_record.id)
+
+
+def _parse_column_payload(payload: Any) -> list[dict[str, Any]]:
+    if not isinstance(payload, list):
+        raise ValidationError(_("Request body must be a list of columns."))
+
+    items: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for item in payload:
+        if not isinstance(item, dict):
+            raise ValidationError(
+                _("Each column must include 'field_name', 'is_hidden', and 'sequence'.")
+            )
+        field_name = item.get("field_name")
+        is_hidden = item.get("is_hidden")
+        sequence = item.get("sequence")
+        if not isinstance(field_name, str) or not field_name.strip():
+            raise ValidationError(_("Column 'field_name' must be a non-empty string."))
+        if type(is_hidden) is not bool:
+            raise ValidationError(_("Column 'is_hidden' must be a boolean."))
+        if type(sequence) is not int:
+            raise ValidationError(_("Column 'sequence' must be an integer."))
+        field_name = field_name.strip()
+        if field_name in seen:
+            raise ValidationError(
+                _("Column field %(field_name)r is duplicated.") % {"field_name": field_name}
+            )
+        seen.add(field_name)
+        items.append(
+            {
+                "field_name": field_name,
+                "is_hidden": is_hidden,
+                "sequence": sequence,
+            }
+        )
+    return items
+
+
+def _is_user_column_field(model_cls: Any, field_name: str) -> bool:
+    """Stored model fields other than ``id`` and one2many may be user columns."""
+    if field_name == "id":
+        return False
+    field = model_cls._fields.get(field_name)
+    if field is None or not field.store:
+        return False
+    return getattr(field, "_type", None) != "one2many"
+
+
+def _replace_page_columns(page_id: str, payload: Any) -> list[dict[str, Any]]:
+    page = _list_page(page_id)
+    env = get_env()
+    _require_page_read(env, page.model)
+    page_record = _core_page_record(env, page_id)
+    if not page_record:
+        raise MissingError(_("Page %(page_id)r is not available.") % {"page_id": page_id})
+
+    items = _parse_column_payload(payload)
+    model_cls = get_model_class(env.registry, page.model)
+    declared = set(page.fields)
+    for item in items:
+        field_name = item["field_name"]
+        from_definition = field_name in declared
+        if not from_definition and not _is_user_column_field(model_cls, field_name):
+            raise ValidationError(
+                _("Field %(field_name)r cannot be added as a list column.")
+                % {"field_name": field_name}
+            )
+        item["from_definition"] = from_definition
+
+    columns = env.sudo()["core.page.list.column"]
+    page_db_id = page_record.id
+    existing = columns.search([("page_id", "=", page_db_id)])
+    by_name: dict[str, Any] = {}
+    if existing:
+        for row in existing.read(["field_name"]):
+            field_name = row.get("field_name")
+            row_id = row.get("id")
+            if not isinstance(field_name, str) or not field_name or row_id is None:
+                continue
+            by_name[field_name] = columns.browse(int(row_id))
+
+    desired = {item["field_name"] for item in items}
+    for field_name, record in by_name.items():
+        if field_name not in desired:
+            record.unlink()
+
+    for item in items:
+        vals = {
+            "is_hidden": item["is_hidden"],
+            "sequence": item["sequence"],
+            "from_definition": item["from_definition"],
+        }
+        record = by_name.get(item["field_name"])
+        if record is None:
+            columns.create(
+                {
+                    "page_id": page_db_id,
+                    "field_name": item["field_name"],
+                    "user_id": None,
+                    "group_id": None,
+                    **vals,
+                }
+            )
+        else:
+            record.write(vals)
+
+    return _read_column_rows(columns, page_db_id)
 
 
 class ModelFieldsView(AuthenticatedAPIView):

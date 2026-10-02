@@ -28,6 +28,10 @@ def test_purge_addon_metadata_unlinks_menus_before_pages() -> None:
     CorePage = MagicMock()
     CoreModel = MagicMock()
     CoreField = MagicMock()
+    CorePageListColumn = MagicMock()
+    empty_columns = MagicMock()
+    empty_columns.__bool__.return_value = False
+    CorePageListColumn.search.return_value = empty_columns
 
     CoreMenuEntry.search.return_value = menu_records
     CorePage.search.side_effect = [
@@ -44,6 +48,7 @@ def test_purge_addon_metadata_unlinks_menus_before_pages() -> None:
     env.__getitem__.side_effect = lambda name: {
         "core.menu.entry": CoreMenuEntry,
         "core.page": CorePage,
+        "core.page.list.column": CorePageListColumn,
         "core.model": CoreModel,
         "core.field": CoreField,
         "core.module": MagicMock(search=MagicMock(return_value=MagicMock(id=7))),
@@ -57,3 +62,45 @@ def test_purge_addon_metadata_unlinks_menus_before_pages() -> None:
         "page:1",
         "page:2",
     ]
+
+
+def test_purge_addon_metadata_unlinks_list_columns_before_pages() -> None:
+    unlink_order: list[str] = []
+
+    env = MagicMock()
+    menu = MagicMock()
+    menu.unlink.side_effect = lambda: unlink_order.append("menu")
+    page = MagicMock()
+    page.id = 4
+    page.unlink.side_effect = lambda: unlink_order.append("page")
+    columns = MagicMock()
+    columns.__bool__.return_value = True
+    columns.unlink.side_effect = lambda: unlink_order.append("columns")
+
+    CoreMenuEntry = MagicMock()
+    CorePage = MagicMock()
+    CorePageListColumn = MagicMock()
+    CoreModel = MagicMock()
+    empty_models = MagicMock()
+    empty_models.__bool__.return_value = False
+    empty_models.__iter__.return_value = iter(())
+
+    CoreMenuEntry.search.return_value = [menu]
+    CorePage.search.return_value = [page]
+    CorePageListColumn.search.return_value = columns
+    CoreModel.search.return_value = empty_models
+
+    env.sudo.return_value = env
+    env.__getitem__.side_effect = lambda name: {
+        "core.menu.entry": CoreMenuEntry,
+        "core.page": CorePage,
+        "core.page.list.column": CorePageListColumn,
+        "core.model": CoreModel,
+        "core.field": MagicMock(),
+        "core.module": MagicMock(search=MagicMock(return_value=MagicMock(id=7))),
+    }[name]
+
+    purge_addon_metadata(env, "demo")
+
+    assert unlink_order == ["menu", "columns", "page"]
+    CorePageListColumn.search.assert_called_once_with([("page_id", "in", [4])])

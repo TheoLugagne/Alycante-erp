@@ -1,4 +1,4 @@
-"""Sync ORM and view metadata into ``core.model``, ``core.field``, ``core.page``, and menus."""
+"""Sync ORM and view metadata into ``core.model``, ``core.field``, ``core.page``, list columns, and menus."""
 
 from __future__ import annotations
 
@@ -255,11 +255,102 @@ def _menu_row_vals(
     }
 
 
+def _declared_list_field_names(page: PageDefinition) -> list[str]:
+    """Field names declared on a list page, in definition order."""
+    if page.field_specs:
+        raw_names: list[Any] = [
+            spec.get("name") if isinstance(spec, dict) else None
+            for spec in page.field_specs
+        ]
+    else:
+        raw_names = list(page.fields)
+
+    names: list[str] = []
+    seen: set[str] = set()
+    for name in raw_names:
+        if not isinstance(name, str):
+            continue
+        cleaned = name.strip()
+        if not cleaned or cleaned in seen:
+            continue
+        seen.add(cleaned)
+        names.append(cleaned)
+    return names
+
+
+def _unlink_list_columns(env: Environment, page_db_ids: list[int]) -> None:
+    """Delete every list-column row for the given ``core.page`` ids."""
+    if not page_db_ids:
+        return
+    columns = env["core.page.list.column"].search([("page_id", "in", page_db_ids)])
+    if columns:
+        columns.unlink()
+
+
+def _sync_list_page_columns(
+    env: Environment,
+    page: PageDefinition,
+    page_db_id: int,
+) -> None:
+    """Upsert definition columns for a list page without resetting user layout.
+
+    New declared fields are inserted visible, in declaration order. Existing
+    rows keep ``sequence`` and ``is_hidden``. Declared fields removed from the
+    page are deleted when they came from the definition. User-enabled columns
+    stay. A user column later declared on the page is marked
+    ``from_definition`` without changing its layout.
+    """
+    if page.type != "list":
+        return
+
+    Columns = env["core.page.list.column"]
+    declared = _declared_list_field_names(page)
+    declared_set = set(declared)
+
+    by_name: dict[str, tuple[Any, dict[str, Any]]] = {}
+    for record in Columns.search([("page_id", "=", page_db_id)]):
+        rows = record.read(["field_name", "from_definition"])
+        if not rows:
+            continue
+        field_name = rows[0].get("field_name")
+        if isinstance(field_name, str) and field_name:
+            by_name[field_name] = (record, rows[0])
+
+    for index, field_name in enumerate(declared):
+        found = by_name.get(field_name)
+        if found is None:
+            Columns.create(
+                {
+                    "page_id": page_db_id,
+                    "field_name": field_name,
+                    "is_hidden": False,
+                    "sequence": index,
+                    "from_definition": True,
+                    # Addon models receive owner columns. Leave them empty so
+                    # the shared list layout is not owned by the upgrade user.
+                    "user_id": None,
+                    "group_id": None,
+                }
+            )
+            continue
+        record, row = found
+        if not row.get("from_definition"):
+            record.write({"from_definition": True})
+
+    for field_name, (record, row) in by_name.items():
+        if field_name in declared_set:
+            continue
+        if row.get("from_definition"):
+            record.unlink()
+
+
 def sync_pages_and_menus(env: Environment, addon_names: list[str] | None = None) -> None:
     """Upsert ``core.page`` and ``core.menu.entry`` from loaded view registries.
 
     When *addon_names* is provided, stale pages and menu entries for those
-    addons are removed if they no longer appear in the registries.
+    addons are removed if they no longer appear in the registries. Deleting a
+    page also deletes its list-column rows. Each list page regenerates its
+    definition columns after the page row is written.
     """
     CorePage = env["core.page"]
     CoreMenuEntry = env["core.menu.entry"]
@@ -282,8 +373,11 @@ def sync_pages_and_menus(env: Environment, addon_names: list[str] | None = None)
         existing = CorePage.search([("page_id", "=", page.page_id)], limit=1)
         if existing:
             existing.write(_page_row_vals(page, model_ids=model_ids))
+            page_db_id = existing.id
         else:
-            CorePage.create(_page_row_vals(page, model_ids=model_ids))
+            created = CorePage.create(_page_row_vals(page, model_ids=model_ids))
+            page_db_id = created.id
+        _sync_list_page_columns(env, page, page_db_id)
 
     page_ids: dict[str, int | None] = {
         page.page_id: _core_page_id_by_page_id(env, page.page_id)
@@ -320,6 +414,7 @@ def sync_pages_and_menus(env: Environment, addon_names: list[str] | None = None)
         if row["addon"] not in addon_filter:
             continue
         if row["page_id"] not in synced_page_ids:
+            _unlink_list_columns(env, [page_record.id])
             page_record.unlink()
 
 
@@ -348,6 +443,7 @@ def purge_addon_metadata(env: Environment, slug: str) -> None:
         menu_record.unlink()
 
     for page_record in CorePage.search([("addon", "=", slug)]):
+        _unlink_list_columns(env, [page_record.id])
         page_record.unlink()
 
     module_id = _module_id_by_slug(env, slug)

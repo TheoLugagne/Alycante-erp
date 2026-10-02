@@ -1,7 +1,14 @@
 """Core module HTTP controllers."""
 
 from alycante.http.routing import route
-from alycante.http.views import BootstrapView, HealthView, MenuListView, PageListView, StyleListView
+from alycante.http.views import (
+    BootstrapView,
+    HealthView,
+    MenuListView,
+    PageListColumnsView,
+    PageListView,
+    StyleListView,
+)
 
 
 @route("health/", name="core.health", module="core")
@@ -21,6 +28,16 @@ class CoreMenuListView(MenuListView):
 
 @route("pages/", name="core.page.list", module="core")
 class CorePageListView(PageListView):
+    pass
+
+
+@route(
+    "pages/<str:page_id>/columns/",
+    name="core.page.columns",
+    module="core",
+    methods=("GET", "PUT"),
+)
+class CorePageColumnsView(PageListColumnsView):
     pass
 
 

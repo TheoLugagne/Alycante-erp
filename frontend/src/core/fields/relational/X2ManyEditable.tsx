@@ -3,6 +3,7 @@ import { fetchModelRecordsRead } from '../../api'
 import { applyX2ManyRowFieldChange, mergeNestedDomainContext, parentValuesAsMany2One } from '../../formValues'
 import { useOptionalModelFormContext } from '../../ModelFormPage'
 import { useModel } from '../../ModelContext'
+import { useListColumns } from '../../listColumns'
 import { useDetailPathForModel, useListPageForModel } from '../../PagePathsContext'
 import { Search } from '../../search/Search'
 import { parseX2ManyValue } from '../parseValues'
@@ -62,10 +63,16 @@ export function X2ManyEditable({
   const detailPath = useDetailPathForModel(modelName)
   const listPage = useListPageForModel(modelName)
   const { fieldsByName, loading: fieldsLoading } = useModelFields(modelName)
-  const columns = useMemo(
+  const fallbackColumns = useMemo(
     () => resolveX2ManyColumns(listPage?.fields, [...fieldsByName.values()], parentModelName),
     [fieldsByName, listPage?.fields, parentModelName],
   )
+  const columnControls = useListColumns(
+    listPage?.type === 'list' ? listPage.page_id : undefined,
+    modelName,
+    fallbackColumns,
+  )
+  const columns = columnControls.visibleColumns
   const inverseFieldName = useMemo(
     () => findInverseFieldName(fieldsByName, parentModelName),
     [fieldsByName, parentModelName],
@@ -188,6 +195,8 @@ export function X2ManyEditable({
           }
           onCellChange={isLinkMode ? undefined : handleCellChange}
           onRemove={handleRemove}
+          detailPath={detailPath}
+          columnControls={columnControls}
         />
       ) : (
         <X2ManyBadges

@@ -120,6 +120,32 @@ export async function fetchModelFields(modelName: string): Promise<FieldMeta[]> 
   return metadata.fields
 }
 
+export interface ListColumnRecord {
+  id?: number
+  field_name: string
+  is_hidden: boolean
+  sequence: number
+  from_definition?: boolean
+}
+
+export function fetchListColumns(pageId: string): Promise<ListColumnRecord[]> {
+  return fetchJson<ListColumnRecord[]>(`/api/pages/${encodeURIComponent(pageId)}/columns/`)
+}
+
+export function saveListColumns(
+  pageId: string,
+  columns: Array<Pick<ListColumnRecord, 'field_name' | 'is_hidden' | 'sequence'>>,
+): Promise<ListColumnRecord[]> {
+  return dedupedFetchJson<ListColumnRecord[]>(
+    `/api/pages/${encodeURIComponent(pageId)}/columns/`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(columns),
+    },
+  )
+}
+
 export interface ModelOnchangeRequest {
   field: string
   values: ModelRecord

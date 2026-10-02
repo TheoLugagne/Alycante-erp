@@ -1,4 +1,14 @@
+import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { FieldCell, fieldLabel } from '../FieldCell'
+import {
+  ListColumnSettings,
+  SortableColumnHeader,
+  sortRecords,
+  type UseListColumnsResult,
+} from '../../listColumns'
+import { detailUrlForRecord } from '../../PagePathsContext'
 import type { FieldSpec, ModelRecord } from '../../types'
 import type { FieldDisplayMode } from '../modes'
 import type { FieldMeta, X2ManyRecord } from '../types'
@@ -14,6 +24,8 @@ export interface X2ManyRecordsTableProps {
   domainContextForRow?: (row: X2ManyRecord) => ModelRecord
   onCellChange?: (recordId: number, fieldName: string, value: unknown) => void
   onRemove?: (recordId: number) => void
+  detailPath?: string
+  columnControls?: UseListColumnsResult
 }
 
 export function X2ManyRecordsTable({
@@ -26,8 +38,17 @@ export function X2ManyRecordsTable({
   domainContextForRow,
   onCellChange,
   onRemove,
+  detailPath,
+  columnControls,
 }: X2ManyRecordsTableProps) {
-  if (rows.length === 0) {
+  const { t } = useTranslation()
+  const sortedRows = useMemo(
+    () => sortRecords(rows, columnControls?.sort ?? null),
+    [columnControls?.sort, rows],
+  )
+  const sortable = columnControls != null
+
+  if (rows.length === 0 && !columnControls?.configurable) {
     return null
   }
 
@@ -35,23 +56,68 @@ export function X2ManyRecordsTable({
   const showActions = Boolean(onRemove)
 
   return (
+    <div className="list-columns">
+      {columnControls?.configurable ? (
+        <ListColumnSettings
+          open={columnControls.settingsOpen}
+          onOpenChange={columnControls.setSettingsOpen}
+          fields={columnControls.panelFields}
+          disabled={!columnControls.ready}
+          onToggleField={columnControls.toggleField}
+        />
+      ) : null}
+      {rows.length === 0 ? null : (
     <div className="field-x2many-table-wrap">
       <table className="field-x2many-table">
         <thead>
           <tr>
-            <th>id</th>
-            {columns.map((column) => (
-              <th key={column}>{fieldLabel(column, fieldsByName)}</th>
-            ))}
+            {sortable && columnControls ? (
+              <SortableColumnHeader
+                field="id"
+                label={t('table.id')}
+                sort={columnControls.sort}
+                onSort={columnControls.toggleSort}
+              />
+            ) : (
+              <th>id</th>
+            )}
+            {columns.map((column) =>
+              sortable && columnControls ? (
+                <SortableColumnHeader
+                  key={column}
+                  field={column}
+                  label={fieldLabel(column, fieldsByName)}
+                  sort={columnControls.sort}
+                  draggable={columnControls.configurable && columnControls.ready}
+                  onSort={columnControls.toggleSort}
+                  onMove={columnControls.moveColumn}
+                />
+              ) : (
+                <th key={column}>{fieldLabel(column, fieldsByName)}</th>
+              ),
+            )}
             {showActions ? (
               <th className="field-x2many-table__actions-heading" aria-label="Row actions" />
             ) : null}
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
+          {sortedRows.map((row) => (
             <tr key={row.id}>
-              <td>{isNewX2ManyRecordId(row.id) ? 'New' : row.id}</td>
+              <td>
+                {detailPath && !isNewX2ManyRecordId(row.id) ? (
+                  <Link
+                    to={detailUrlForRecord(detailPath, row.id)}
+                    aria-label={t('table.openRecord', { id: row.id })}
+                  >
+                    {row.id}
+                  </Link>
+                ) : isNewX2ManyRecordId(row.id) ? (
+                  'New'
+                ) : (
+                  row.id
+                )}
+              </td>
               {columns.map((column) => (
                 <td key={column}>
                   <FieldCell
@@ -94,6 +160,8 @@ export function X2ManyRecordsTable({
           ))}
         </tbody>
       </table>
+    </div>
+      )}
     </div>
   )
 }

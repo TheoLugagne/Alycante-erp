@@ -93,7 +93,11 @@
     "extend": "Open full page"
   },
   "table": {
-    "id": "id"
+    "id": "id",
+    "columnSettings": "Columns",
+    "showColumns": "Show columns",
+    "sortBy": "Sort by {{field}}",
+    "openRecord": "Open record {{id}}"
   },
   "modules": {
     "name": "Name",
