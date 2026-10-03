@@ -85,7 +85,21 @@
     "selectAll": "Tout sélectionner",
     "selectAllRows": "Sélectionner toutes les lignes",
     "selectRecord": "Sélectionner l'enregistrement {{id}}",
-    "forbidden": "Vous n'êtes pas autorisé à consulter ou sélectionner ces enregistrements."
+    "forbidden": "Vous n'êtes pas autorisé à consulter ou sélectionner ces enregistrements.",
+    "open": "Rechercher",
+    "filters": "Filtres",
+    "apply": "Appliquer",
+    "clear": "Effacer",
+    "addCondition": "Ajouter une condition",
+    "removeCondition": "Retirer la condition",
+    "field": "Champ",
+    "operator": "Opérateur",
+    "connector": "Lien",
+    "and": "ET",
+    "or": "OU",
+    "value": "Valeur",
+    "customDomain": "Domaine personnalisé",
+    "activeFilters": "Filtres actifs"
   },
   "modal": {
     "closeDialog": "Fermer la boîte de dialogue",

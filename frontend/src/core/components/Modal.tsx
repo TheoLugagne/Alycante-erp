@@ -8,12 +8,13 @@ export interface ModalProps {
   children: ReactNode
   footer?: ReactNode
   headerActions?: ReactNode
+  className?: string
 }
 
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-export function Modal({ title, onClose, children, footer, headerActions }: ModalProps) {
+export function Modal({ title, onClose, children, footer, headerActions, className }: ModalProps) {
   const { t } = useTranslation()
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
@@ -60,7 +61,7 @@ export function Modal({ title, onClose, children, footer, headerActions }: Modal
   }, [onClose])
 
   return createPortal(
-    <div className="modal" role="presentation">
+    <div className={className ? `modal ${className}` : 'modal'} role="presentation">
       <button
         type="button"
         className="modal__backdrop"

@@ -8,6 +8,7 @@ import { createPathForListPage, detailApiRouteForPage, unlinkApiRouteForPage } f
 import { kanbanPatchValue } from './kanbanUtils'
 import { listRouteWithFields } from './listColumns'
 import { useCreatePathForModel } from './PagePathsContext'
+import { appendDomainParam, domainFromSearchParam, DomainSearch } from './search'
 import { ActionBar, KanbanViewTemplate, ListViewTemplate } from './templates'
 import type { CollectionViewMode, ModelRecord, PageDefinition } from './types'
 
@@ -52,7 +53,13 @@ export function ModelListPage({ page }: ModelListPageProps) {
   const fields = page.fields ?? []
   const [visibleColumns, setVisibleColumns] = useState<string[] | null>(null)
   const requestedFields = visibleColumns ?? fields
-  const requestRoute = apiRoute ? listRouteWithFields(apiRoute, fields, requestedFields) : null
+  const domain = useMemo(
+    () => domainFromSearchParam(searchParams.get('domain'), page.search),
+    [page.search, searchParams],
+  )
+  const requestRoute = apiRoute
+    ? appendDomainParam(listRouteWithFields(apiRoute, fields, requestedFields), domain)
+    : null
   const detailPath = detailPathForListPage(page)
   const deleteEnabled = page.delete !== false
   const unlinkRoute = unlinkApiRouteForPage(page.api_route, page.api_prefix)
@@ -115,6 +122,9 @@ export function ModelListPage({ page }: ModelListPageProps) {
       try {
         const data = await dedupedFetchJson<RecordRow[]>(requestRoute)
         setRows(data)
+        setSelectedIds((current) =>
+          current.filter((id) => data.some((row) => Number(row.id) === id)),
+        )
         setError(null)
       } catch (err) {
         setError(err instanceof Error ? err.message : t('errors.failedLoadRecords'))
@@ -239,7 +249,26 @@ export function ModelListPage({ page }: ModelListPageProps) {
     [groupByField, groupByFieldMeta, page, rows, t],
   )
 
+  const setDomain = useCallback(
+    (next: unknown[]) => {
+      setSearchParams(
+        (current) => {
+          const params = new URLSearchParams(current)
+          if (next.length === 0) {
+            params.delete('domain')
+          } else {
+            params.set('domain', JSON.stringify(next))
+          }
+          return params
+        },
+        { replace: true },
+      )
+    },
+    [setSearchParams],
+  )
+
   const columns = fields.length > 0 ? fields : Object.keys(rows[0] ?? {})
+  const filters = <DomainSearch page={page} domain={domain} onChange={setDomain} />
 
   const actionBar = (
     <ActionBar
@@ -274,6 +303,7 @@ export function ModelListPage({ page }: ModelListPageProps) {
         onMoveRecord={handleMoveRecord}
         movingRecordId={movingRecordId}
         actionBar={actionBar}
+        filters={filters}
       />
     )
   }
@@ -295,6 +325,7 @@ export function ModelListPage({ page }: ModelListPageProps) {
       onDelete={deleteEnabled && unlinkRoute != null ? handleDelete : undefined}
       deleting={deleting}
       actionBar={actionBar}
+      filters={filters}
       onVisibleColumnsChange={setVisibleColumns}
     />
   )

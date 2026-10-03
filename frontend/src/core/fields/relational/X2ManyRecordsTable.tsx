@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { FieldCell, fieldLabel } from '../FieldCell'
@@ -26,6 +26,8 @@ export interface X2ManyRecordsTableProps {
   onRemove?: (recordId: number) => void
   detailPath?: string
   columnControls?: UseListColumnsResult
+  headerActions?: ReactNode
+  filterActive?: boolean
 }
 
 export function X2ManyRecordsTable({
@@ -40,6 +42,8 @@ export function X2ManyRecordsTable({
   onRemove,
   detailPath,
   columnControls,
+  headerActions,
+  filterActive = false,
 }: X2ManyRecordsTableProps) {
   const { t } = useTranslation()
   const sortedRows = useMemo(
@@ -48,26 +52,35 @@ export function X2ManyRecordsTable({
   )
   const sortable = columnControls != null
 
-  if (rows.length === 0 && !columnControls?.configurable) {
+  if (rows.length === 0 && !columnControls?.configurable && !headerActions && !filterActive) {
     return null
   }
 
   const editable = mode === 'edit' && Boolean(onCellChange)
   const showActions = Boolean(onRemove)
 
+  const showTools = Boolean(headerActions) || Boolean(columnControls?.configurable)
+
   return (
     <div className="list-columns">
-      {columnControls?.configurable ? (
-        <ListColumnSettings
-          open={columnControls.settingsOpen}
-          onOpenChange={columnControls.setSettingsOpen}
-          fields={columnControls.panelFields}
-          disabled={!columnControls.ready}
-          onToggleField={columnControls.toggleField}
-        />
+      {showTools ? (
+        <div className="list-columns__tools">
+          {headerActions}
+          {columnControls?.configurable ? (
+            <ListColumnSettings
+              open={columnControls.settingsOpen}
+              onOpenChange={columnControls.setSettingsOpen}
+              fields={columnControls.panelFields}
+              disabled={!columnControls.ready}
+              onToggleField={columnControls.toggleField}
+            />
+          ) : null}
+        </div>
       ) : null}
-      {rows.length === 0 ? null : (
-    <div className="field-x2many-table-wrap">
+      {rows.length === 0 ? (
+        filterActive ? <p className="page-status">{t('status.noRecords')}</p> : null
+      ) : (
+        <div className="field-x2many-table-wrap">
       <table className="field-x2many-table">
         <thead>
           <tr>
@@ -160,7 +173,7 @@ export function X2ManyRecordsTable({
           ))}
         </tbody>
       </table>
-    </div>
+        </div>
       )}
     </div>
   )

@@ -41,6 +41,7 @@ export function ListViewTemplate({
   deleting = false,
   children,
   actionBar,
+  filters,
   onVisibleColumnsChange,
 }: ListViewTemplateProps) {
   const { t } = useTranslation()
@@ -81,7 +82,12 @@ export function ListViewTemplate({
   }
 
   if (error && rows.length === 0) {
-    return <p className="page-status page-status--error">{error}</p>
+    return (
+      <>
+        {filters}
+        <p className="page-status page-status--error">{error}</p>
+      </>
+    )
   }
 
   const resolvedActionBar =
@@ -111,6 +117,7 @@ export function ListViewTemplate({
         error ? <p className="page-status page-status--error">{error}</p> : undefined
       }
     >
+      {filters}
       <div className="list-columns">
         {layout.configurable ? (
           <ListColumnSettings

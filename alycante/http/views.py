@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any, ClassVar
 
 from rest_framework import status
@@ -15,6 +16,34 @@ from alycante.http.env import get_env
 from alycante.http.locale_utils import default_language_from_parameters
 from alycante.http.metadata import get_model_class, introspect_model_fields_payload
 from alycante.i18n import _
+from alycante.orm.domains import DOMAIN_OPERATORS
+
+
+def _search_domain_balanced(domain: list[Any]) -> bool:
+    """Accept an implicit AND of leaves, or a prefix AND/OR expression."""
+    if not any(term == "&" or term == "|" for term in domain):
+        return all(isinstance(term, tuple) and len(term) == 3 for term in domain)
+
+    stack = 0
+    for term in reversed(domain):
+        if term == "&" or term == "|":
+            if stack < 2:
+                return False
+            stack -= 1
+            continue
+        if isinstance(term, tuple) and len(term) == 3:
+            stack += 1
+            continue
+        return False
+    return stack == 1
+
+
+def _wrap_search_value(operator: str, value: Any) -> Any:
+    """Add LIKE wildcards unless the value already contains one."""
+    if operator in {"ilike", "like"} and isinstance(value, str):
+        if "%" not in value and "_" not in value:
+            return f"%{value}%"
+    return value
 
 
 def orm_error_response(exc: Exception) -> Response:
@@ -131,6 +160,10 @@ class ModelListCreateView(AuthenticatedAPIView):
     order: ClassVar[str | None] = "id desc"
 
     def build_search_domain(self, request: Request) -> list[Any]:
+        raw_domain = request.query_params.get("domain")
+        if raw_domain is not None and raw_domain.strip():
+            return self._domain_from_param(raw_domain)
+
         domain: list[Any] = []
 
         for param, (field_name, operator) in self.search_filters.items():
@@ -140,6 +173,44 @@ class ModelListCreateView(AuthenticatedAPIView):
                     value = f"%{value}%"
                 domain.append((field_name, operator, value))
 
+        return domain
+
+    def _domain_from_param(self, raw: str) -> list[Any]:
+        try:
+            parsed = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise ValidationError(_("Search domain must be a JSON list.")) from exc
+        if not isinstance(parsed, list):
+            raise ValidationError(_("Search domain must be a JSON list."))
+
+        domain: list[Any] = []
+        for term in parsed:
+            if term == "&" or term == "|":
+                domain.append(term)
+                continue
+            if (
+                not isinstance(term, (list, tuple))
+                or len(term) != 3
+                or not isinstance(term[0], str)
+                or not isinstance(term[1], str)
+            ):
+                raise ValidationError(
+                    _("Search domain terms must be [field, operator, value].")
+                )
+            field_name, operator, value = term
+            if field_name not in self.search_filters:
+                raise ValidationError(
+                    _("Field %(field)s is not searchable on this list.")
+                    % {"field": field_name}
+                )
+            if operator not in DOMAIN_OPERATORS:
+                raise ValidationError(
+                    _("Operator %(operator)s is not allowed on %(field)s.")
+                    % {"operator": operator, "field": field_name}
+                )
+            domain.append((field_name, operator, _wrap_search_value(operator, value)))
+        if not _search_domain_balanced(domain):
+            raise ValidationError(_("Search domain must join conditions with AND or OR."))
         return domain
 
     def get(self, request: Request) -> Response:

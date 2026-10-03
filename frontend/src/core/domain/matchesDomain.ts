@@ -177,6 +177,28 @@ function matchesTerm(
   }
 }
 
+function matchesPrefix(
+  record: ModelRecord,
+  domain: unknown[],
+  context?: DomainContext,
+): boolean {
+  const stack: boolean[] = []
+  for (const token of [...domain].reverse()) {
+    if (token === '&' || token === '|') {
+      const right = stack.pop()
+      const left = stack.pop()
+      if (right === undefined || left === undefined) {
+        return false
+      }
+      stack.push(token === '&' ? left && right : left || right)
+      continue
+    }
+    const result = matchesTerm(record, token, context)
+    stack.push(result === true)
+  }
+  return stack.length === 1 && stack[0] === true
+}
+
 /** Client-side domain filter aligned with ORM Phase 1 domain terms. */
 export function matchesDomain(
   record: ModelRecord,
@@ -185,6 +207,10 @@ export function matchesDomain(
 ): boolean {
   if (!domain?.length) {
     return true
+  }
+
+  if (domain.some((term) => term === '&' || term === '|')) {
+    return matchesPrefix(record, domain, context)
   }
 
   for (const term of domain) {

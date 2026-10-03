@@ -3,8 +3,11 @@ import { fetchModelRecordsRead } from '../../api'
 import { applyX2ManyRowFieldChange, mergeNestedDomainContext, parentValuesAsMany2One } from '../../formValues'
 import { useOptionalModelFormContext } from '../../ModelFormPage'
 import { useModel } from '../../ModelContext'
+import { matchesDomain } from '../../domain/matchesDomain'
 import { useListColumns } from '../../listColumns'
 import { useDetailPathForModel, useListPageForModel } from '../../PagePathsContext'
+import { hasListSearch } from '../../search/domain'
+import { DomainSearchButton } from '../../search/DomainSearch'
 import { Search } from '../../search/Search'
 import { parseX2ManyValue } from '../parseValues'
 import { useModelFields } from '../useModelFields'
@@ -101,6 +104,11 @@ export function X2ManyEditable({
   const loading = showAsTable ? rowsLoading || fieldsLoading : recordsLoading
   const error = showAsTable ? rowsError : recordsError
   const [searchOpen, setSearchOpen] = useState(false)
+  const [listDomain, setListDomain] = useState<unknown[]>([])
+  const filteredTableRows = useMemo(
+    () => tableRows.filter((row) => matchesDomain(row, listDomain)),
+    [listDomain, tableRows],
+  )
 
   const handleRemove = useCallback(
     (id: number) => {
@@ -184,7 +192,7 @@ export function X2ManyEditable({
       ) : null}
       {showAsTable ? (
         <X2ManyRecordsTable
-          rows={tableRows}
+          rows={filteredTableRows}
           columns={columns}
           fieldsByName={fieldsByName}
           fieldSpecs={listPage?.field_specs}
@@ -197,6 +205,12 @@ export function X2ManyEditable({
           onRemove={handleRemove}
           detailPath={detailPath}
           columnControls={columnControls}
+          filterActive={listDomain.length > 0}
+          headerActions={
+            hasListSearch(listPage) ? (
+              <DomainSearchButton page={listPage} domain={listDomain} onChange={setListDomain} />
+            ) : undefined
+          }
         />
       ) : (
         <X2ManyBadges

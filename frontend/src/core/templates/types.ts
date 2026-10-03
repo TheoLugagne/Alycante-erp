@@ -62,6 +62,7 @@ export interface ListViewTemplateProps {
   deleting?: boolean
   children?: ReactNode
   actionBar?: ReactNode
+  filters?: ReactNode
   onVisibleColumnsChange?: (columns: string[]) => void
 }
 
@@ -76,6 +77,7 @@ export interface KanbanViewTemplateProps {
   movingRecordId?: number | string | null
   children?: ReactNode
   actionBar?: ReactNode
+  filters?: ReactNode
 }
 
 export interface DetailViewTemplateProps {

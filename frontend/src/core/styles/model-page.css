@@ -57,6 +57,18 @@
   position: relative;
 }
 
+.list-columns__tools {
+  align-items: flex-start;
+  display: flex;
+  gap: 0.35rem;
+  justify-content: flex-end;
+  margin-bottom: 0.35rem;
+}
+
+.list-columns__tools .list-columns__toolbar {
+  margin-bottom: 0;
+}
+
 .list-columns__toolbar {
   display: flex;
   justify-content: flex-end;

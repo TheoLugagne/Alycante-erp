@@ -85,7 +85,21 @@
     "selectAll": "Select all",
     "selectAllRows": "Select all rows",
     "selectRecord": "Select record {{id}}",
-    "forbidden": "You are not allowed to view or select these records."
+    "forbidden": "You are not allowed to view or select these records.",
+    "open": "Search",
+    "filters": "Filters",
+    "apply": "Apply",
+    "clear": "Clear",
+    "addCondition": "Add condition",
+    "removeCondition": "Remove condition",
+    "field": "Field",
+    "operator": "Operator",
+    "connector": "Link",
+    "and": "AND",
+    "or": "OR",
+    "value": "Value",
+    "customDomain": "Custom domain",
+    "activeFilters": "Active filters"
   },
   "modal": {
     "closeDialog": "Close dialog",

@@ -20,6 +20,7 @@ import {
   useCreatePathForModel,
   useDetailPathForModel,
 } from '../PagePathsContext'
+import { searchValueDomain } from '../search/searchValueDomain'
 import { ActionBar } from './ActionBar'
 import { KanbanCard } from './KanbanCard'
 import { KanbanColumn } from './KanbanColumn'
@@ -49,6 +50,7 @@ export function KanbanViewTemplate({
   movingRecordId = null,
   children,
   actionBar,
+  filters,
 }: KanbanViewTemplateProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -87,10 +89,11 @@ export function KanbanViewTemplate({
         if (cancelled) {
           return
         }
+        const groupDomain =
+          kanbanConfig?.groupByDomain ??
+          searchValueDomain({ model: page.model }, groupByFieldMeta)
         setGroupByRecords(
-          records.filter((record) =>
-            matchesKanbanDomain(record, kanbanConfig?.groupByDomain),
-          ),
+          records.filter((record) => matchesKanbanDomain(record, groupDomain)),
         )
       })
       .catch(() => {
@@ -107,7 +110,7 @@ export function KanbanViewTemplate({
     return () => {
       cancelled = true
     }
-  }, [groupByFieldMeta, kanbanConfig?.groupByDomain])
+  }, [groupByFieldMeta, kanbanConfig?.groupByDomain, page.model])
 
   const columns = useMemo(
     () =>
@@ -151,7 +154,12 @@ export function KanbanViewTemplate({
 
   const loadError = error ?? fieldsError
   if (loadError && rows.length === 0) {
-    return <p className="page-status page-status--error">{loadError}</p>
+    return (
+      <>
+        {filters}
+        <p className="page-status page-status--error">{loadError}</p>
+      </>
+    )
   }
 
   return (
@@ -164,6 +172,7 @@ export function KanbanViewTemplate({
         loadError ? <p className="page-status page-status--error">{loadError}</p> : undefined
       }
     >
+      {filters}
       <div className="kanban-board">
         {columns.map((column) => {
           const key = columnKey(column.value)

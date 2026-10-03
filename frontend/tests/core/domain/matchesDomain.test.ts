@@ -38,6 +38,24 @@ describe('matchesDomain', () => {
     expect(matchesDomain(record, [['priority', '<', 2]])).toBe(false)
   })
 
+  it('matches OR and grouped AND domains', () => {
+    expect(
+      matchesDomain(record, ['|', ['name', 'ilike', 'missing'], ['status', '=', 'todo']]),
+    ).toBe(true)
+    expect(
+      matchesDomain(record, ['|', ['name', 'ilike', 'missing'], ['status', '=', 'done']]),
+    ).toBe(false)
+    expect(
+      matchesDomain(record, [
+        '|',
+        '&',
+        ['name', 'ilike', 'Task'],
+        ['status', '=', 'todo'],
+        ['priority', '<', 0],
+      ]),
+    ).toBe(true)
+  })
+
   it('matches like and ilike operators', () => {
     expect(matchesDomain(record, [['name', 'like', 'Task']])).toBe(true)
     expect(matchesDomain(record, [['name', 'ilike', 'task a']])).toBe(true)

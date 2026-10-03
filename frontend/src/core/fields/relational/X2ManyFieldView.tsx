@@ -1,6 +1,9 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
+import { matchesDomain } from '../../domain/matchesDomain'
 import { useListColumns } from '../../listColumns'
 import { useDetailPathForModel, useListPageForModel } from '../../PagePathsContext'
+import { hasListSearch } from '../../search/domain'
+import { DomainSearchButton } from '../../search/DomainSearch'
 import { useModel } from '../../ModelContext'
 import { useModelFields } from '../useModelFields'
 import { parseX2ManyValue } from '../parseValues'
@@ -47,6 +50,7 @@ export function X2ManyFieldView({
     fallbackColumns,
   )
   const columns = columnControls.visibleColumns
+  const [listDomain, setListDomain] = useState<unknown[]>([])
   const { rows, loading: rowsLoading, error: rowsError } = useX2ManyRows(
     displayMode === 'list' ? modelName : null,
     value,
@@ -57,6 +61,10 @@ export function X2ManyFieldView({
     loading: recordsLoading,
     error: recordsError,
   } = useX2ManyRecords(displayMode === 'badge' ? modelName : null, value)
+  const filteredRows = useMemo(
+    () => rows.filter((row) => matchesDomain(row, listDomain)),
+    [listDomain, rows],
+  )
 
   if ((editMode === 'full' || editMode === 'link') && modelName) {
     return (
@@ -101,13 +109,19 @@ export function X2ManyFieldView({
         <span className="field-x2many__status field-x2many__status--error">{rowsError}</span>
       ) : null}
       <X2ManyRecordsTable
-        rows={rows}
+        rows={filteredRows}
         columns={columns}
         fieldsByName={fieldsByName}
         fieldSpecs={listPage?.field_specs}
         mode={mode === 'list' ? 'list' : 'detail'}
         detailPath={detailPath}
         columnControls={columnControls}
+        filterActive={listDomain.length > 0}
+        headerActions={
+          hasListSearch(listPage) ? (
+            <DomainSearchButton page={listPage} domain={listDomain} onChange={setListDomain} />
+          ) : undefined
+        }
       />
     </div>
   )
