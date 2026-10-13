@@ -158,10 +158,39 @@ def record_access_domain(env: Any, model: Any) -> list[Any]:
     ]
 
 
+def _owner_user_id_missing(value: Any) -> bool:
+    if value is None or value is False or value == "":
+        return True
+    if isinstance(value, dict):
+        return value.get("id") in (None, False, "")
+    return False
+
+
+def resolve_create_user_id(env: Any, value: Any, *, present: bool) -> Any:
+    """Return the ``user_id`` to store for a new record.
+
+    A missing or empty value becomes the logged-in user. Superuser
+    environments keep an explicit empty value so system records can stay
+    unowned.
+    """
+    if not present:
+        return env.uid
+    if getattr(env, "su", False):
+        return value
+    if _owner_user_id_missing(value):
+        return env.uid
+    return value
+
+
 def apply_create_defaults(env: Any, model: Any, vals: dict[str, Any]) -> None:
-    """Set ``user_id`` to the creating user when omitted."""
-    if "user_id" in getattr(model, "_fields", {}) and "user_id" not in vals:
-        vals["user_id"] = env.uid
+    """Set ``user_id`` to the creating user when omitted or empty."""
+    if "user_id" not in (getattr(model, "_fields", {}) or {}):
+        return
+    vals["user_id"] = resolve_create_user_id(
+        env,
+        vals.get("user_id"),
+        present="user_id" in vals,
+    )
 
 
 def _m2o_id(value: Any) -> int | None:
@@ -335,6 +364,7 @@ __all__ = [
     "has_owner_fields",
     "is_superuser",
     "record_access_domain",
+    "resolve_create_user_id",
     "user_group_ids",
     "validate_owner_assignment",
 ]

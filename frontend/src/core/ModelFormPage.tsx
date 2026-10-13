@@ -69,6 +69,27 @@ function parseRecordId(recordId: string | undefined): number | undefined {
   return Number.isNaN(parsed) ? undefined : parsed
 }
 
+function defaultOwnerRef(
+  user: { id: number; name: string; email: string } | null,
+): { id: number; display_name: string } | null {
+  if (!user) {
+    return null
+  }
+  const displayName = (user.name ?? '').trim() || user.email
+  return { id: user.id, display_name: displayName }
+}
+
+function withDefaultUserId(
+  record: ModelRecord,
+  user: { id: number; name: string; email: string } | null,
+): ModelRecord {
+  const owner = defaultOwnerRef(user)
+  if (!owner || relationalId(record.user_id) != null) {
+    return record
+  }
+  return { ...record, user_id: owner }
+}
+
 function relationalId(value: unknown): number | null {
   if (value == null || value === false) {
     return null
@@ -141,6 +162,7 @@ function useModelForm(
   const location = useLocation()
   const navigate = useNavigate()
   const isCreate = isCreateFormPage(page.path, recordId)
+  const currentUser = useOptionalAuth()?.user ?? null
   const listApiRoute = listApiRouteForPage(page.api_route, page.api_prefix)
   const locationInitialValues = useMemo(
     () => (location.state as { initialValues?: ModelRecord } | null)?.initialValues,
@@ -177,13 +199,19 @@ function useModelForm(
       return pickerRestoreBaseline(initialPickerRestore)
     }
     if (isCreate) {
-      return createInitialValues ?? null
+      return withDefaultUserId(createInitialValues ?? EMPTY_MODEL_RECORD, currentUser)
     }
     return null
   })
   const [values, setValues] = useState<ModelRecord>(() => {
     if (initialPickerRestore) {
       return pickFormValues(mergePickerRestoreDraft(initialPickerRestore), initialColumns)
+    }
+    if (isCreate) {
+      return pickFormValues(
+        withDefaultUserId(createInitialValues ?? EMPTY_MODEL_RECORD, currentUser),
+        initialColumns,
+      )
     }
     return {}
   })
@@ -272,7 +300,9 @@ function useModelForm(
     clearPendingPickerRestore(location.pathname, location.search)
 
     if (isCreate) {
-      applyLoadedRecord(createInitialValues ?? EMPTY_MODEL_RECORD)
+      applyLoadedRecord(
+        withDefaultUserId(createInitialValues ?? EMPTY_MODEL_RECORD, currentUser),
+      )
       setLoading(false)
       setLoadError(null)
       return
@@ -303,6 +333,7 @@ function useModelForm(
     }
   }, [
     createInitialValues,
+    currentUser,
     isCreate,
     applyLoadedRecord,
     location.pathname,
@@ -514,6 +545,7 @@ function useModelForm(
         {
           parentModelName: page.model,
           parentRecordId: parseRecordId(recordId),
+          defaultUserId: currentUser?.id,
         },
       )
 
@@ -558,6 +590,7 @@ function useModelForm(
   }, [
     applyLoadedRecord,
     columns,
+    currentUser,
     editableColumns,
     fieldsByName,
     isCreate,

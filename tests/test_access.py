@@ -312,6 +312,7 @@ def test_owner_assignment_requires_model_acl() -> None:
 def test_create_defaults_user_id_to_env_uid() -> None:
     env = MagicMock()
     env.uid = 7
+    env.su = False
     model = MagicMock()
     model._fields = {"user_id": object(), "group_id": object()}
     vals: dict[str, Any] = {"name": "Owned"}
@@ -321,6 +322,15 @@ def test_create_defaults_user_id_to_env_uid() -> None:
     explicit = {"name": "Assigned", "user_id": 3}
     apply_create_defaults(env, model, explicit)
     assert explicit["user_id"] == 3
+
+    empty = {"name": "Blank", "user_id": None}
+    apply_create_defaults(env, model, empty)
+    assert empty["user_id"] == 7
+
+    env.su = True
+    shared = {"name": "Shared", "user_id": None}
+    apply_create_defaults(env, model, shared)
+    assert shared["user_id"] is None
 
 
 def test_create_command_sets_default_user_id() -> None:

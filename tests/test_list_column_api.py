@@ -240,6 +240,7 @@ def _column_env(stores: dict[str, _Store]) -> MagicMock:
     users = _auth_users()
     model_cls = _task_model()
     env = MagicMock()
+    env.uid = 1
     env.sudo.return_value = env
     env.registry = {"project.task": model_cls}
 
@@ -440,7 +441,7 @@ def test_put_columns_replaces_layout_and_marks_definition_fields() -> None:
         for row in stores["core.page.list.column"].rows.values()
         if row["field_name"] == "description"
     )
-    assert created["user_id"] is None
+    assert created["user_id"] == 1
     assert created["group_id"] is None
     assert "legacy" not in by_name
 

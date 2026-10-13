@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
+import { useOptionalAuth } from '../../AuthContext'
 import { fetchModelRecordsRead } from '../../api'
 import { applyX2ManyRowFieldChange, mergeNestedDomainContext, parentValuesAsMany2One } from '../../formValues'
 import { useOptionalModelFormContext } from '../../ModelFormPage'
@@ -9,7 +10,7 @@ import { useDetailPathForModel, useListPageForModel } from '../../PagePathsConte
 import { hasListSearch } from '../../search/domain'
 import { DomainSearchButton } from '../../search/DomainSearch'
 import { Search } from '../../search/Search'
-import { parseX2ManyValue } from '../parseValues'
+import { parseRelationalRef, parseX2ManyValue } from '../parseValues'
 import { useModelFields } from '../useModelFields'
 import type { FieldMeta, RelationalRef, X2ManyRecord } from '../types'
 import type { ModelRecord } from '../../types'
@@ -60,6 +61,7 @@ export function X2ManyEditable({
   domainContext: domainContextProp,
 }: X2ManyEditableProps) {
   const modelName = field.related_model!
+  const currentUser = useOptionalAuth()?.user ?? null
   const { id: parentModelName } = useModel()
   const formContext = useOptionalModelFormContext()
   const domainContext = domainContextProp ?? formContext?.values
@@ -175,12 +177,22 @@ export function X2ManyEditable({
     setSearchOpen(false)
     const tempId = nextTempX2ManyRecordId(workingRecords)
     const draft = createEmptyX2ManyRecord(tempId, columns, fieldsByName)
+    if (
+      currentUser &&
+      fieldsByName.has('user_id') &&
+      parseRelationalRef(draft.user_id) == null
+    ) {
+      draft.user_id = {
+        id: currentUser.id,
+        display_name: (currentUser.name ?? '').trim() || currentUser.email,
+      }
+    }
     const parentRef = parentValuesAsMany2One(formContext?.values)
     if (inverseFieldName && parentRef && (draft[inverseFieldName] == null || draft[inverseFieldName] === '')) {
       draft[inverseFieldName] = parentRef
     }
     onChange(buildX2ManyValueFromRecords([...workingRecords, draft]))
-  }, [columns, fieldsByName, formContext?.values, inverseFieldName, onChange, workingRecords])
+  }, [columns, currentUser, fieldsByName, formContext?.values, inverseFieldName, onChange, workingRecords])
 
   return (
     <div className="field-x2many-editable">

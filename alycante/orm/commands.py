@@ -549,6 +549,7 @@ def create(
     from alycante.orm.access import (
         apply_create_defaults,
         check_record_operation,
+        resolve_create_user_id,
         validate_owner_assignment,
     )
 
@@ -594,8 +595,12 @@ def create(
                         record=None,
                     )
                 )
-                if "user_id" in parent_model._fields and "user_id" not in parent_prepared:
-                    parent_prepared["user_id"] = uid
+                if "user_id" in parent_model._fields:
+                    parent_prepared["user_id"] = resolve_create_user_id(
+                        env,
+                        parent_prepared.get("user_id"),
+                        present="user_id" in parent_prepared,
+                    )
                 parent_table = parent_model._table
                 assert parent_table is not None
                 parent_columns = list(parent_prepared.keys()) + [
