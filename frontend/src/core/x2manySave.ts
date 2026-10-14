@@ -84,7 +84,7 @@ export async function saveNestedX2ManyRecords(
   options: SaveNestedX2ManyOptions = {},
 ): Promise<ModelRecord> {
   const nextValues: ModelRecord = { ...values }
-  const { parentModelName, parentRecordId, defaultUserId } = options
+  const { parentModelName, parentRecordId } = options
 
   for (const fieldName of parentFieldNames) {
     const field = parentFieldsByName.get(fieldName)

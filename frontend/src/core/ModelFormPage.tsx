@@ -545,7 +545,6 @@ function useModelForm(
         {
           parentModelName: page.model,
           parentRecordId: parseRecordId(recordId),
-          defaultUserId: currentUser?.id,
         },
       )
 
@@ -590,7 +589,6 @@ function useModelForm(
   }, [
     applyLoadedRecord,
     columns,
-    currentUser,
     editableColumns,
     fieldsByName,
     isCreate,
