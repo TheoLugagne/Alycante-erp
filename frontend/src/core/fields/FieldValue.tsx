@@ -12,10 +12,22 @@ export interface FieldValueProps {
   domain?: FieldSnippetProps['domain']
   domainContext?: FieldSnippetProps['domainContext']
   pickerTarget?: PickerReturnTarget
+  commitToForm?: boolean
   onChange?: (value: unknown) => void
 }
 
-export function FieldValue({ field, value, mode, widget, options, domain, domainContext, pickerTarget, onChange }: FieldValueProps) {
+export function FieldValue({
+  field,
+  value,
+  mode,
+  widget,
+  options,
+  domain,
+  domainContext,
+  pickerTarget,
+  commitToForm,
+  onChange,
+}: FieldValueProps) {
   const Component = resolveFieldComponent(field, widget)
   const isReadonlyInEdit = mode === 'edit' && field.readonly
   const effectiveMode = isReadonlyInEdit ? 'detail' : mode
@@ -30,6 +42,7 @@ export function FieldValue({ field, value, mode, widget, options, domain, domain
       domain={domain}
       domainContext={domainContext}
       pickerTarget={pickerTarget}
+      commitToForm={commitToForm}
       onChange={isReadonlyInEdit ? undefined : onChange}
     />
   )

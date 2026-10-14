@@ -107,6 +107,7 @@ async function openPicker(props: {
   noCreate?: boolean
   createInModal?: boolean
   fieldName?: string
+  commitToForm?: boolean
   pickerTarget?: {
     fieldName: string
     nestedFieldName?: string
@@ -143,6 +144,7 @@ async function openPicker(props: {
           noCreate: props.noCreate,
           createInModal: props.createInModal,
           fieldName: props.fieldName,
+          commitToForm: props.commitToForm,
           pickerTarget: props.pickerTarget,
         }),
       ),
@@ -220,6 +222,21 @@ describe('RelationalPicker', () => {
 
     expect(setFieldValueMock).toHaveBeenCalledWith('status_id', { id: 9, display_name: 'Blocked' })
     expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('applies a search-filter selection through onChange while a form is open', async () => {
+    const onChange = vi.fn()
+    const { searchProps } = await openPicker({
+      relatedModel: 'project.status',
+      fieldName: 'status_id',
+      commitToForm: false,
+      onChange,
+    })
+
+    searchProps?.onSelect([{ id: 9, display_name: 'Done' }])
+
+    expect(onChange).toHaveBeenCalledWith({ id: 9, display_name: 'Done' })
+    expect(setFieldValueMock).not.toHaveBeenCalled()
   })
 
   it('updates nested x2many rows when the create modal saves a record', async () => {

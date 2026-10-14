@@ -83,12 +83,14 @@ function ConditionValue({
   value,
   domain,
   statusNames,
+  commitToForm = false,
   onChange,
 }: {
   field: FieldMeta | undefined
   value: unknown
   domain?: unknown[]
   statusNames?: Map<number, string>
+  commitToForm?: boolean
   onChange: (value: unknown) => void
 }) {
   if (!field) {
@@ -111,6 +113,7 @@ function ConditionValue({
       value={shownValue}
       mode="edit"
       domain={domain}
+      commitToForm={commitToForm}
       onChange={onChange}
     />
   )
@@ -228,6 +231,7 @@ function DomainSearchPanel({
                   value={row.value}
                   domain={searchValueDomain(page, fieldsByName.get(row.field))}
                   statusNames={statusNames}
+                  commitToForm={false}
                   onChange={(value) => {
                     if (isStatusField(fieldsByName.get(row.field))) {
                       rememberStatusName?.(value)

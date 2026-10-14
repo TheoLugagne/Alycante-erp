@@ -59,5 +59,7 @@ export interface FieldSnippetProps {
   domain?: FieldSpec['domain']
   domainContext?: ModelRecord
   pickerTarget?: PickerReturnTarget
+  /** When false, a relational selection stays on this field instead of the surrounding form. */
+  commitToForm?: boolean
   onChange?: (value: unknown) => void
 }

@@ -22,6 +22,8 @@ export interface RelationalPickerProps {
   createInModal?: boolean
   fieldName?: string
   pickerTarget?: PickerReturnTarget
+  /** Write the selection onto the surrounding form. Search filters pass false. */
+  commitToForm?: boolean
   inputClassName?: string
 }
 
@@ -36,6 +38,7 @@ export function RelationalPicker({
   createInModal = true,
   fieldName,
   pickerTarget,
+  commitToForm = true,
   inputClassName = 'field-input field-input--many2one',
 }: RelationalPickerProps) {
   const { t } = useTranslation()
@@ -79,7 +82,7 @@ export function RelationalPicker({
 
   const commitSelection = useCallback(
     (record: RelationalRef | null) => {
-      if (formContext && returnTarget.fieldName) {
+      if (commitToForm && formContext && returnTarget.fieldName) {
         const isNested =
           returnTarget.nestedFieldName != null &&
           returnTarget.nestedFieldName !== '' &&
@@ -101,7 +104,7 @@ export function RelationalPicker({
 
       onChange?.(record)
     },
-    [formContext, onChange, returnTarget],
+    [commitToForm, formContext, onChange, returnTarget],
   )
 
   function handleCreateNew() {
