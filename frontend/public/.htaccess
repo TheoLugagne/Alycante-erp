@@ -1,0 +1,12 @@
+# SPA fallback. Apache only has a real file for "/". A refresh of a client
+# route such as /workspace/workspaces/1/browse otherwise returns 404 before
+# the app boots. Existing files (JS, CSS, images) and /api/ stay untouched.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+  RewriteRule ^index\.html$ - [L]
+  RewriteCond %{REQUEST_URI} !^/api/
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . /index.html [L]
+</IfModule>
