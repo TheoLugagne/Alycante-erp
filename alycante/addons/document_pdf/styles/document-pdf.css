@@ -1,0 +1,72 @@
+.document-pdf-import {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  margin-bottom: 0.75rem;
+  position: relative;
+}
+
+.document-pdf-import__input {
+  border: 0;
+  clip: rect(0, 0, 0, 0);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.document-pdf-viewer {
+  background: var(--color-surface);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  margin: -2rem -2.5rem;
+  min-height: calc(100vh - 3.25rem);
+  width: calc(100% + 5rem);
+}
+
+.document-pdf-viewer--message {
+  display: block;
+  margin: 0;
+  min-height: 0;
+  width: auto;
+}
+
+.document-pdf-viewer__header {
+  align-items: center;
+  background: var(--color-surface-muted);
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 12px 32px;
+}
+
+.document-pdf-viewer__meta {
+  min-width: 0;
+}
+
+.document-pdf-viewer__title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.document-pdf-viewer__frame {
+  background: #fff;
+  border: 0;
+  /* Chromium's embedded viewer draws its toolbar but not the pages when the
+     frame inherits color-scheme: dark. */
+  color-scheme: light;
+  height: 100%;
+  min-height: calc(100vh - 3.25rem - 5.5rem);
+  width: 100%;
+}
