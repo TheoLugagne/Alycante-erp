@@ -89,6 +89,56 @@ def location_for_payload(data: bytes) -> str:
     return f"{digest[:2]}/{digest}"
 
 
+def stored_filestore_location(location: Any) -> str | None:
+    """Return the canonical relative path when *location* names an existing file."""
+    if not isinstance(location, str) or not location.strip():
+        return None
+    store = get_filestore()
+    try:
+        path = store.resolve(location)
+    except ValueError:
+        return None
+    if not path.is_file():
+        return None
+    return store.relative_path(path.name)
+
+
+def explicit_filestore_locations(
+    model: type[Model],
+    vals: dict[str, Any],
+    *,
+    create: bool,
+) -> dict[str, str]:
+    """Accept a create-time location when no body field owns ``content_type``.
+
+    Text, HTML, and Markdown keep the ``content_{type}`` path. Binary types
+    such as PDF have no body field, so a caller may pass ``content_location``
+    after :meth:`FileStore.put` when that path already points at the file.
+    """
+    if not create:
+        return {}
+    content_type = vals.get(_CONTENT_TYPE_FIELD)
+    if not content_type:
+        return {}
+
+    updates: dict[str, str] = {}
+    for location_name in location_column_names(model):
+        if location_name not in vals:
+            continue
+        if _field_for_content_type(model, location_name, content_type) is not None:
+            continue
+        raw = vals.get(location_name)
+        if raw in (None, ""):
+            continue
+        location = stored_filestore_location(raw)
+        if location is None:
+            raise ValidationError(
+                f"{location_name} must point at a file in the filestore."
+            )
+        updates[location_name] = location
+    return updates
+
+
 def location_for_domain_value(field: Field, value: Any) -> str | None:
     """Hash a domain comparison value to a filestore location (no file write)."""
     payload = encode_filestore_payload(field, value, validate=False)
@@ -440,7 +490,11 @@ def hydrate_filestore_rows(
                 and not getattr(field, "inherited", False)
             ]
             body: str | None
-            if not location:
+            if active is None:
+                # No ``content_{type}`` field (PDF and other binary types).
+                # Leave the text bodies empty and do not decode the file.
+                body = None
+            elif not location:
                 body = ""
             else:
                 body = _load_location_bytes(
@@ -453,9 +507,7 @@ def hydrate_filestore_rows(
                 if name not in requested:
                     continue
                 field = model._fields[name]
-                if active is None:
-                    value = field.convert_to_record(body) if len(siblings) == 1 else None
-                elif name == active:
+                if name == active:
                     value = field.convert_to_record(body)
                 else:
                     value = None
@@ -671,6 +723,7 @@ __all__ = [
     "collect_locations_from_rows",
     "compile_filestore_domain_leaf",
     "encode_filestore_payload",
+    "explicit_filestore_locations",
     "extra_filestore_select_columns",
     "fetch_filestore_context",
     "has_filestore_writes",
@@ -684,5 +737,6 @@ __all__ = [
     "persist_filestore_writes",
     "release_unreferenced_locations",
     "remaining_location_counts",
+    "stored_filestore_location",
     "validate_filestore_fields",
 ]

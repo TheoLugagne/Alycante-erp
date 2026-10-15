@@ -330,3 +330,5 @@ export function ModelListPage({ page }: ModelListPageProps) {
     />
   )
 }
+
+ModelListPage.displayName = 'ModelListPage'

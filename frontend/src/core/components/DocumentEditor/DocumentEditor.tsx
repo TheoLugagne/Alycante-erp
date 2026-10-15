@@ -13,6 +13,8 @@ import type { WikilinkPageOption } from '../../fields/richText/WikilinkExtension
 import { DocumentContentEditor, type MarkdownViewMode } from './DocumentContentEditor'
 import { contentFieldForType } from './documentEditorShared'
 
+const EDITABLE_CONTENT_TYPES = new Set(['html', 'markdown', 'text'])
+
 interface DocumentFormFieldProps {
   fieldName: string
   value: unknown
@@ -20,6 +22,26 @@ interface DocumentFormFieldProps {
   fieldErrors: Record<string, string>
   setFieldValue: (name: string, value: unknown) => void
   style?: CSSProperties
+}
+
+function fieldsForEditorSettings(
+  fieldName: string,
+  fieldsByName: Map<string, FieldMeta>,
+): Map<string, FieldMeta> {
+  if (fieldName !== 'content_type') {
+    return fieldsByName
+  }
+  const field = fieldsByName.get(fieldName)
+  if (!field?.selection) {
+    return fieldsByName
+  }
+  const selection = field.selection.filter((option) => EDITABLE_CONTENT_TYPES.has(option.value))
+  if (selection.length === field.selection.length) {
+    return fieldsByName
+  }
+  const next = new Map(fieldsByName)
+  next.set(fieldName, { ...field, selection })
+  return next
 }
 
 function DocumentFormField({
@@ -30,7 +52,8 @@ function DocumentFormField({
   setFieldValue,
   style,
 }: DocumentFormFieldProps) {
-  const field = fieldsByName.get(fieldName)
+  const editorFields = fieldsForEditorSettings(fieldName, fieldsByName)
+  const field = editorFields.get(fieldName)
   const fieldError = fieldErrors[fieldName]
   const errorId = `field-${fieldName}-error`
   const showRequiredMarker = field?.required && !field.readonly
@@ -38,7 +61,7 @@ function DocumentFormField({
   return (
     <div className="model-form__row" style={style}>
       <label className="model-form__label" htmlFor={`field-${fieldName}`}>
-        {fieldLabel(fieldName, fieldsByName)}
+        {fieldLabel(fieldName, editorFields)}
         {showRequiredMarker ? (
           <span className="model-form__required" aria-hidden="true">
             {' *'}
@@ -55,7 +78,7 @@ function DocumentFormField({
           fieldName={fieldName}
           value={value}
           mode="edit"
-          fieldsByName={fieldsByName}
+          fieldsByName={editorFields}
           onChange={(nextValue) => setFieldValue(fieldName, nextValue)}
         />
         {fieldError ? (

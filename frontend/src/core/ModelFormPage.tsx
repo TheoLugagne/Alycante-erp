@@ -1069,3 +1069,5 @@ export function ModelFormPage({
     </ModelFormContext.Provider>
   )
 }
+
+ModelFormPage.displayName = 'ModelFormPage'

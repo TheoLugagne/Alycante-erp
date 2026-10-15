@@ -1,4 +1,4 @@
-import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
+import { lazy, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react'
 import { getPageModuleLoader } from '../generated/addonModules'
 import { fetchPages } from './api'
 import { wrapPageWithExtensions } from './wrapPageWithExtensions'
@@ -42,7 +42,7 @@ export async function discoverPages(): Promise<DiscoveredPage[]> {
       page,
       Component: lazy(async () => {
         const loaded = (await loader()) as {
-          default: ComponentType<AddonPageProps>
+          default: (props: AddonPageProps) => ReactNode
           pageDefinition?: { deferViewPatching?: boolean }
         }
         return {

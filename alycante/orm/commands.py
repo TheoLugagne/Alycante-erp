@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any, Iterable, Sequence
 from alycante.orm.domains import build_domain_query, parse_order
 from alycante.orm.filestore import (
     collect_locations_from_rows,
+    explicit_filestore_locations,
     extra_filestore_select_columns,
     fetch_filestore_context,
     has_filestore_writes,
@@ -629,6 +630,9 @@ def create(
                 vals,
                 existing=None,
                 record=recordset,
+            )
+            location_updates.update(
+                explicit_filestore_locations(model, vals, create=True)
             )
             prepared.update(location_updates)
             columns = list(prepared.keys()) + [
