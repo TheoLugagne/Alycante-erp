@@ -5,6 +5,7 @@ import { TableOfContents } from '@/core/components/TableOfContents'
 import type { AddonPageProps } from '@/core/types'
 import { deleteDocumentRecord } from './PageActionsMenu'
 import { TemplatePicker } from './TemplatePicker'
+import { useWorkspaceBrowserActions } from './workspaceBrowserActions'
 import { WorkspaceShellHeader } from './WorkspaceShellHeader'
 import { WorkspaceDocumentPanel, workspacePageOptions } from './WorkspaceDocumentPanel'
 import { WorkspacePageHeader } from './WorkspacePageHeader'
@@ -75,7 +76,7 @@ function WorkspaceMainPanel({
   const [backlinksCollapsed, setBacklinksCollapsed] = useState(false)
   const [contentSnapshot, setContentSnapshot] = useState<{
     content: string
-    contentType: 'html' | 'markdown' | 'text'
+    contentType: 'html' | 'markdown' | 'text' | 'pdf'
   }>({ content: '', contentType: 'markdown' })
 
   const pageOptions = useMemo(() => workspacePageOptions(sidebar.tree), [sidebar.tree])
@@ -202,15 +203,17 @@ function WorkspaceMainPanel({
       />
 
       <div className="workspace-browser__editor-layout">
-        <TableOfContents
-          content={contentSnapshot.content}
-          contentType={contentSnapshot.contentType}
-          className="workspace-browser__toc"
-          onHeadingClick={(heading) => {
-            const target = document.getElementById(heading.id)
-            target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-          }}
-        />
+        {contentSnapshot.contentType === 'pdf' ? null : (
+          <TableOfContents
+            content={contentSnapshot.content}
+            contentType={contentSnapshot.contentType}
+            className="workspace-browser__toc"
+            onHeadingClick={(heading) => {
+              const target = document.getElementById(heading.id)
+              target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }}
+          />
+        )}
 
         <div className="workspace-browser__editor">
           <WorkspaceDocumentPanel
@@ -437,6 +440,7 @@ export default function WorkspaceBrowser({ page }: AddonPageProps) {
     void refreshSidebar()
   }, [refreshSidebar])
 
+  const browserActions = useWorkspaceBrowserActions()
   const bothPanelsCollapsed = leftSidebarCollapsed && rightPanelCollapsed
 
   const toggleBothPanels = useCallback(() => {
@@ -446,11 +450,19 @@ export default function WorkspaceBrowser({ page }: AddonPageProps) {
   }, [bothPanelsCollapsed])
 
   if (loading) {
-    return <p className="page-status">{page.name ?? 'Workspace'} — loading…</p>
+    return (
+      <div className="workspace-page workspace-browser" data-view="workspace-browser">
+        <p className="page-status">{page.name ?? 'Workspace'} — loading…</p>
+      </div>
+    )
   }
 
   if (error || !sidebar) {
-    return <p className="page-status page-status--error">{error ?? 'Workspace not found.'}</p>
+    return (
+      <div className="workspace-page workspace-browser" data-view="workspace-browser">
+        <p className="page-status page-status--error">{error ?? 'Workspace not found.'}</p>
+      </div>
+    )
   }
 
   return (
@@ -462,14 +474,19 @@ export default function WorkspaceBrowser({ page }: AddonPageProps) {
         activeView="browser"
         graphPageId={selectedPageId}
         extraActions={
-          <button
-            type="button"
-            className="action-bar__btn"
-            aria-expanded={!bothPanelsCollapsed}
-            onClick={toggleBothPanels}
-          >
-            {bothPanelsCollapsed ? 'Show panels' : 'Hide panels'}
-          </button>
+          <>
+            {browserActions.map((action) => (
+              <action.Component key={action.id} />
+            ))}
+            <button
+              type="button"
+              className="action-bar__btn"
+              aria-expanded={!bothPanelsCollapsed}
+              onClick={toggleBothPanels}
+            >
+              {bothPanelsCollapsed ? 'Show panels' : 'Hide panels'}
+            </button>
+          </>
         }
       />
 

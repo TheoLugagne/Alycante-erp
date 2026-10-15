@@ -1,0 +1,88 @@
+.workspace-pdf-import {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  position: relative;
+}
+
+.workspace-pdf-import__input {
+  border: 0;
+  clip: rect(0, 0, 0, 0);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.workspace-pdf-viewer {
+  background: var(--color-surface);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  margin: -2rem -2.5rem;
+  min-height: calc(100vh - 3.25rem);
+  width: calc(100% + 5rem);
+}
+
+.workspace-pdf-viewer--message {
+  display: block;
+  margin: 0;
+  min-height: 0;
+  width: auto;
+}
+
+.workspace-pdf-viewer__header {
+  align-items: center;
+  background: var(--color-surface-muted);
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 12px 32px;
+}
+
+.workspace-pdf-viewer__meta {
+  min-width: 0;
+}
+
+.workspace-pdf-viewer__title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-browser .document-editor.workspace-pdf-document .workspace-pdf-document__canvas {
+  display: flex;
+  flex: 1 0 auto;
+  min-height: 100vh;
+  padding: 0;
+}
+
+.workspace-pdf-document__frame {
+  background: #fff;
+  border: 0;
+  color-scheme: light;
+  flex: 1 0 auto;
+  height: 100vh;
+  min-height: 100vh;
+  width: 100%;
+}
+
+.workspace-browser:has(.workspace-pdf-document) .workspace-browser__main-grid {
+  grid-template-rows: auto minmax(100vh, auto);
+}
+
+.workspace-browser:has(.workspace-pdf-document) .workspace-browser__editor-layout,
+.workspace-browser:has(.workspace-pdf-document) .workspace-browser__editor,
+.workspace-browser .document-editor.workspace-pdf-document {
+  height: auto;
+  min-height: 100vh;
+}

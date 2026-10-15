@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { contentFieldForType, DocumentEditorBody } from '../../document/views/documentEditor'
+import { contentFieldForType, DocumentEditorBody, type DocumentEditorBodyProps } from '../../document/views/documentEditor'
 import { createWikilinkExtensions } from '@/core/fields/richText/WikilinkExtension'
 import { ModelFormPage, useModelFormContext } from '@/core/ModelFormPage'
 import type { PageDefinition } from '@/core/types'
@@ -9,6 +9,7 @@ import { useEmbeddedDatabaseModal } from './EmbeddedDatabaseModal'
 import { flattenTree } from './workspaceApi'
 import { workspaceEditorExtensions } from '@/core/workspace/workspaceEditorExtensions'
 import { useMemo } from 'react'
+import { useWorkspacePdfBody } from './workspaceDocumentBody'
 
 const DOCUMENT_PAGE: PageDefinition = {
   page_id: 'document.document.form',
@@ -23,7 +24,7 @@ const DOCUMENT_PAGE: PageDefinition = {
 
 interface ContentSnapshot {
   content: string
-  contentType: 'html' | 'markdown' | 'text'
+  contentType: 'html' | 'markdown' | 'text' | 'pdf'
 }
 
 interface WorkspaceDocumentPanelProps {
@@ -56,9 +57,13 @@ function ContentSnapshotBridge({
   const contentType =
     values.content_type === 'html'
       ? 'html'
-      : values.content_type === 'text'
-        ? 'text'
-        : 'markdown'
+      : values.content_type === 'markdown'
+        ? 'markdown'
+        : values.content_type === 'text'
+          ? 'text'
+          : values.content_type === 'pdf'
+            ? 'pdf'
+            : 'markdown'
   const contentField = contentFieldForType(values.content_type)
   const content = values[contentField]
 
@@ -79,11 +84,12 @@ function AutoSaveOnLoad({
   enabled?: boolean
   onComplete?: () => void
 }) {
-  const { loading, saving, save, afterSave } = useModelFormContext()
+  const { loading, saving, save, afterSave, values } = useModelFormContext()
   const triggeredRef = useRef(false)
+  const pdf = values.content_type === 'pdf'
 
   useEffect(() => {
-    if (!enabled || loading || saving || triggeredRef.current) {
+    if (!enabled || pdf || loading || saving || triggeredRef.current) {
       return
     }
 
@@ -94,7 +100,7 @@ function AutoSaveOnLoad({
       }
       onComplete?.()
     })
-  }, [afterSave, enabled, loading, onComplete, save, saving])
+  }, [afterSave, enabled, loading, onComplete, pdf, save, saving])
 
   return null
 }
@@ -109,6 +115,7 @@ function AutoSaveOnChange({
   debounceMs?: number
 }) {
   const { values, isFormChanged, loading, save, afterSave } = useModelFormContext()
+  const pdf = values.content_type === 'pdf'
   const timerRef = useRef<number | null>(null)
   const saveRef = useRef(save)
   const afterSaveRef = useRef(afterSave)
@@ -124,7 +131,7 @@ function AutoSaveOnChange({
   }, [documentId])
 
   useEffect(() => {
-    if (!enabled || loading || !isFormChanged) {
+    if (!enabled || pdf || loading || !isFormChanged) {
       if (timerRef.current != null) {
         window.clearTimeout(timerRef.current)
         timerRef.current = null
@@ -151,7 +158,7 @@ function AutoSaveOnChange({
         timerRef.current = null
       }
     }
-  }, [debounceMs, documentId, enabled, isFormChanged, loading, values])
+  }, [debounceMs, documentId, enabled, isFormChanged, loading, pdf, values])
 
   return null
 }
@@ -225,19 +232,59 @@ export function WorkspaceDocumentPanel({
         <AutoSaveOnLoad enabled={saveOnLoad && canManage} onComplete={onSaveOnLoadComplete} />
         <AutoSaveOnChange documentId={documentId} enabled={canManage} />
         <ContentSnapshotBridge onChange={onContentChange} />
-        <DocumentEditorBody
+        <WorkspaceDocumentEditor
+          documentId={documentId}
           page={documentPage}
-          htmlEditorExtensions={editorExtensions}
-          wikiPageOptions={wikiPages}
+          editorExtensions={editorExtensions}
+          wikiPages={wikiPages}
           onPageSelect={onPageSelect}
-          headerExtra={canManage ? <DocumentTemplateToggle /> : undefined}
-          showCancel={false}
-          showSettings={false}
-          readOnly={!canManage}
+          canManage={canManage}
         />
-        <EmbeddedBlocksFromEditor />
       </ModelFormPage>
       {canManage ? embeddedModal : null}
+    </>
+  )
+}
+
+function WorkspaceDocumentEditor({
+  documentId,
+  page,
+  editorExtensions,
+  wikiPages,
+  onPageSelect,
+  canManage,
+}: {
+  documentId: number
+  page: PageDefinition
+  editorExtensions: DocumentEditorBodyProps['htmlEditorExtensions']
+  wikiPages: DocumentEditorBodyProps['wikiPageOptions']
+  onPageSelect?: (pageId: number) => void
+  canManage: boolean
+}) {
+  const { values } = useModelFormContext()
+  const renderPdf = useWorkspacePdfBody()
+
+  if (values.content_type === 'pdf') {
+    return renderPdf ? (
+      <>{renderPdf(documentId)}</>
+    ) : (
+      <p className="page-status">Loading PDF…</p>
+    )
+  }
+
+  return (
+    <>
+      <DocumentEditorBody
+        page={page}
+        htmlEditorExtensions={editorExtensions}
+        wikiPageOptions={wikiPages}
+        onPageSelect={onPageSelect}
+        headerExtra={canManage ? <DocumentTemplateToggle /> : undefined}
+        showCancel={false}
+        showSettings={false}
+        readOnly={!canManage}
+      />
+      <EmbeddedBlocksFromEditor />
     </>
   )
 }
