@@ -159,6 +159,9 @@
 }
 
 .workspace-browser__toc {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   position: sticky;
   top: 16px;
   max-height: calc(100vh - 12rem);
@@ -324,6 +327,13 @@
   gap: 8px;
 }
 
+.workspace-page-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
 .workspace-page-header__toolbar button {
   align-items: center;
   background: var(--color-surface);
@@ -340,7 +350,8 @@
   padding: 0 10px;
 }
 
-.workspace-page-header__favorite {
+.workspace-page-header__favorite,
+.workspace-page-header__index-toggle {
   min-width: 2rem;
   padding: 0;
 }

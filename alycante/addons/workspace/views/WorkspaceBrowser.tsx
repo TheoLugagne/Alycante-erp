@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { PropertyPanel, type PropertyEntry } from '@/core/components/PropertyPanel'
-import { TableOfContents } from '@/core/components/TableOfContents'
+import { extractHeadings, TableOfContents } from '@/core/components/TableOfContents'
 import type { AddonPageProps } from '@/core/types'
 import { deleteDocumentRecord } from './PageActionsMenu'
 import { TemplatePicker } from './TemplatePicker'
@@ -49,6 +49,8 @@ interface WorkspaceMainPanelProps {
   onDocumentConverted: () => void
   rightPanelCollapsed: boolean
   onToggleRightPanel: () => void
+  indexCollapsed: boolean
+  onToggleIndex: () => void
   canManage: boolean
 }
 
@@ -65,6 +67,8 @@ function WorkspaceMainPanel({
   onDocumentConverted,
   rightPanelCollapsed,
   onToggleRightPanel,
+  indexCollapsed,
+  onToggleIndex,
   canManage,
 }: WorkspaceMainPanelProps) {
   const [properties, setProperties] = useState<PropertyEntry[]>([])
@@ -80,6 +84,13 @@ function WorkspaceMainPanel({
   }>({ content: '', contentType: 'markdown' })
 
   const pageOptions = useMemo(() => workspacePageOptions(sidebar.tree), [sidebar.tree])
+
+  const hasPageIndex = useMemo(() => {
+    if (contentSnapshot.contentType === 'pdf' || contentSnapshot.contentType === 'text') {
+      return false
+    }
+    return extractHeadings(contentSnapshot.content, contentSnapshot.contentType).length > 0
+  }, [contentSnapshot.content, contentSnapshot.contentType])
 
   const loadProperties = useCallback(async () => {
     setPropertiesLoading(true)
@@ -187,6 +198,19 @@ function WorkspaceMainPanel({
         isFavorite={favoriteIds.has(documentId)}
         properties={mergedProperties}
         onToggleFavorite={() => void handleToggleFavorite()}
+        leading={
+          hasPageIndex && indexCollapsed ? (
+            <button
+              type="button"
+              className="workspace-page-header__index-toggle"
+              aria-label="Show page index"
+              title="Show page index"
+              onClick={onToggleIndex}
+            >
+              ›
+            </button>
+          ) : null
+        }
         pageActions={
           canManage
             ? {
@@ -203,17 +227,29 @@ function WorkspaceMainPanel({
       />
 
       <div className="workspace-browser__editor-layout">
-        {contentSnapshot.contentType === 'pdf' ? null : (
-          <TableOfContents
-            content={contentSnapshot.content}
-            contentType={contentSnapshot.contentType}
-            className="workspace-browser__toc"
-            onHeadingClick={(heading) => {
-              const target = document.getElementById(heading.id)
-              target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-            }}
-          />
-        )}
+        {hasPageIndex && !indexCollapsed ? (
+          <div className="workspace-browser__toc">
+            <div className="workspace-browser__panel-toolbar">
+              <button
+                type="button"
+                className="workspace-browser__panel-collapse"
+                aria-label="Hide page index"
+                title="Hide page index"
+                onClick={onToggleIndex}
+              >
+                ‹
+              </button>
+            </div>
+            <TableOfContents
+              content={contentSnapshot.content}
+              contentType={contentSnapshot.contentType === 'html' ? 'html' : 'markdown'}
+              onHeadingClick={(heading) => {
+                const target = document.getElementById(heading.id)
+                target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }}
+            />
+          </div>
+        ) : null}
 
         <div className="workspace-browser__editor">
           <WorkspaceDocumentPanel
@@ -323,6 +359,7 @@ export default function WorkspaceBrowser({ page }: AddonPageProps) {
   const [documentReloadKey, setDocumentReloadKey] = useState(0)
   const [leftSidebarCollapsed, setLeftSidebarCollapsed] = useState(false)
   const [rightPanelCollapsed, setRightPanelCollapsed] = useState(false)
+  const [indexCollapsed, setIndexCollapsed] = useState(false)
   const [autoSavePageId, setAutoSavePageId] = useState<number | null>(null)
 
   const selectedPageId = useMemo(() => {
@@ -551,6 +588,8 @@ export default function WorkspaceBrowser({ page }: AddonPageProps) {
               onDocumentConverted={() => setDocumentReloadKey((current) => current + 1)}
               rightPanelCollapsed={rightPanelCollapsed}
               onToggleRightPanel={() => setRightPanelCollapsed((current) => !current)}
+              indexCollapsed={indexCollapsed}
+              onToggleIndex={() => setIndexCollapsed((current) => !current)}
               canManage={Boolean(sidebar.can_manage)}
             />
           ) : (

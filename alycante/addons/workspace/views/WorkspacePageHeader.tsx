@@ -6,6 +6,7 @@ interface WorkspacePageHeaderProps {
   isFavorite: boolean
   properties: PropertyEntry[]
   onToggleFavorite: () => void
+  leading?: ReactNode
   actions?: ReactNode
   pageActions?: ComponentProps<typeof PageActionsMenu>
 }
@@ -14,6 +15,7 @@ export function WorkspacePageHeader({
   isFavorite,
   properties,
   onToggleFavorite,
+  leading,
   actions,
   pageActions,
 }: WorkspacePageHeaderProps) {
@@ -22,20 +24,23 @@ export function WorkspacePageHeader({
   return (
     <header className="workspace-page-header">
       <div className="workspace-page-header__toolbar">
-        <button
-          type="button"
-          className={
-            isFavorite
-              ? 'workspace-page-header__favorite workspace-page-header__favorite--active'
-              : 'workspace-page-header__favorite'
-          }
-          aria-pressed={isFavorite}
-          onClick={onToggleFavorite}
-        >
-          {isFavorite ? '★' : '☆'}
-        </button>
-        {actions}
-        {pageActions ? <PageActionsMenu {...pageActions} /> : null}
+        {leading}
+        <div className="workspace-page-header__actions">
+          <button
+            type="button"
+            className={
+              isFavorite
+                ? 'workspace-page-header__favorite workspace-page-header__favorite--active'
+                : 'workspace-page-header__favorite'
+            }
+            aria-pressed={isFavorite}
+            onClick={onToggleFavorite}
+          >
+            {isFavorite ? '★' : '☆'}
+          </button>
+          {actions}
+          {pageActions ? <PageActionsMenu {...pageActions} /> : null}
+        </div>
       </div>
 
       {badges.length > 0 ? (
