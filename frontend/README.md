@@ -6,7 +6,7 @@ React 19 + TypeScript + Vite shell for the Alycante platform. The UI loads menus
 
 - Node.js with `npm`
 - Backend running on **http://127.0.0.1:8000** (or adjust the Vite proxy in `vite.config.ts`)
-- Project `.env` at the repository root (see [Configuration](../docs/configuration.md))
+- Project `.env` at the repository root (see [Configuration](../docs/operations/configuration.md))
 
 ## Scripts
 
@@ -44,7 +44,7 @@ Generated output: `src/generated/addonModules.ts` (do not edit by hand).
 3. `discoverStyles()` imports manifest-declared addon CSS the same way
 4. `AppShell` loads core styles from `src/core/styles/index.css`
 
-See [Frontend architecture](../docs/architecture/frontend.md) for details.
+See [Frontend architecture](../docs/frontend/shell-and-discovery.md) for details.
 
 ## Core layout
 
@@ -71,10 +71,11 @@ vite.config.ts
 - **Extension pages**: same folder, `inherit` + `viewPatches` with xpath `target` to patch another page's JSX tree
 - **Styles**: `styles/*.css` declared in manifest `styles[]`
 
-See [Views and pages](../docs/guides/views-and-pages.md) for examples, xpath targeting, and patch positions. See [Manifest](../docs/manifest.md) for `pages[]` and `styles[]`.
+See [Views and pages](../docs/pages-and-views/page-definition.md) and [View inheritance](../docs/pages-and-views/view-inheritance.md) for examples, xpath targeting, and patch positions. See [Manifest](../docs/modules/manifest.md) for `pages[]` and `styles[]`.
 
 ## Related
 
-- [Configuration](../docs/configuration.md)
-- [Setup scripts](../docs/setup-scripts.md)
-- [Frontend architecture](../docs/architecture/frontend.md)
+- [Documentation Index](../docs/DOCS.md)
+- [Configuration](../docs/operations/configuration.md)
+- [Setup scripts](../docs/operations/setup-scripts.md)
+- [Frontend architecture](../docs/frontend/INDEX.md)

@@ -1,135 +1,134 @@
-# Architecture overview
+# Architecture Overview
 
-Alycante is deployed **one instance per customer**: a dedicated server and PostgreSQL database. Business modules install on top of a mandatory `core` platform module.
+## Purpose & Scope
 
-## Stack
+Alycante is deployed **one instance per customer** (a dedicated server, PostgreSQL database, and on-disk filestore). Rather than using Django's ORM for business models, Alycante uses Django 5 + Django REST Framework strictly as an HTTP/session/CORS transport layer over its own custom ORM (`alycante/orm/`) and modular addon system (`alycante/modules/`). Business functionality is packaged into addons installed on top of a mandatory `core` platform addon.
+
+## Key Files & Symbols
+
+- `alycante/__init__.py` — `bootstrap(addons=None, uid=1, context=None, *, init_db=True)`: Top-level entry point that connects to PostgreSQL, loads `core` and installed addons, synchronizes database tables, binds HTTP/view registries, and returns an `Environment`.
+- `api/alycante.py` — `get_base_env()`, `get_env()`, `reset_env()`: Process-wide lazy singleton bridging Django requests to the bootstrapped Alycante `Environment` scoped to the session user.
+- `alycante/orm/models.py` — `Model`, `ModelRegistry`, `Recordset`: Core ORM abstractions for defining models and executing CRUD queries.
+- `alycante/modules/registry.py` — `discover_addons()`, `load_addon()`, `load_addons()`, `reload_addon()`: Manifest discovery, dependency topological sorting, and dynamic Python module loading under `alycante.loaded_addons.<slug>`.
+- `alycante/http/binding.py` — `bind_pages_and_menus()`, `rebind_pages_and_menus()`: Wires TSX page declarations, `menus.yaml`, manifest styles, and auto-generated DRF CRUD views into HTTP registries.
+- `alycante/filestore.py` — `FileStore`, `get_filestore()`, `get_data_dir()`: Content-addressed SHA-256 disk storage for large document bodies (`{DATA_DIR}/{DB_NAME}/{ab}/{checksum}`).
+- `frontend/scripts/generateAddonModules.mjs` — Build/dev script that reads `.env` addon roots (`ALYCANTE_ADDONS_PATH`, `CUSTOM_ADDONS_PATH`) and emits `frontend/src/generated/addonModules.ts` with `import.meta.glob` maps for TSX views and CSS files.
+
+## Architecture & Data Flow
+
+### Stack Layers
 
 | Layer | Technology | Role |
 |-------|------------|------|
-| ORM | Custom Python (`alycante/orm/`) | Models, CRUD, schema sync |
-| Module system | `alycante/modules/` | Discovery, load, install lifecycle |
-| HTTP | Django 5 + DRF | REST API bridge (not Django ORM for business data) |
-| Frontend | React 19 + Vite + TypeScript | Shell UI, dynamic routes from addons |
-| Database | PostgreSQL | Relational records and metadata |
-| Filestore | Local files (`DATA_DIR`) | Content-addressed document bodies |
-| Config | `.env` at project root | DB, addon paths, Django settings, data directory |
+| ORM | Custom Python (`alycante/orm/`, `psycopg2`) | Model metaclass, inheritance (`_inherit`, `_inherits`), CRUD, domain compiler, schema DDL (`TableManager`), ACL enforcement |
+| Module system | `alycante/modules/` | Manifest discovery, topological dependency resolution, install/upgrade/uninstall lifecycle, YAML seed loader, metadata sync |
+| HTTP & API | Django 5 + DRF (`config/`, `api/`, `alycante/http/`) | Signed-cookie sessions, locale activation, per-request transaction middleware, auto-bound CRUD views, custom `@route` controllers |
+| Filestore | Local filesystem (`alycante/filestore.py`, `alycante/orm/filestore.py`) | Content-addressed storage for `filestore="..."` fields (e.g. `document.document` bodies) |
+| Frontend | React 19 + Vite 8 + TypeScript (`frontend/`) | Dynamic SPA shell, lazy TSX view & style loading, view inheritance patching, TipTap HTML/Markdown editors |
+| Config | `.env` at repository root | PostgreSQL credentials, `DATA_DIR`, Django secret/hosts/CORS, addon paths and startup flags |
 
-## Repository layout
+### Two-Process Development Model
 
-```
-Alycante/
-├── manage.py              # Django entry
-├── config/                # Django settings, WSGI
-├── api/                   # ORM bridge, dynamic URL builder
-├── frontend/              # React shell (Vite, generated addon module map)
-│   └── src/generated/     # addonModules.ts from .env (npm run generate:addons)
-├── alycante/
-│   ├── __init__.py        # bootstrap()
-│   ├── orm/               # Custom ORM
-│   ├── modules/           # Addon loader + installation
-│   ├── http/              # Routes, pages, menus, styles, DRF views
-│   └── addons/            # default ALYCANTE_ADDONS_PATH (core, demo, …)
-├── addons/                # optional CUSTOM_ADDONS_PATH (instance modules)
-├── filestore/             # instance filestore (gitignored; see DATA_DIR)
-├── cli/                   # CLI wrapper scripts
-└── docs/                  # This documentation
-```
+Full-stack local development runs two servers concurrently (automated via `./setup/run.sh`):
 
-## Two-process development
+| Process | Command | URL | Responsibility |
+|---------|---------|-----|----------------|
+| Backend | `python manage.py runserver 127.0.0.1:8000` | `http://127.0.0.1:8000` | Serves `/api/*` endpoints via Django + DRF |
+| Frontend | `cd frontend && npm run dev` | `http://localhost:5173` | Runs `generateAddonModules.mjs`, serves React SPA, and proxies `/api` to `http://127.0.0.1:8000` |
 
-Full-stack development runs **two servers**:
-
-| Process | Command | URL |
-|---------|---------|-----|
-| Backend | `python manage.py runserver` | http://127.0.0.1:8000 |
-| Frontend | `cd frontend && npm run dev` | http://localhost:5173 |
-
-`npm run dev` regenerates `src/generated/addonModules.ts` from `ALYCANTE_ADDONS_PATH` / `CUSTOM_ADDONS_PATH`, then starts Vite.
-
-Vite proxies `/api` to Django. The browser talks to Vite; API calls reach the ORM through Django views.
-
-## Startup sequence
+### Startup Sequence
 
 ```mermaid
 sequenceDiagram
-  participant Django
-  participant Bootstrap as bootstrap()
+  participant Browser
+  participant Django as Django Middleware / View
+  participant Bridge as api/alycante.py
+  participant Boot as alycante.bootstrap()
   participant PG as PostgreSQL
-  participant Reg as Registries
-  participant Addons
+  participant Reg as HTTP & ORM Registries
 
-  Django->>Bootstrap: get_env() on first HTTP request
-  Bootstrap->>PG: db_connect()
-  Bootstrap->>Addons: load_addon core
-  Bootstrap->>PG: sync_registry tables
-  Bootstrap->>PG: sync_available_modules catalog
-  Bootstrap->>Addons: load installed addons
-  Bootstrap->>Reg: bind_pages_and_menus
-  Bootstrap->>Reg: route_registry + page_registry + menu_registry + style_registry
-  Django->>Reg: as_django_urls()
+  Browser->>Django: First HTTP request (/api/...)
+  Django->>Bridge: AlycanteTransactionMiddleware -> get_env()
+  Bridge->>Boot: bootstrap(init_db=settings.ALYCANTE_INIT_DB)
+  Boot->>PG: db_connect() + _clear_stale_schema_locks()
+  Boot->>Reg: load_addon("core") + resolve_inheritance()
+  Boot->>PG: sync_registry(registry, cr)
+  Boot->>PG: sync_available_modules(env) + ensure_core_installed(env)
+  Boot->>Reg: get_startup_addon_names(env) -> load_addon(...) for each installed addon
+  Boot->>PG: sync_registry(registry, cr) (all installed models + legacy filestore migration)
+  Boot->>Reg: bind_pages_and_menus(addon_names, env=env)
+  Boot->>PG: sync_metadata(env, addon_names)
+  Boot-->>Bridge: Base Environment (uid=1, su=True)
+  Bridge->>Django: refresh_urlpatterns() on api.urls
+  Bridge-->>Django: env_for_uid(base, session_uid)
 ```
 
-Key entry point: `alycante.bootstrap()` in `alycante/__init__.py`.
+When `bootstrap()` is called with `addons=None` (production and dev server default):
+1. Opens a thread-local connection (`db_connect()`) and terminates stale lock-holding backends (`_clear_stale_schema_locks`).
+2. Loads `core` into a new `ModelRegistry` and syncs `core_*` tables (`sync_registry`).
+3. Syncs disk addon manifests into `core.module` / `core.module.installation` (`sync_available_modules`) and marks `core` installed (`ensure_core_installed`).
+4. Queries `get_startup_addon_names(env)` for all modules that are both installed in the DB and discoverable under `ALYCANTE_ADDONS`.
+5. Loads each installed addon in dependency order, running `resolve_inheritance()` after each addon.
+6. Runs `sync_registry(registry, cr)` across all loaded models (creating missing tables, adding missing nullable columns, creating `Many2Many` relation tables, and migrating legacy filestore `TEXT` columns).
+7. If Django is configured (`_django_configured()`), calls `bind_pages_and_menus(addon_names, env=env)` to populate `page_registry`, `menu_registry`, `style_registry`, and `route_registry`. Otherwise (CLI/scripts), calls `load_view_registries(addon_names, env=env)` so metadata sync still sees pages and menus.
+8. Calls `sync_metadata(env, addon_names)` to synchronize `core.model`, `core.field`, `core.page`, `core.page.list.column`, and `core.menu.entry` rows in PostgreSQL.
+9. Rolls back any open read transaction in `finally` via `rollback_open_transaction(cr)`.
 
-Default behavior (no explicit addon list):
-
-1. Load `core` and sync schema
-2. Sync disk manifests → `core.module` table
-3. Ensure `core` installation record
-4. Load all **installed** addons that are also **discoverable**
-5. Re-sync schema and bind HTTP registries (if Django is active)
-
-## Data flow (typical CRUD request)
+### CRUD & Filestore Data Flow
 
 ```mermaid
 flowchart LR
-  Browser --> Vite
-  Vite -->|"/api/demo/contacts/"| Django
-  Django --> DRFView[BoundListView]
-  DRFView --> Env[get_env]
-  Env --> ORM[Recordset search/read]
-  ORM --> PG[(PostgreSQL)]
+  Browser[React SPA :5173] -->|"/api/demo/contacts/"| ViteProxy[Vite Proxy]
+  ViteProxy --> Middleware[AlycanteTransactionMiddleware]
+  Middleware --> DRFView[BoundListView / BoundDetailView]
+  DRFView --> Env["get_env() (session uid)"]
+  Env --> Recordset["Recordset.search / read / create / write / unlink"]
+  Recordset --> ACL["alycante/orm/access.py"]
+  Recordset --> PG[(PostgreSQL)]
+  Recordset --> FS[(Filestore DATA_DIR/DB_NAME)]
 ```
 
-Business tables (`demo_contact`, `core_*`, …) are created by Alycante `sync_registry`, **not** by `python manage.py migrate`.
+1. **Request entry**: `AlycanteLocaleMiddleware` activates the language (`Accept-Language` or `core.parameters.default_language`); `AlycanteTransactionMiddleware` binds the request to thread-local context, obtains `get_env()`, and resets `env.cr.rollback()`.
+2. **View dispatch**: Auto-generated `BoundListView`, `BoundDetailView`, `BoundUnlinkView` (or custom `@route` views) invoke `Recordset` methods on `get_env()[model_name]`.
+3. **ORM & ACL**: `commands.py` checks model-level permissions (`core.model.access`) and record-level ownership (`user_id`, `group_id`, or custom `_check_access` / `_record_access_domain`), compiles domains (`domains.py`), and executes parameterized SQL via `env.cr.cursor()`.
+4. **Filestore persistence**: For fields with `filestore="content_location"` (such as `document.document` `content_html`, `content_markdown`, `content_text`), `alycante/orm/filestore.py` writes UTF-8 payloads atomically to `{DATA_DIR}/{DB_NAME}/{checksum[:2]}/{checksum}` and stores only the relative path `{checksum[:2]}/{checksum}` in PostgreSQL.
 
-Django `migrate` only creates Django-internal tables (contenttypes, etc.).
+### Addon Anatomy
 
-PostgreSQL is not the only persistence layer: `document.document` bodies (`content_html` / `content_markdown` / `content_text`) live in the on-disk filestore. The table stores `content_location` (a relative SHA-256 path) plus metadata; the editor and REST API still read and write strings. Other Html/Markdown fields (slash commands, bios, …) remain PostgreSQL `TEXT`. See [Configuration — Data directory](../configuration.md#data-directory) and [Models — Filestore fields](../guides/models.md#filestore-fields-filestore).
+Every addon is a directory under `ALYCANTE_ADDONS_PATH` (default `alycante/addons/`) or `CUSTOM_ADDONS_PATH`:
 
-## Addon anatomy
+| Path | Purpose |
+|------|---------|
+| `__manifest__.py` | Defines `manifest = {"name": ..., "version": ..., "depends": [...], "pages": [...], "menus": ..., "styles": [...], "data": [...]}` |
+| `models/` | Python ORM `Model` subclasses (`models/__init__.py` or `models/*.py`) |
+| `controllers/` | Optional custom HTTP endpoints decorated with `@route` (`alycante/http/routing.py`) |
+| `views/` | React TSX page/extension components (`export const pageDefinition = ...`) and `menus.yaml` |
+| `styles/` | Optional CSS stylesheets listed in `manifest["styles"]` |
+| `data/` | Optional YAML seed files (`permissions.yaml`, default records) loaded on install/upgrade |
+| `i18n/` | Optional gettext `.po` translation catalogs |
 
-Each addon under a configured addons path (`ALYCANTE_ADDONS_PATH` or `CUSTOM_ADDONS_PATH`):
+### Feature Status
 
-| Folder | Purpose |
-|--------|---------|
-| `__manifest__.py` | Metadata: name, depends, pages, menus, styles, data |
-| `models/` | ORM model classes |
-| `controllers/` | Optional custom `@route` endpoints |
-| `views/` | React TSX + `menus.yaml` |
-| `styles/` | Optional CSS (manifest `styles[]`) |
-| `data/` | Optional YAML seed files |
+| Capability | Status | Location |
+|------------|--------|----------|
+| Custom ORM + PostgreSQL schema sync | Implemented | `alycante/orm/` |
+| Model inheritance (`_inherit`, `_inherits`) | Implemented | `alycante/orm/inheritance.py` |
+| Computed fields (`@depends`, local + 1-hop remote) & `@onchange` | Implemented | `alycante/orm/compute.py`, `alycante/orm/onchange.py` |
+| Content-addressed filestore | Implemented | `alycante/filestore.py`, `alycante/orm/filestore.py` |
+| Addon lifecycle (discover, install, upgrade, uninstall) | Implemented | `alycante/modules/`, `alycante/cli/modules.py` |
+| Auto CRUD, dynamic pages, menus, styles, view inheritance | Implemented | `alycante/http/`, `frontend/src/core/` |
+| Model ACL (`core.model.access`) + record ownership (`user_id`, `group_id`) | Implemented | `alycante/orm/access.py` |
+| Celery / Redis background tasks | Planned (not wired) | — |
 
-See [Creating a module](../creating-a-module.md).
+## Invariants & Gotchas
 
-## Feature status
+- **Never use Django ORM for business models**: `python manage.py migrate` only manages Django's internal tables (`django_session`, `django_content_type`). All Alycante tables are managed by `TableManager` (`init_registry`, `sync_registry`, `drop_addon_tables`).
+- **Frontend module map must match `.env` addon paths**: Whenever `ALYCANTE_ADDONS_PATH` or `CUSTOM_ADDONS_PATH` changes, or new TSX/CSS files are added in addon directories, `frontend/src/generated/addonModules.ts` must be regenerated (`cd frontend && npm run generate:addons`, run automatically by `npm run dev` and `npm run build`).
+- **`core` is mandatory**: `core` has no dependencies and is always loaded and installed first during `bootstrap()`.
 
-| Feature | Status |
-|---------|--------|
-| Custom ORM + PostgreSQL | OK |
-| Addon load / install / upgrade / uninstall | OK |
-| Auto CRUD from page definitions | OK |
-| Dynamic menus, pages, and styles API | OK |
-| React shell with lazy page/style loading | OK |
-| Module catalog (UI + CLI + API) | OK |
-| Auth / permissions enforcement | OK |
-| Celery / background jobs | Planned |
+## How to Extend or Modify
 
-## Related docs
-
-- [ORM](orm.md)
-- [HTTP and API](http-and-api.md)
-- [Frontend](frontend.md)
-- [Module lifecycle](module-lifecycle.md)
-- [Django bridge](django-bridge.md)
-- [Configuration](../configuration.md)
+- **Add or modify ORM behavior**: See [`../orm/INDEX.md`](../orm/INDEX.md).
+- **Add or modify HTTP routes, controllers, or auto-CRUD views**: See [`../http-api/INDEX.md`](../http-api/INDEX.md) and [`../pages-and-views/INDEX.md`](../pages-and-views/INDEX.md).
+- **Create or extend an addon**: See [`../modules/INDEX.md`](../modules/INDEX.md) and [`./repository-layout.md`](./repository-layout.md).
+- **Configure environment variables or run setup scripts**: See [`../operations/INDEX.md`](../operations/INDEX.md).

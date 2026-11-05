@@ -1,0 +1,14 @@
+# HTTP & REST API — Documentation Index
+
+## Overview
+
+The Alycante HTTP layer exposes ORM models, view registries, authentication, and module lifecycle actions as JSON endpoints through Django REST Framework (DRF) under `/api/`. Routes originate from two sources: explicit `@route`-decorated controllers in `alycante/addons/<slug>/controllers/*.py` and auto-generated CRUD views bound from TSX `pageDefinition` declarations via `alycante/http/binding.py`. Primary codebase locations are `alycante/http/*.py`, `alycante/addons/core/controllers/*.py`, and the Django URL bridge in `api/urls.py` and `api/alycante.py`.
+
+## Topic Guides
+
+| Guide | Summary | When to Read |
+|-------|---------|--------------|
+| [`./routing-and-registries.md`](./routing-and-registries.md) | In-memory registries (`route_registry`, `page_registry`, `menu_registry`, `style_registry`), URL binding (`bind_pages_and_menus`, `rebind_pages_and_menus`), pluralization (`api_prefix_from_model`), `_django_path`, and request transaction lifecycle (`AlycanteTransactionMiddleware`, `orm_error_response`). | Debugging 404/URL resolution issues, changing how pages or menus bind to HTTP endpoints, modifying pluralization or URL path rules, or investigating transaction rollback and error status mapping. |
+| [`./controllers.md`](./controllers.md) | Authoring custom DRF controllers in `addons/<slug>/controllers/*.py`, the `@route` decorator (`alycante/http/routing.py`), accessing the request-scoped `Environment` via `get_env()`, and choosing between custom controllers and auto-generated CRUD. | Adding non-CRUD REST endpoints, webhooks, aggregations, or custom actions to an addon, or understanding how controller modules are imported and reloaded. |
+| [`./generic-views-and-endpoints.md`](./generic-views-and-endpoints.md) | Built-in DRF views in `alycante/http/views.py` and `binding.py`: `ModelListCreateView` (search domains, `_search_domain_balanced`, `fields` query param), `ModelDetailView`, `ModelUnlinkView`, model metadata/RPC views (`ModelFieldsView`, `ModelOnchangeView`, `ModelNameGetView`, `ModelReadView`), `PageListColumnsView`, `MenuListView`, `PageListView` (ACL filtering and owner fields), and `StyleListView`. | Modifying list/detail CRUD behavior, search domain parsing, bulk delete (`/unlink/`), model introspection endpoints, list column persistence API, or ACL filtering on `/api/pages/` and `/api/menus/`. |
+| [`./authentication.md`](./authentication.md) | Session authentication (`alycante/http/auth.py`), base view classes (`PublicAPIView`, `AuthenticatedAPIView`, `SuperuserAPIView`), auth endpoints (`AuthRegisterView`, `AuthLoginView`, `AuthLogoutView`, `AuthMeView`), `CoreUsers.authenticate`, and password hashing/upgrade (`alycante/tools/password.py`). | Working on login/register/logout/profile endpoints, session UID resolution, `env.with_user(uid)` scoping, view permission classes, or password hashing and legacy plain-text upgrades. |

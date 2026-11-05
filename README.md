@@ -20,16 +20,16 @@ Le serveur Django expose une API REST qui s'appuie sur **l'ORM Alycante** (pas l
 
 ## Documentation
 
-Documentation complète en anglais dans [`docs/`](docs/README.md) :
+Documentation complète en anglais dans [`docs/DOCS.md`](docs/DOCS.md) :
 
 | Sujet | Lien |
 |-------|------|
-| Index | [docs/README.md](docs/README.md) |
-| Créer un module | [docs/creating-a-module.md](docs/creating-a-module.md) |
-| Manifest (`__manifest__.py`) | [docs/manifest.md](docs/manifest.md) |
+| Index | [docs/DOCS.md](docs/DOCS.md) |
+| Créer un module | [docs/modules/creating-a-module.md](docs/modules/creating-a-module.md) |
+| Manifest (`__manifest__.py`) | [docs/modules/manifest.md](docs/modules/manifest.md) |
 | Architecture | [docs/architecture/overview.md](docs/architecture/overview.md) |
-| CLI modules | [docs/cli.md](docs/cli.md) |
-| Configuration | [docs/configuration.md](docs/configuration.md) |
+| CLI modules | [docs/modules/cli.md](docs/modules/cli.md) |
+| Configuration | [docs/operations/configuration.md](docs/operations/configuration.md) |
 
 ## Stack
 
@@ -139,7 +139,7 @@ python scripts/orm_smoke.py
 
 ### 6. Gestion des modules (CLI)
 
-Voir [docs/cli.md](docs/cli.md) pour la référence complète (commandes, raccourcis, `--json`).
+Voir [docs/modules/cli.md](docs/modules/cli.md) pour la référence complète (commandes, raccourcis, `--json`).
 
 ```bash
 python cli/modules list
@@ -198,10 +198,10 @@ Exemple minimal : addon `demo` (`alycante/addons/demo/`).
 
 **Documentation détaillée :**
 
-- [Créer un module](docs/creating-a-module.md) — tutoriel pas à pas
-- [Manifest](docs/manifest.md) — schéma `__manifest__.py`
-- [Modèles](docs/guides/models.md) · [Pages React](docs/guides/views-and-pages.md) · [Menus](docs/guides/menus.md) · [Contrôleurs](docs/guides/controllers.md) · [Données seed](docs/guides/seed-data.md)
-- [Cycle de vie des modules](docs/architecture/module-lifecycle.md) — install, upgrade, uninstall
+- [Créer un module](docs/modules/creating-a-module.md) — tutoriel pas à pas
+- [Manifest](docs/modules/manifest.md) — schéma `__manifest__.py`
+- [Modèles](docs/orm/writing-models.md) · [Pages React](docs/pages-and-views/page-definition.md) · [Menus](docs/pages-and-views/menus.md) · [Contrôleurs](docs/http-api/controllers.md) · [Données seed](docs/modules/seed-data.md)
+- [Cycle de vie des modules](docs/modules/lifecycle.md) — install, upgrade, uninstall
 
 ## Utilisation programmatique (ORM)
 
