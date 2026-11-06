@@ -1,0 +1,558 @@
+/* Budget addon styles. Classes use the `budget-` BEM prefix. */
+
+.budget-page {
+  min-width: 0;
+}
+
+.budget-page--dashboard,
+.budget-page--quick {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.budget-dashboard__hero {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: 1.2fr 1fr 1fr;
+}
+
+.budget-hero,
+.budget-dashboard__section,
+.budget-quick__pad,
+.budget-quick__side {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  min-width: 0;
+  padding: 0.9rem 1rem;
+}
+
+.budget-hero__label,
+.budget-hero__meta,
+.budget-dashboard__section-meta,
+.budget-flow__meta span {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  margin: 0;
+}
+
+.budget-hero__value {
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  margin: 0.2rem 0 0;
+}
+
+.budget-hero--remaining .budget-hero__value {
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.budget-flow__row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: 0.65rem;
+}
+
+.budget-flow__meta {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-dashboard__main {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+}
+
+.budget-dashboard__aside,
+.budget-dashboard__upcoming {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.budget-dashboard__section-heading {
+  align-items: baseline;
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.budget-dashboard__section-title {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.budget-dashboard__section-heading .budget-dashboard__section-title {
+  margin: 0;
+}
+
+.budget-account-list,
+.budget-savings__list,
+.budget-envelope-list,
+.budget-upcoming,
+.budget-quick__recent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.budget-account-card,
+.budget-upcoming__row,
+.budget-quick__recent-item {
+  align-items: center;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+}
+
+.budget-account-card__swatch {
+  background: var(--swatch, var(--color-primary));
+  border-radius: 999px;
+  flex: 0 0 auto;
+  height: 0.7rem;
+  width: 0.7rem;
+}
+
+.budget-account-card__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.budget-account-card__name,
+.budget-upcoming__name {
+  font-weight: 600;
+}
+
+.budget-account-card__meta,
+.budget-upcoming__meta,
+.budget-quick__recent-meta {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  margin: 0.15rem 0 0;
+}
+
+.budget-account-card__balance,
+.budget-upcoming__amount,
+.budget-quick__recent-amount,
+.budget-amount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  margin: 0;
+}
+
+.budget-account-card__balance,
+.budget-upcoming__amount,
+.budget-quick__recent-amount {
+  margin-left: auto;
+}
+
+.budget-amount--income,
+.budget-quick__recent-amount--income {
+  color: var(--color-success);
+}
+
+.budget-amount--expense,
+.budget-quick__recent-amount--expense {
+  color: inherit;
+}
+
+.budget-savings {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.budget-savings__summary {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+
+.budget-savings__item,
+.budget-envelope {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.budget-envelope__head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.65rem;
+}
+
+.budget-envelope__head a {
+  font-weight: 600;
+}
+
+.budget-envelope__status--over {
+  color: var(--color-error);
+}
+
+.budget-gauge {
+  --p: 0;
+  --swatch: var(--color-success);
+  background: conic-gradient(var(--swatch) calc(var(--p) * 1%), var(--color-border) 0);
+  border-radius: 50%;
+  display: grid;
+  height: 7rem;
+  place-items: center;
+  width: 7rem;
+}
+
+.budget-gauge--over {
+  --swatch: var(--color-warning);
+}
+
+.budget-gauge__hole {
+  align-items: center;
+  background: var(--color-surface);
+  border-radius: 50%;
+  display: grid;
+  height: 4.75rem;
+  place-items: center;
+  width: 4.75rem;
+}
+
+.budget-gauge__label {
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.budget-bar__track {
+  background: var(--color-border);
+  border-radius: 999px;
+  height: 0.5rem;
+  overflow: hidden;
+}
+
+.budget-bar__fill {
+  background: var(--swatch, var(--color-primary));
+  border-radius: inherit;
+  height: 100%;
+  min-width: 0;
+}
+
+.budget-bar__fill--income {
+  background: var(--swatch, var(--color-success));
+}
+
+.budget-bar__fill--expense {
+  background: var(--swatch, var(--color-primary));
+}
+
+.budget-bar__fill--over {
+  background: var(--color-warning);
+}
+
+.budget-bar__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  justify-content: space-between;
+  font-size: 0.9rem;
+}
+
+.budget-bar__meta span {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-progress-cell {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  min-width: 7rem;
+}
+
+.budget-progress-cell .budget-bar {
+  flex: 1;
+  min-width: 0;
+}
+
+.budget-progress-cell__label {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-upcoming__when {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 6.5rem;
+}
+
+.budget-upcoming__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.budget-upcoming__aside {
+  align-items: flex-end;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-left: auto;
+  text-align: right;
+}
+
+.budget-upcoming__date {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.budget-upcoming__row--overdue {
+  border-color: var(--color-danger-border);
+}
+
+.budget-upcoming__row--overdue .budget-upcoming__date {
+  color: var(--color-error);
+}
+
+.budget-chip,
+.field-selection--expense,
+.field-selection--income,
+.field-selection--transfer {
+  align-items: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  display: inline-flex;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  padding: 0.1rem 0.5rem;
+  white-space: nowrap;
+}
+
+.budget-chip--expense,
+.field-selection--expense {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.budget-chip--income,
+.field-selection--income {
+  background: var(--color-success-soft);
+  border-color: transparent;
+  color: var(--color-success);
+}
+
+.budget-chip--transfer,
+.field-selection--transfer {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary-border);
+  color: var(--color-primary);
+}
+
+.budget-chip--overdue {
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger-border);
+  color: var(--color-error);
+}
+
+.budget-chip--auto {
+  background: var(--color-primary-soft);
+  border-color: transparent;
+  color: var(--color-primary);
+}
+
+.budget-chip--manual {
+  color: var(--color-text-muted);
+}
+
+.budget-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.budget-skeleton__hero {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: 1.2fr 1fr 1fr;
+}
+
+.budget-skeleton__block {
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-md);
+  min-height: 6rem;
+}
+
+.budget-skeleton__block--wide {
+  min-height: 12rem;
+}
+
+.budget-banner {
+  align-items: flex-start;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: space-between;
+  padding: 0.85rem 1rem;
+}
+
+.budget-banner--error {
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger-border);
+}
+
+.budget-banner .page-status {
+  margin: 0;
+}
+
+.budget-quick__form {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: minmax(18rem, 22rem) 1fr;
+}
+
+.budget-quick__alert {
+  grid-column: 1 / -1;
+}
+
+.budget-quick__pad,
+.budget-quick__side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.budget-quick__amount {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.budget-quick__amount-input {
+  border: 0;
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: center;
+}
+
+.budget-quick__keypad {
+  display: grid;
+  gap: 0.4rem;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.budget-quick__key {
+  min-height: 2.5rem;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-quick__key--wide {
+  grid-column: 1 / -1;
+}
+
+.budget-quick__kind {
+  display: grid;
+  gap: 0.4rem;
+  grid-template-columns: 1fr 1fr;
+}
+
+.budget-quick__kind-btn--active {
+  background: var(--color-nav);
+  border-color: var(--color-nav);
+  color: var(--color-on-primary);
+}
+
+.budget-quick__kind-btn--active:hover {
+  background: var(--color-nav);
+}
+
+.budget-quick__submit {
+  width: 100%;
+}
+
+.budget-quick__fields {
+  display: grid;
+  gap: 0.65rem;
+  grid-template-columns: 1fr 1fr;
+}
+
+.budget-quick__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.budget-quick__field-label {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.budget-quick__recent {
+  min-width: 0;
+}
+
+.budget-quick__recent-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.budget-quick__recent-date {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  margin: 0 0 0.15rem;
+}
+
+.budget-quick__remove {
+  background: none;
+  border: 0;
+  color: var(--color-error);
+  padding: 0;
+}
+
+.budget-quick__remove:hover {
+  background: none;
+  text-decoration: underline;
+}
+
+.budget-empty {
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .budget-dashboard__hero,
+  .budget-dashboard__main,
+  .budget-quick__form,
+  .budget-quick__fields,
+  .budget-skeleton__hero {
+    grid-template-columns: 1fr;
+  }
+
+  .budget-upcoming__row,
+  .budget-quick__recent-item {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+}

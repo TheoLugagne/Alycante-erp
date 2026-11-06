@@ -36,5 +36,10 @@ export function SelectionField({ field, value, mode, onChange }: FieldSnippetPro
   if (!label) {
     return <span className="field-empty">—</span>
   }
-  return <span className="field-selection">{label}</span>
+  const key = String(value)
+  return (
+    <span className={`field-selection field-selection--${key}`} data-selection={key}>
+      {label}
+    </span>
+  )
 }

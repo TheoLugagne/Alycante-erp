@@ -167,5 +167,80 @@
     "label": "View",
     "list": "List",
     "kanban": "Kanban"
+  },
+  "budget": {
+    "dashboard": {
+      "accounts": "Accounts",
+      "savings": "Savings",
+      "envelopes": "Envelopes",
+      "upcoming": "Upcoming due dates",
+      "generate": "Generate due dates",
+      "generating": "Generating…",
+      "generated": "{{created}} transaction(s), {{periods}} period(s) created.",
+      "noAccounts": "No accounts yet.",
+      "noSavings": "No savings accounts.",
+      "noEnvelopes": "No envelopes for the current period.",
+      "noUpcoming": "No upcoming due dates.",
+      "balance": "Balance",
+      "remaining": "Remaining",
+      "income": "Income",
+      "expense": "Expense",
+      "planned": "planned",
+      "goal": "Goal",
+      "overdue": "Overdue",
+      "auto": "Auto",
+      "manual": "Manual",
+      "leftToSpend": "Left to spend",
+      "onPlanned": "of {{planned}} planned this month",
+      "accountsBalance": "Account balance",
+      "monthFlow": "This month’s flow",
+      "reached": "Reached",
+      "over": "Over budget",
+      "retry": "Try again",
+      "activeCount": "{{count}} active",
+      "upcomingCount": "{{count}} due"
+    },
+    "quick": {
+      "amount": "Amount",
+      "expense": "Expense",
+      "income": "Income",
+      "date": "Date",
+      "account": "Account",
+      "envelope": "Envelope",
+      "label": "Label",
+      "submit": "Add",
+      "submitExpense": "Save expense",
+      "submitIncome": "Save income",
+      "submitting": "Adding…",
+      "recent": "Last entries",
+      "recentLimit": "10 max",
+      "noRecent": "No recent entries.",
+      "noAccounts": "An administrator must create an account first.",
+      "selectAccount": "Select an account",
+      "noEnvelope": "No envelope",
+      "amountRequired": "Enter an amount greater than zero.",
+      "clearAmount": "Clear",
+      "backspace": "Back",
+      "remove": "Remove",
+      "subtitle": "Keyboard first — the keypad is the shortest path"
+    },
+    "kind": {
+      "expense": "Expense",
+      "income": "Income",
+      "transfer": "Transfer"
+    },
+    "frequency": {
+      "weekly": "Weekly",
+      "monthly": "Monthly",
+      "quarterly": "Quarterly",
+      "yearly": "Yearly"
+    },
+    "accountType": {
+      "checking": "Checking",
+      "savings": "Savings",
+      "cash": "Cash",
+      "credit_card": "Credit card",
+      "investment": "Investment"
+    }
   }
 }

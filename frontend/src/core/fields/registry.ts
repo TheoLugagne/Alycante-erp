@@ -32,10 +32,22 @@ const TYPE_COMPONENTS: Record<string, ComponentType<FieldSnippetProps>> = {
   many2many: Many2ManyField,
 }
 
+const WIDGET_COMPONENTS: Record<string, ComponentType<FieldSnippetProps>> = {}
+
+export function registerFieldWidget(
+  name: string,
+  component: ComponentType<FieldSnippetProps>,
+): void {
+  WIDGET_COMPONENTS[name] = component
+}
+
 export function resolveFieldComponent(
   field: FieldMeta,
   widget?: string,
 ): ComponentType<FieldSnippetProps> {
+  if (widget && WIDGET_COMPONENTS[widget]) {
+    return WIDGET_COMPONENTS[widget]
+  }
   if (widget?.startsWith('many2one')) {
     return Many2OneField
   }

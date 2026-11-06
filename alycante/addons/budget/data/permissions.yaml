@@ -1,0 +1,102 @@
+- model: core.model.access
+  noupdate: true
+  records:
+    - id: budget_account_administration
+      yaml_ref: core.model.access_budget_account_administration
+      name: core.administration.permissions.budget_account
+      model_name: budget.account
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: budget_envelope_administration
+      yaml_ref: core.model.access_budget_envelope_administration
+      name: core.administration.permissions.budget_envelope
+      model_name: budget.envelope
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: budget_envelope_period_administration
+      yaml_ref: core.model.access_budget_envelope_period_administration
+      name: core.administration.permissions.budget_envelope_period
+      model_name: budget.envelope.period
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: budget_transaction_administration
+      yaml_ref: core.model.access_budget_transaction_administration
+      name: core.administration.permissions.budget_transaction
+      model_name: budget.transaction
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: budget_recurring_payment_administration
+      yaml_ref: core.model.access_budget_recurring_payment_administration
+      name: core.administration.permissions.budget_recurring_payment
+      model_name: budget.recurring.payment
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: budget_account_internal
+      yaml_ref: core.model.access_budget_account_internal
+      name: core.internal.permissions.budget_account
+      model_name: budget.account
+      group_name: Internal
+      perm_read: true
+      perm_write: false
+      perm_create: false
+      perm_unlink: false
+
+    - id: budget_envelope_internal
+      yaml_ref: core.model.access_budget_envelope_internal
+      name: core.internal.permissions.budget_envelope
+      model_name: budget.envelope
+      group_name: Internal
+      perm_read: true
+      perm_write: false
+      perm_create: false
+      perm_unlink: false
+
+    - id: budget_envelope_period_internal
+      yaml_ref: core.model.access_budget_envelope_period_internal
+      name: core.internal.permissions.budget_envelope_period
+      model_name: budget.envelope.period
+      group_name: Internal
+      perm_read: true
+      perm_write: false
+      perm_create: false
+      perm_unlink: false
+
+    - id: budget_transaction_internal
+      yaml_ref: core.model.access_budget_transaction_internal
+      name: core.internal.permissions.budget_transaction
+      model_name: budget.transaction
+      group_name: Internal
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: budget_recurring_payment_internal
+      yaml_ref: core.model.access_budget_recurring_payment_internal
+      name: core.internal.permissions.budget_recurring_payment
+      model_name: budget.recurring.payment
+      group_name: Internal
+      perm_read: true
+      perm_write: false
+      perm_create: false
+      perm_unlink: false

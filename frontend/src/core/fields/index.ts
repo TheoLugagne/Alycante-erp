@@ -4,7 +4,7 @@ export { FieldValue } from './FieldValue'
 export type { FieldValueProps } from './FieldValue'
 export { inferFieldMeta } from './inferFieldMeta'
 export { parseRelationalRef, parseX2ManyValue } from './parseValues'
-export { resolveFieldComponent } from './registry'
+export { registerFieldWidget, resolveFieldComponent } from './registry'
 export { useModelFields } from './useModelFields'
 export type { FieldDisplayMode } from './modes'
 export type {

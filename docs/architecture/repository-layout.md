@@ -2,7 +2,7 @@
 
 ## Purpose & Scope
 
-This document maps the directory structure of the Alycante repository, explains how addon directories are discovered across `ALYCANTE_ADDONS_PATH` and `CUSTOM_ADDONS_PATH`, details the dependency graph of the 8 built-in addons, and outlines the backend and frontend test suites.
+This document maps the directory structure of the Alycante repository, explains how addon directories are discovered across `ALYCANTE_ADDONS_PATH` and `CUSTOM_ADDONS_PATH`, details the dependency graph of the 9 built-in addons, and outlines the backend and frontend test suites.
 
 ## Key Files & Symbols
 
@@ -96,6 +96,7 @@ Alycante/
 │       ├── core/                # Mandatory platform addon (users, groups, modules, pages, menus, parameters, ACL)
 │       ├── demo/                # Sample contacts & employees addon
 │       ├── project/             # Projects, tasks, milestones, statuses, tags
+│       ├── budget/              # Budget accounts, envelopes, transactions, recurring payments
 │       ├── document/            # Filestore-backed documents (HTML/Markdown/Text) and slash commands
 │       ├── workspace/           # Notion-like workspaces, wiki links, properties, templates, embedded DBs, graph
 │       ├── document_pdf/        # Extends document.document with PDF upload/viewer support
@@ -131,15 +132,16 @@ Addon roots are resolved identically by Python (`alycante/modules/registry.py`) 
 3. **Priority & shadowing**: `get_addon_root(slug)` iterates `get_addons_roots()` in order `[primary, custom]`. If the same addon slug exists in both directories, **the primary path (`ALYCANTE_ADDONS_PATH`) wins**.
 4. **Slug filtering (`ALYCANTE_ADDONS`)**: When `ALYCANTE_ADDONS` is empty in `.env`, all subdirectories containing `__manifest__.py` across both roots are discoverable. When set to a comma-separated list (e.g. `core,demo`), only those slugs (and their dependencies when explicitly loaded) are considered discoverable at startup.
 
-### Built-In 8-Addon Dependency Graph
+### Built-In 9-Addon Dependency Graph
 
-All 8 built-in addons live under `alycante/addons/`:
+All 9 built-in addons live under `alycante/addons/`:
 
 ```mermaid
 flowchart TD
   core["core (v1.2.1)\ndepends: []"]
   demo["demo (v1.1.0)\ndepends: [core]"]
   project["project (v1.3.0)\ndepends: [core]"]
+  budget["budget (v1.0.0)\ndepends: [core]"]
   document["document (v2.1.0)\ndepends: [core]"]
   workspace["workspace (v2.2.0)\ndepends: [core, document]"]
   document_pdf["document_pdf (v1.0.0)\ndepends: [document]"]
@@ -148,6 +150,7 @@ flowchart TD
 
   core --> demo
   core --> project
+  core --> budget
   core --> document
   core --> workspace
   document --> workspace
@@ -163,6 +166,7 @@ flowchart TD
 | `core` | Core `1.2.1` | `[]` | `core.users`, `core.groups`, `core.module`, `core.module.installation`, `core.model`, `core.field`, `core.page`, `core.page.list.column`, `core.menu.entry`, `core.model.access`, `core.parameters` | Mandatory platform foundation: authentication, RBAC groups & model ACLs, module catalog, UI metadata, instance parameters |
 | `demo` | Demo `1.1.0` | `["core"]` | `demo.contact` (+ extension), `demo.employee` (`_inherits` delegation) | Reference implementation showcasing fields, extension/delegation inheritance, view extensions, and seed data |
 | `project` | Project `1.3.0` | `["core"]` | `project.project`, `project.task`, `project.status`, `project.tag`, `project.milestone` | Project management with kanban/list/form views, task dependencies, milestones, and statuses |
+| `budget` | Budget `1.0.0` | `["core"]` | `budget.account`, `budget.envelope`, `budget.envelope.period`, `budget.transaction`, `budget.recurring.payment` | Household budget tracking: accounts & savings, envelopes, exact transactions, and recurring payments |
 | `document` | Document `2.1.0` | `["core"]` | `document.document`, `document.slash.command` | Standalone rich documents (HTML, Markdown, Text stored in filestore) and reusable editor slash commands |
 | `workspace` | Workspace `2.2.0` | `["core", "document"]` | `workspace.workspace`, `workspace.template`, `workspace.property.definition`, `workspace.property.value`, `workspace.link`, `workspace.favorite`, `workspace.page.view`, `workspace.embedded.database`, extends `document.document` | Hierarchical document workspaces, wiki links (`[[...]]`), graph view, custom properties, templates, and embedded databases |
 | `document_pdf` | Document PDF `1.0.0` | `["document"]` | Extends `document.document` (`content_type` adds `"pdf"`) | Adds PDF upload API (`/api/document/pdf/...`) and PDF viewer to standalone documents |

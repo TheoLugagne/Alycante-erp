@@ -1,0 +1,40 @@
+menus:
+  - id: budget.menu
+    name: Budget
+    sequence: 25
+
+  - id: budget.dashboard
+    name: Tableau de bord
+    parent_id: budget.menu
+    page: budget.dashboard
+    sequence: 10
+
+  - id: budget.quick
+    name: Ajout rapide
+    parent_id: budget.menu
+    page: budget.quick
+    sequence: 20
+
+  - id: budget.transactions
+    name: Transactions
+    parent_id: budget.menu
+    page: budget.transaction.list
+    sequence: 30
+
+  - id: budget.envelopes
+    name: Enveloppes
+    parent_id: budget.menu
+    page: budget.envelope.list
+    sequence: 40
+
+  - id: budget.recurring
+    name: Paiements cycliques
+    parent_id: budget.menu
+    page: budget.recurring.payment.list
+    sequence: 50
+
+  - id: budget.accounts
+    name: Comptes
+    parent_id: budget.menu
+    page: budget.account.list
+    sequence: 60

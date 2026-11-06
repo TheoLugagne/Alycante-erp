@@ -167,5 +167,80 @@
     "label": "Vue",
     "list": "Liste",
     "kanban": "Kanban"
+  },
+  "budget": {
+    "dashboard": {
+      "accounts": "Comptes",
+      "savings": "Épargne",
+      "envelopes": "Enveloppes",
+      "upcoming": "À venir",
+      "generate": "Générer les échéances",
+      "generating": "Génération…",
+      "generated": "{{created}} transaction(s), {{periods}} période(s) créée(s).",
+      "noAccounts": "Aucun compte.",
+      "noSavings": "Aucune épargne.",
+      "noEnvelopes": "Aucune enveloppe pour la période en cours.",
+      "noUpcoming": "Aucune échéance à venir.",
+      "balance": "Solde",
+      "remaining": "Reste",
+      "income": "Recette",
+      "expense": "Dépense",
+      "planned": "prévu",
+      "goal": "Objectif",
+      "overdue": "En retard",
+      "auto": "Auto",
+      "manual": "Manuel",
+      "leftToSpend": "Reste à dépenser",
+      "onPlanned": "sur {{planned}} prévus ce mois",
+      "accountsBalance": "Solde des comptes",
+      "monthFlow": "Flux du mois",
+      "reached": "Atteint",
+      "over": "Dépassé",
+      "retry": "Réessayer",
+      "activeCount": "{{count}} actives",
+      "upcomingCount": "{{count}} échéances"
+    },
+    "quick": {
+      "amount": "Montant",
+      "expense": "Dépense",
+      "income": "Recette",
+      "date": "Date",
+      "account": "Compte",
+      "envelope": "Enveloppe",
+      "label": "Libellé",
+      "submit": "Ajouter",
+      "submitExpense": "Enregistrer la dépense",
+      "submitIncome": "Enregistrer la recette",
+      "submitting": "Ajout…",
+      "recent": "Dernières écritures",
+      "recentLimit": "10 max",
+      "noRecent": "Aucune saisie récente.",
+      "noAccounts": "Un administrateur doit créer un compte.",
+      "selectAccount": "Sélectionner un compte",
+      "noEnvelope": "Sans enveloppe",
+      "amountRequired": "Saisissez un montant supérieur à zéro.",
+      "clearAmount": "Effacer",
+      "backspace": "Retour",
+      "remove": "Retirer",
+      "subtitle": "Saisie clavier · le pavé reste le chemin le plus court"
+    },
+    "kind": {
+      "expense": "Dépense",
+      "income": "Recette",
+      "transfer": "Virement"
+    },
+    "frequency": {
+      "weekly": "Hebdomadaire",
+      "monthly": "Mensuel",
+      "quarterly": "Trimestriel",
+      "yearly": "Annuel"
+    },
+    "accountType": {
+      "checking": "Compte courant",
+      "savings": "Épargne",
+      "cash": "Espèces",
+      "credit_card": "Carte de crédit",
+      "investment": "Investissement"
+    }
   }
 }

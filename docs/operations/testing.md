@@ -53,10 +53,15 @@ Notice that `api.apps.ApiConfig` is **not** in `tests/conftest.py` `INSTALLED_AP
      monkeypatch.setenv("DB_NAME", "testdb")
      ```
    - `get_filestore()` will read/write under `tmp_path / "testdb" / ...`.
-3. **DRF & ACL view testing pattern** (used in `test_access.py`, `test_list_column_api.py`, `test_list_search_domain.py`):
+3. **DRF & ACL view testing pattern** (used in `test_access.py`, `test_list_column_api.py`, `test_list_search_domain.py`, `test_budget_api.py`):
    - Build requests with `rest_framework.test.APIRequestFactory`.
    - Attach signed-cookie sessions via `request.session = SessionStore()` and `login_user(request, user_id)`.
    - Patch `alycante.http.views.get_env` (or `api.alycante.get_env`) to return a controlled `Environment`.
+   - For budget HTTP tests, also patch `ensure_envelope_periods` / `generate_due_payments` on `alycante.addons.budget.controllers.budget_api`.
+4. **Budget calendar, catch-up, and amount-compute pattern** (used in `test_budget_recurrence.py`, `test_budget_generation.py`, `test_budget_amounts.py`; none of these hit PostgreSQL):
+   - **Pure calendar helpers** (`test_budget_recurrence.py`): import `period_bounds` / `next_occurrence` from `alycante.addons.budget.models.recurrence` and assert windows and occurrence stepping with no `Environment` or cursor.
+   - **FakeEnv catch-up** (`test_budget_generation.py`): an in-memory `FakeEnv` implements `search` / `read` / `create` / `browse` plus an `UPDATE` cursor so `ensure_envelope_periods` and `generate_due_payments` can run without ORM SQL.
+   - **Recordset cache + `grouped_sum` cursor** (`test_budget_amounts.py`): call real `_compute_*` methods on `Recordset` cache, with an in-memory `SumCursor` that answers `grouped_sum` SQL for account `balance` and period `amount_actual`.
 
 #### Overview of Backend Test Suites (`tests/`)
 
@@ -70,7 +75,7 @@ Notice that `api.apps.ApiConfig` is **not** in `tests/conftest.py` `INSTALLED_AP
 | Auth & Access Control | `test_access.py`, `test_auth.py`, `test_auth_backend.py`, `test_core_users.py` |
 | Modules, Seeds & Metadata | `test_modules_sync_install.py`, `test_data_loader.py`, `test_purge_addon_metadata.py`, `test_module_view_refresh.py` |
 | Pages, Views & HTTP API | `test_page_inheritance.py`, `test_page_tabs.py`, `test_page_field_pos.py`, `test_page_field_filtering.py`, `test_page_create_flag.py`, `test_page_delete_flag.py`, `test_kanban_page.py`, `test_list_column_api.py`, `test_list_column_sync.py`, `test_list_search_domain.py`, `test_model_unlink_api.py` |
-| Addons (`document`, `workspace`, `project`, `*_pdf`) | `test_document_filestore.py`, `test_document_pdf_model.py`, `test_document_pdf_api.py`, `test_slash_command_model.py`, `test_slash_command_api.py`, `test_workspace_models.py`, `test_workspace_access.py`, `test_workspace_api.py`, `test_workspace_seed_data.py`, `test_workspace_template_models.py`, `test_workspace_pdf.py`, `test_wikilinks.py`, `test_project_status.py`, `test_project_task_tags.py`, `test_project_task_dependencies.py`, `test_project_workspace.py`, `test_project_workspace_pages.py` |
+| Addons (`document`, `workspace`, `project`, `budget`, `*_pdf`) | `test_document_filestore.py`, `test_document_pdf_model.py`, `test_document_pdf_api.py`, `test_slash_command_model.py`, `test_slash_command_api.py`, `test_workspace_models.py`, `test_workspace_access.py`, `test_workspace_api.py`, `test_workspace_seed_data.py`, `test_workspace_template_models.py`, `test_workspace_pdf.py`, `test_wikilinks.py`, `test_project_status.py`, `test_project_task_tags.py`, `test_project_task_dependencies.py`, `test_project_workspace.py`, `test_project_workspace_pages.py`, `test_budget_api.py`, `test_budget_recurrence.py`, `test_budget_generation.py`, `test_budget_amounts.py` |
 
 ### Frontend Testing (`vitest`)
 
@@ -103,6 +108,6 @@ cd frontend && npm run lint
 ## How to Extend or Modify
 
 - **Add a new backend test**:
-  Create `tests/test_<feature>.py`. For ORM logic, create a local `reg = ModelRegistry()`, define `Model` subclasses with `_registry = reg`, call `reg.resolve_inheritance()`, and assert against an `Environment` with a mock or memory cursor.
+  Create `tests/test_<feature>.py`. For ORM logic, create a local `reg = ModelRegistry()`, define `Model` subclasses with `_registry = reg`, call `reg.resolve_inheritance()`, and assert against an `Environment` with a mock or memory cursor. For budget calendar helpers, catch-up, or amount computes, extend `tests/test_budget_recurrence.py`, `tests/test_budget_generation.py`, or `tests/test_budget_amounts.py` (in-memory; no PostgreSQL). For budget HTTP routes, extend `tests/test_budget_api.py`.
 - **Add a new frontend test**:
   Create `frontend/tests/<domain>/<feature>.test.ts` (or `.test.tsx`) and run `cd frontend && npx vitest run tests/<domain>/<feature>.test.ts`.

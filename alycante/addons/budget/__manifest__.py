@@ -1,0 +1,22 @@
+manifest = {
+    "name": "Budget",
+    "version": "1.0.0",
+    "depends": ["core"],
+    "pages": [
+        "views/BudgetDashboard.tsx",
+        "views/QuickEntry.tsx",
+        "views/AccountList.tsx",
+        "views/AccountForm.tsx",
+        "views/EnvelopeList.tsx",
+        "views/EnvelopeForm.tsx",
+        "views/EnvelopePeriodList.tsx",
+        "views/EnvelopePeriodForm.tsx",
+        "views/TransactionList.tsx",
+        "views/TransactionForm.tsx",
+        "views/RecurringPaymentList.tsx",
+        "views/RecurringPaymentForm.tsx",
+    ],
+    "menus": "views/menus.yaml",
+    "styles": ["styles/budget.css"],
+    "data": ["data/permissions.yaml"],
+}
