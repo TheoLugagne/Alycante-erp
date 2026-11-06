@@ -34,6 +34,7 @@ export function swatchStyle(color: string | null | undefined): CSSProperties | u
 export function resolveTransactionKind(row: {
   kind?: unknown
   counterpart_account_id?: unknown
+  [key: string]: unknown
 }): BudgetKind {
   if (row.kind === 'transfer' || parseRelationalRef(row.counterpart_account_id)) {
     return 'transfer'
