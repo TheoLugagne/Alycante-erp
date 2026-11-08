@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from alycante.exceptions import ValidationError
+from alycante.i18n import _
 from alycante.orm import Model, fields
 
 from .common import (
@@ -124,4 +125,4 @@ class RecurringPayment(Model):
         if interval is None or interval == "":
             return
         if int(interval) < 1:
-            raise ValidationError("Interval must be at least 1.")
+            raise ValidationError(_("Interval must be at least 1."))

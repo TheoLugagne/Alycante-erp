@@ -4,6 +4,7 @@ from typing import Any
 
 from alycante.addons.workspace.access import WorkspaceScopedAccess
 from alycante.exceptions import ValidationError
+from alycante.i18n import _
 from alycante.orm import Model, fields
 
 
@@ -40,17 +41,17 @@ class Template(WorkspaceScopedAccess, Model):
 
         if is_global:
             if workspace_id is not None:
-                raise ValidationError("Global templates cannot belong to a workspace.")
+                raise ValidationError(_("Global templates cannot belong to a workspace."))
         elif workspace_id is None:
-            raise ValidationError("Workspace is required for non-global templates.")
+            raise ValidationError(_("Workspace is required for non-global templates."))
 
         if source_document_id is not None:
             document = env["document.document"].browse(int(source_document_id)).exists()
             if not document:
-                raise ValidationError("Template source document was not found.")
+                raise ValidationError(_("Template source document was not found."))
             row = document.read(["is_template"])[0]
             if not row.get("is_template"):
-                raise ValidationError("Template source documents must be marked as templates.")
+                raise ValidationError(_("Template source documents must be marked as templates."))
 
     def create(self, vals: dict[str, Any]) -> Any:
         self._validate_template_row(self.env, vals)

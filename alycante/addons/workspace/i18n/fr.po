@@ -1,0 +1,296 @@
+# French translations for the workspace addon.
+
+msgid ""
+msgstr ""
+"Language: fr\n"
+
+msgid "A document cannot be its own parent."
+msgstr "Un document ne peut pas être son propre parent."
+
+msgid "A document cannot link to itself."
+msgstr "Un document ne peut pas pointer vers lui-même."
+
+msgid "A page template is required."
+msgstr "Un modèle de page est requis."
+
+msgid "Browser"
+msgstr "Navigateur"
+
+msgid "Checkbox"
+msgstr "Case à cocher"
+
+msgid "Child Ids"
+msgstr "Pages enfants"
+
+msgid "Date"
+msgstr "Date"
+
+msgid "Document Id"
+msgstr "Document"
+
+msgid "Document does not belong to this workspace."
+msgstr "Le document n'appartient pas à cet espace de travail."
+
+msgid "Document is not attached to a workspace."
+msgstr "Le document n'est rattaché à aucun espace de travail."
+
+msgid "Domain (JSON)"
+msgstr "Domaine (JSON)"
+
+msgid "Each value entry must be an object."
+msgstr "Chaque valeur doit être un objet."
+
+msgid "Each value entry must include property_id."
+msgstr "Chaque valeur doit inclure property_id."
+
+msgid "Embedded Database"
+msgstr "Base intégrée"
+
+msgid "Embedded Database Config"
+msgstr "Configuration de base intégrée"
+
+msgid "Embedded Database Ids"
+msgstr "Bases intégrées"
+
+msgid "Embedded Databases"
+msgstr "Bases intégrées"
+
+#, python-format
+msgid "Embedded database %(embedded_database_id)r not found."
+msgstr "Base intégrée %(embedded_database_id)r introuvable."
+
+msgid "Embedded database domain must be a JSON list."
+msgstr "Le domaine de la base intégrée doit être une liste JSON."
+
+msgid "Embedded database fields_config must be a JSON list."
+msgstr "fields_config de la base intégrée doit être une liste JSON."
+
+msgid "Explicit"
+msgstr "Explicite"
+
+msgid "Favorite"
+msgstr "Favori"
+
+msgid "Favorite Ids"
+msgstr "Favoris"
+
+msgid "Favorites"
+msgstr "Favoris"
+
+msgid "Fields Config (JSON)"
+msgstr "Configuration des champs (JSON)"
+
+msgid "Global templates cannot belong to a workspace."
+msgstr "Un modèle global ne peut pas appartenir à un espace de travail."
+
+msgid "Graph"
+msgstr "Graphe"
+
+msgid "Icon"
+msgstr "Icône"
+
+msgid "Invalid JSON payload."
+msgstr "Charge JSON invalide."
+
+msgid "Is Default"
+msgstr "Par défaut"
+
+msgid "Is Global"
+msgstr "Global"
+
+msgid "Is Template"
+msgstr "Modèle de page"
+
+msgid "Last Viewed"
+msgstr "Dernière consultation"
+
+msgid "Link"
+msgstr "Lien"
+
+msgid "Link Source Ids"
+msgstr "Liens sortants"
+
+msgid "Link Target Ids"
+msgstr "Liens entrants"
+
+msgid "Link Type"
+msgstr "Type de lien"
+
+msgid "Links"
+msgstr "Liens"
+
+msgid "Model Name"
+msgstr "Nom du modèle"
+
+msgid "New Property Definition"
+msgstr "Nouvelle définition de propriété"
+
+msgid "Nothing to update."
+msgstr "Rien à mettre à jour."
+
+msgid "Number"
+msgstr "Nombre"
+
+msgid "Only markdown and html documents can be converted."
+msgstr "Seuls les documents markdown et html peuvent être convertis."
+
+msgid "Options (JSON)"
+msgstr "Options (JSON)"
+
+msgid "Page Ids"
+msgstr "Pages"
+
+msgid "Page View"
+msgstr "Consultation"
+
+msgid "Page View Ids"
+msgstr "Consultations"
+
+msgid "Page Views"
+msgstr "Consultations"
+
+msgid "Parent Id"
+msgstr "Parent"
+
+msgid "Parent assignment would create a cycle."
+msgstr "Cette affectation de parent créerait un cycle."
+
+msgid "Parent page must belong to the same workspace."
+msgstr "La page parente doit appartenir au même espace de travail."
+
+msgid "Property Definition"
+msgstr "Définition de propriété"
+
+msgid "Property Definition Ids"
+msgstr "Définitions de propriétés"
+
+msgid "Property Definitions"
+msgstr "Définitions de propriétés"
+
+msgid "Property Id"
+msgstr "Propriété"
+
+msgid "Property Type"
+msgstr "Type de propriété"
+
+msgid "Property Value Ids"
+msgstr "Valeurs de propriétés"
+
+msgid "Request body must include a 'values' list."
+msgstr "Le corps de la requête doit inclure une liste « values »."
+
+msgid "Select"
+msgstr "Liste"
+
+msgid "Settings"
+msgstr "Paramètres"
+
+msgid "Source Document Id"
+msgstr "Document source"
+
+msgid "Source Id"
+msgstr "Source"
+
+msgid "Target Id"
+msgstr "Cible"
+
+msgid "Target model is not available."
+msgstr "Le modèle cible n'est pas disponible."
+
+msgid "Template"
+msgstr "Modèle"
+
+msgid "Template Ids"
+msgstr "Modèles"
+
+msgid "Template does not belong to this workspace."
+msgstr "Le modèle n'appartient pas à cet espace de travail."
+
+msgid "Template not found."
+msgstr "Modèle introuvable."
+
+msgid "Template source document is required."
+msgstr "Le document source du modèle est requis."
+
+msgid "Template source document was not found."
+msgstr "Le document source du modèle est introuvable."
+
+msgid "Template source documents must be marked as templates."
+msgstr "Les documents source d'un modèle doivent être marqués comme modèles."
+
+msgid "Templates"
+msgstr "Modèles"
+
+msgid "This link already exists."
+msgstr "Ce lien existe déjà."
+
+msgid "This page is already in favorites."
+msgstr "Cette page est déjà dans les favoris."
+
+#, python-format
+msgid "Unknown property %(property_id)r for this workspace."
+msgstr "Propriété inconnue %(property_id)r pour cet espace de travail."
+
+msgid "Unsupported content_type."
+msgstr "content_type non pris en charge."
+
+msgid "Untitled"
+msgstr "Sans titre"
+
+msgid "User"
+msgstr "Utilisateur"
+
+msgid "User Id"
+msgstr "Utilisateur"
+
+msgid "Value Bool"
+msgstr "Valeur booléenne"
+
+msgid "Value Date"
+msgstr "Valeur date"
+
+msgid "Value Ids"
+msgstr "Valeurs"
+
+msgid "Value Number"
+msgstr "Valeur numérique"
+
+msgid "Value Text"
+msgstr "Valeur texte"
+
+msgid "Value User Id"
+msgstr "Utilisateur"
+
+msgid "View Type"
+msgstr "Type de vue"
+
+msgid "Wikilink"
+msgstr "Wikilien"
+
+msgid "Workspace"
+msgstr "Espace de travail"
+
+#, python-format
+msgid "Workspace %(workspace_id)r not found."
+msgstr "Espace de travail %(workspace_id)r introuvable."
+
+msgid "Workspace Browser"
+msgstr "Navigateur d'espace"
+
+msgid "Workspace Graph"
+msgstr "Graphe de l'espace"
+
+msgid "Workspace Id"
+msgstr "Espace de travail"
+
+msgid "Workspace is required for non-global templates."
+msgstr "L'espace de travail est requis pour un modèle non global."
+
+msgid "You are not allowed to modify this workspace."
+msgstr "Vous n'êtes pas autorisé à modifier cet espace de travail."
+
+msgid "property_id must be an integer."
+msgstr "property_id doit être un entier."
+
+msgid "sequence must be an integer."
+msgstr "sequence doit être un entier."

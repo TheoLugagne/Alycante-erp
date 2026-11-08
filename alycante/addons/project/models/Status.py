@@ -4,6 +4,7 @@ from typing import Any
 
 from alycante.decorators import depends
 from alycante.exceptions import ValidationError
+from alycante.i18n import _
 from alycante.orm import Model, fields
 
 
@@ -49,13 +50,16 @@ class Status(Model):
 
         status = env[cls._name].browse(int(status_id)).exists()
         if not status:
-            raise ValidationError("The selected status does not exist.")
+            raise ValidationError(_("The selected status does not exist."))
 
         rows = status.read(["target_slug", "target"])
         row = rows[0]
         if row.get("target_slug") != model_name:
             raise ValidationError(
-                f"The status must apply to {model_name!r} records, not {row.get('target')!r}."
+                _(
+                    "The status must apply to %(model_name)r records, not %(target)r."
+                )
+                % {"model_name": model_name, "target": row.get("target")}
             )
 
     def create(self, vals: dict[str, Any]) -> Any:
@@ -71,11 +75,13 @@ class Status(Model):
                     limit=1,
                 )
                 if not existing:
-                    raise ValidationError(f"Unknown target model {str(raw_target)!r}.")
+                    raise ValidationError(
+                        _("Unknown target model %(target)r.") % {"target": str(raw_target)}
+                    )
                 vals["target_model_id"] = int(existing.id)
 
         if not vals.get("target_model_id"):
-            raise ValidationError("Status requires target_model_id or target_model.")
+            raise ValidationError(_("Status requires target_model_id or target_model."))
 
         return super().create(vals)
 

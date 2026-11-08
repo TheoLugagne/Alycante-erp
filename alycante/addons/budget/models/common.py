@@ -6,6 +6,7 @@ from datetime import date, datetime
 from typing import Any, Iterable, Sequence
 
 from alycante.exceptions import ValidationError
+from alycante.i18n import _
 
 from .recurrence import period_bounds as calendar_period_bounds
 
@@ -67,7 +68,7 @@ def as_date(value: Any) -> date | None:
         return value
     if isinstance(value, str):
         return date.fromisoformat(value[:10])
-    raise ValidationError(f"Invalid date value: {value!r}.")
+    raise ValidationError(_("Invalid date value: %(value)r.") % {"value": value})
 
 
 def default_today(_record: Any = None) -> date:
@@ -97,7 +98,7 @@ def validate_amount(amount: Any) -> None:
     if amount is None or amount == "":
         return
     if float(amount) < 0:
-        raise ValidationError("Amount cannot be negative.")
+        raise ValidationError(_("Amount cannot be negative."))
 
 
 def validate_kind_counterpart(
@@ -111,14 +112,14 @@ def validate_kind_counterpart(
     source = as_int_id(account_id)
     if kind == KIND_TRANSFER:
         if counterpart is None:
-            raise ValidationError("A transfer requires a counterpart account.")
+            raise ValidationError(_("A transfer requires a counterpart account."))
         if source is not None and counterpart == source:
             raise ValidationError(
-                "The counterpart account must differ from the source account."
+                _("The counterpart account must differ from the source account.")
             )
         return
     if counterpart is not None:
-        raise ValidationError("A counterpart account is only allowed on transfers.")
+        raise ValidationError(_("A counterpart account is only allowed on transfers."))
 
 
 def grouped_sum(

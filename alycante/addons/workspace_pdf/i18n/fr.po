@@ -1,0 +1,8 @@
+# French translations for the workspace_pdf addon.
+
+msgid ""
+msgstr ""
+"Language: fr\n"
+
+msgid "parent_id must be an integer."
+msgstr "parent_id doit être un entier."

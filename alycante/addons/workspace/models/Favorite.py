@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from alycante.exceptions import ValidationError
+from alycante.i18n import _
 from alycante.orm import Model, fields
 
 
@@ -42,7 +43,7 @@ class Favorite(Model):
             limit=1,
         )
         if existing and (exclude_id is None or existing.id != int(exclude_id)):
-            raise ValidationError("This page is already in favorites.")
+            raise ValidationError(_("This page is already in favorites."))
 
     def create(self, vals: dict[str, Any]) -> Any:
         self._validate_unique_pair(

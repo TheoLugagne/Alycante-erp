@@ -1,24 +1,242 @@
-# Per-addon French overrides for the core module.
-# Merge into locale/fr/LC_MESSAGES/django.po via: make i18n-extract
-#
+# French translations for the core addon.
+
 msgid ""
 msgstr ""
 "Language: fr\n"
 
-msgid "Parameters"
-msgstr "Paramètres"
+msgid "Action"
+msgstr "Action"
 
-msgid "Users"
-msgstr "Utilisateurs"
+msgid "Actions Config"
+msgstr "Configuration des actions"
+
+msgid "Addon"
+msgstr "Module"
+
+msgid "Api Prefix"
+msgstr "Préfixe API"
+
+msgid "Api Route"
+msgstr "Route API"
+
+msgid "Column 'field_name' must be a non-empty string."
+msgstr "La colonne « field_name » doit être une chaîne non vide."
+
+msgid "Column 'is_hidden' must be a boolean."
+msgstr "La colonne « is_hidden » doit être un booléen."
+
+msgid "Column 'sequence' must be an integer."
+msgstr "La colonne « sequence » doit être un entier."
+
+#, python-format
+msgid "Column field %(field_name)r is duplicated."
+msgstr "Le champ de colonne %(field_name)r est en double."
+
+msgid "Columns are only available for list pages."
+msgstr "Les colonnes ne sont disponibles que pour les pages liste."
+
+msgid "Component"
+msgstr "Composant"
+
+msgid "Dark Mode"
+msgstr "Mode sombre"
+
+msgid "Description"
+msgstr "Description"
+
+msgid "Each column must include 'field_name', 'is_hidden', and 'sequence'."
+msgstr "Chaque colonne doit inclure « field_name », « is_hidden » et « sequence »."
+
+msgid "Edit Page"
+msgstr "Modifier la page"
+
+msgid "Entry Id"
+msgstr "Identifiant d'entrée"
+
+#, python-format
+msgid "Field %(field)s is not searchable on this list."
+msgstr "Le champ %(field)s n'est pas recherchable dans cette liste."
+
+#, python-format
+msgid "Field %(field_name)r cannot be added as a list column."
+msgstr "Le champ %(field_name)r ne peut pas être ajouté comme colonne de liste."
+
+msgid "Field Name"
+msgstr "Nom du champ"
+
+msgid "Field Type"
+msgstr "Type de champ"
+
+msgid "Fields Config"
+msgstr "Configuration des champs"
+
+msgid "Form"
+msgstr "Formulaire"
+
+msgid "From Definition"
+msgstr "Depuis la définition"
+
+msgid "General"
+msgstr "GÃ©nÃ©ral"
+
+msgid "Group"
+msgstr "Groupe"
+
+msgid "Group Id"
+msgstr "Groupe"
+
+msgid "Group Name"
+msgstr "Nom du groupe"
 
 msgid "Groups"
 msgstr "Groupes"
 
+msgid "Index"
+msgstr "Index"
+
+msgid "Installed"
+msgstr "Installé"
+
+msgid "Installed Version"
+msgstr "Version installée"
+
+msgid "Is Enabled"
+msgstr "Activé"
+
+msgid "Is Hidden"
+msgstr "Masqué"
+
+msgid "Kanban"
+msgstr "Kanban"
+
+msgid "List"
+msgstr "Liste"
+
+msgid "Model Access"
+msgstr "Accès au modèle"
+
+msgid "Model Form"
+msgstr "Formulaire du modèle"
+
+msgid "Model Id"
+msgstr "Modèle"
+
+msgid "Model Name"
+msgstr "Nom du modèle"
+
+msgid "Models List"
+msgstr "Liste des modèles"
+
+msgid "Module Form"
+msgstr "Formulaire du module"
+
+msgid "Module Id"
+msgstr "Module"
+
 msgid "Modules List"
 msgstr "Liste des modules"
 
-msgid "General"
-msgstr "Général"
+#, python-format
+msgid "Operator %(operator)s is not allowed on %(field)s."
+msgstr "L'opérateur %(operator)s n'est pas autorisé sur %(field)s."
 
-msgid "Dark Mode"
-msgstr "Mode sombre"
+#, python-format
+msgid "Page %(page_id)r is not available."
+msgstr "La page %(page_id)r n'est pas disponible."
+
+#, python-format
+msgid "Page %(page_id)r not found."
+msgstr "Page %(page_id)r introuvable."
+
+msgid "Page Id"
+msgstr "Page"
+
+msgid "Page Type"
+msgstr "Type de page"
+
+msgid "Parameters"
+msgstr "ParamÃ¨tres"
+
+msgid "Parent Entry Id"
+msgstr "Entrée parente"
+
+msgid "Path"
+msgstr "Chemin"
+
+msgid "Perm Create"
+msgstr "Création"
+
+msgid "Perm Read"
+msgstr "Lecture"
+
+msgid "Perm Unlink"
+msgstr "Suppression"
+
+msgid "Perm Write"
+msgstr "Écriture"
+
+msgid "Readonly"
+msgstr "Lecture seule"
+
+msgid "Related Model Id"
+msgstr "Modèle lié"
+
+msgid "Request body must be a list of columns."
+msgstr "Le corps de la requête doit être une liste de colonnes."
+
+msgid "Required"
+msgstr "Obligatoire"
+
+msgid "Search Config"
+msgstr "Configuration de recherche"
+
+msgid "Search domain must be a JSON list."
+msgstr "Le domaine de recherche doit être une liste JSON."
+
+msgid "Search domain must join conditions with AND or OR."
+msgstr "Le domaine de recherche doit relier les conditions avec AND ou OR."
+
+msgid "Search domain terms must be [field, operator, value]."
+msgstr "Les termes du domaine de recherche doivent être [champ, opérateur, valeur]."
+
+msgid "Selection Options"
+msgstr "Options de sélection"
+
+msgid "Sequence"
+msgstr "Séquence"
+
+msgid "Slug"
+msgstr "Identifiant"
+
+msgid "State"
+msgstr "État"
+
+msgid "Store"
+msgstr "Stocké"
+
+msgid "String"
+msgstr "Libellé"
+
+msgid "Table"
+msgstr "Table"
+
+msgid "This field is already a column on the page."
+msgstr "Ce champ est déjà une colonne de la page."
+
+msgid "To Remove"
+msgstr "À supprimer"
+
+msgid "Uninstalled"
+msgstr "Désinstallé"
+
+msgid "User Form"
+msgstr "Formulaire utilisateur"
+
+msgid "Users"
+msgstr "Utilisateurs"
+
+msgid "Users List"
+msgstr "Liste des utilisateurs"
+
+msgid "Version"
+msgstr "Version"

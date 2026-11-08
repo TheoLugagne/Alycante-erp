@@ -1,0 +1,30 @@
+# French translations for the document_pdf addon.
+
+msgid ""
+msgstr ""
+"Language: fr\n"
+
+msgid "A PDF file is required."
+msgstr "Un fichier PDF est requis."
+
+#, python-format
+msgid "Document %(document_id)r not found."
+msgstr "Document %(document_id)r introuvable."
+
+msgid "Only PDF files can be imported."
+msgstr "Seuls les fichiers PDF peuvent être importés."
+
+msgid "PDF"
+msgstr "PDF"
+
+msgid "PDF documents require a stored file."
+msgstr "Les documents PDF nécessitent un fichier stocké."
+
+msgid "PDF file not found."
+msgstr "Fichier PDF introuvable."
+
+msgid "PDF files must be 25 MB or smaller."
+msgstr "Les fichiers PDF doivent faire 25 Mo ou moins."
+
+msgid "This document is not a PDF."
+msgstr "Ce document n'est pas un PDF."

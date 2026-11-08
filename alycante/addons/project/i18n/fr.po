@@ -1,0 +1,172 @@
+# French translations for the project addon.
+
+msgid ""
+msgstr ""
+"Language: fr\n"
+
+msgid "A parent task requires a project."
+msgstr "Une tâche parente exige un projet."
+
+msgid "A task cannot be a descendant of itself."
+msgstr "Une tâche ne peut pas être sa propre descendante."
+
+msgid "A task cannot be its own parent."
+msgstr "Une tâche ne peut pas être son propre parent."
+
+msgid "A task cannot be its own subtask."
+msgstr "Une tâche ne peut pas être sa propre sous-tâche."
+
+msgid "A task cannot block itself."
+msgstr "Une tâche ne peut pas se bloquer elle-même."
+
+msgid "A task cannot have a subtask that is its own ancestor."
+msgstr "Une tâche ne peut pas avoir comme sous-tâche l'un de ses ancêtres."
+
+msgid "A task milestone requires a project."
+msgstr "Le jalon d'une tâche exige un projet."
+
+msgid "Assignee"
+msgstr "Assigné"
+
+msgid "Blocking Tasks"
+msgstr "Tâches bloquantes"
+
+msgid "Blocking tasks must belong to the same project as the task."
+msgstr "Les tâches bloquantes doivent appartenir au même projet que la tâche."
+
+msgid "Blocking tasks require a project."
+msgstr "Les tâches bloquantes exigent un projet."
+
+msgid "Cannot set the task to Done while a blocking task is not Done."
+msgstr "Impossible de passer la tâche à Terminé tant qu'une tâche bloquante n'est pas terminée."
+
+msgid "Cannot set the task to Done while a subtask is not Done."
+msgstr "Impossible de passer la tâche à Terminé tant qu'une sous-tâche n'est pas terminée."
+
+msgid "Completion %"
+msgstr "Avancement %"
+
+msgid "Due Date"
+msgstr "Date d'échéance"
+
+msgid "High"
+msgstr "Haute"
+
+msgid "Low"
+msgstr "Basse"
+
+msgid "Medium"
+msgstr "Moyenne"
+
+msgid "Milestone"
+msgstr "Jalon"
+
+msgid "Milestone Id"
+msgstr "Jalon"
+
+msgid "Milestone Ids"
+msgstr "Jalons"
+
+msgid "Milestones"
+msgstr "Jalons"
+
+msgid "New Status"
+msgstr "Nouveau statut"
+
+msgid "Parent Task"
+msgstr "Tâche parente"
+
+msgid "Priority"
+msgstr "Priorité"
+
+msgid "Project"
+msgstr "Projet"
+
+msgid "Project Id"
+msgstr "Projet"
+
+msgid "Projects"
+msgstr "Projets"
+
+msgid "Responsible"
+msgstr "Responsable"
+
+msgid "Status"
+msgstr "Statut"
+
+msgid "Status requires target_model_id or target_model."
+msgstr "Le statut exige target_model_id ou target_model."
+
+msgid "Subtasks"
+msgstr "Sous-tâches"
+
+msgid "Subtasks must belong to the same project as the task."
+msgstr "Les sous-tâches doivent appartenir au même projet que la tâche."
+
+msgid "Subtasks require a project."
+msgstr "Les sous-tâches exigent un projet."
+
+msgid "Tag"
+msgstr "Étiquette"
+
+msgid "Tags"
+msgstr "Étiquettes"
+
+msgid "Target"
+msgstr "Cible"
+
+msgid "Target Model Id"
+msgstr "Modèle cible"
+
+msgid "Target Slug"
+msgstr "Identifiant de cible"
+
+msgid "Task"
+msgstr "Tâche"
+
+msgid "Task Ids"
+msgstr "Tâches"
+
+msgid "Task tags must belong to the same project as the task."
+msgstr "Les étiquettes doivent appartenir au même projet que la tâche."
+
+msgid "Task tags require a project."
+msgstr "Les étiquettes d'une tâche exigent un projet."
+
+msgid "Tasks"
+msgstr "Tâches"
+
+msgid "The milestone must belong to the same project as the task."
+msgstr "Le jalon doit appartenir au même projet que la tâche."
+
+msgid "The parent task must belong to the same project as the task."
+msgstr "La tâche parente doit appartenir au même projet que la tâche."
+
+msgid "The selected blocking task does not exist."
+msgstr "La tâche bloquante sélectionnée n'existe pas."
+
+msgid "The selected milestone does not exist."
+msgstr "Le jalon sélectionné n'existe pas."
+
+msgid "The selected parent task does not exist."
+msgstr "La tâche parente sélectionnée n'existe pas."
+
+msgid "The selected status does not exist."
+msgstr "Le statut sélectionné n'existe pas."
+
+msgid "The selected subtask does not exist."
+msgstr "La sous-tâche sélectionnée n'existe pas."
+
+msgid "The selected tag does not exist."
+msgstr "L'étiquette sélectionnée n'existe pas."
+
+#, python-format
+msgid "The status must apply to %(model_name)r records, not %(target)r."
+msgstr "Le statut doit s'appliquer aux enregistrements %(model_name)r, et non à %(target)r."
+
+#, python-format
+msgid "Unknown target model %(target)r."
+msgstr "Modèle cible inconnu %(target)r."
+
+msgid "Urgent"
+msgstr "Urgente"

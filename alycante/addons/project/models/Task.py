@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from alycante.exceptions import ValidationError
+from alycante.i18n import _
 from alycante.orm import Model, fields
 
 from .Status import Status
@@ -99,11 +100,11 @@ class Task(Model):
             return
         if child_done_flags and not all(child_done_flags):
             raise ValidationError(
-                "Cannot set the task to Done while a subtask is not Done."
+                _("Cannot set the task to Done while a subtask is not Done.")
             )
         if any(not done for done in blocker_done_flags):
             raise ValidationError(
-                "Cannot set the task to Done while a blocking task is not Done."
+                _("Cannot set the task to Done while a blocking task is not Done.")
             )
 
     @classmethod
@@ -192,15 +193,15 @@ class Task(Model):
         if parent_id is None:
             return
         if task_id is not None and parent_id == task_id:
-            raise ValidationError("A task cannot be its own parent.")
+            raise ValidationError(_("A task cannot be its own parent."))
 
         cls._validate_tasks_exist_same_project(
             env,
             project_id,
             [parent_id],
-            missing="The selected parent task does not exist.",
-            project_message="The parent task must belong to the same project as the task.",
-            require_project_message="A parent task requires a project.",
+            missing=_("The selected parent task does not exist."),
+            project_message=_("The parent task must belong to the same project as the task."),
+            require_project_message=_("A parent task requires a project."),
         )
         if task_id is None:
             return
@@ -209,7 +210,7 @@ class Task(Model):
         seen: set[int] = set()
         while current is not None:
             if current == task_id:
-                raise ValidationError("A task cannot be a descendant of itself.")
+                raise ValidationError(_("A task cannot be a descendant of itself."))
             if current in seen:
                 break
             seen.add(current)
@@ -240,21 +241,21 @@ class Task(Model):
         child_ids: list[int],
     ) -> None:
         if task_id is not None and task_id in child_ids:
-            raise ValidationError("A task cannot be its own subtask.")
+            raise ValidationError(_("A task cannot be its own subtask."))
         cls._validate_tasks_exist_same_project(
             env,
             project_id,
             child_ids,
-            missing="The selected subtask does not exist.",
-            project_message="Subtasks must belong to the same project as the task.",
-            require_project_message="Subtasks require a project.",
+            missing=_("The selected subtask does not exist."),
+            project_message=_("Subtasks must belong to the same project as the task."),
+            require_project_message=_("Subtasks require a project."),
         )
         if task_id is None or not child_ids:
             return
         ancestors = cls._ancestor_ids(env, task_id)
         if any(child_id in ancestors for child_id in child_ids):
             raise ValidationError(
-                "A task cannot have a subtask that is its own ancestor."
+                _("A task cannot have a subtask that is its own ancestor.")
             )
 
     @classmethod
@@ -266,14 +267,14 @@ class Task(Model):
         blocking_ids: list[int],
     ) -> None:
         if task_id is not None and task_id in blocking_ids:
-            raise ValidationError("A task cannot block itself.")
+            raise ValidationError(_("A task cannot block itself."))
         cls._validate_tasks_exist_same_project(
             env,
             project_id,
             blocking_ids,
-            missing="The selected blocking task does not exist.",
-            project_message="Blocking tasks must belong to the same project as the task.",
-            require_project_message="Blocking tasks require a project.",
+            missing=_("The selected blocking task does not exist."),
+            project_message=_("Blocking tasks must belong to the same project as the task."),
+            require_project_message=_("Blocking tasks require a project."),
         )
 
     @classmethod
@@ -359,7 +360,7 @@ class Task(Model):
         check_status: bool,
     ) -> None:
         if (check_parent or check_children) and parent_id is not None and parent_id in child_ids:
-            raise ValidationError("A task cannot be a descendant of itself.")
+            raise ValidationError(_("A task cannot be a descendant of itself."))
         if check_parent:
             cls._validate_parent(env, task_id, project_id, parent_id)
         if check_children:
@@ -410,13 +411,13 @@ class Task(Model):
         if not ids:
             return
         if project_id is None:
-            raise ValidationError("Task tags require a project.")
+            raise ValidationError(_("Task tags require a project."))
 
         tags = env["project.tag"].browse(ids).exists()
         found_ids = set(tags.ids)
         missing = [tag_id for tag_id in ids if tag_id not in found_ids]
         if missing:
-            raise ValidationError("The selected tag does not exist.")
+            raise ValidationError(_("The selected tag does not exist."))
 
         rows = tags.read(["project_ids"])
         project_id = int(project_id)
@@ -424,7 +425,7 @@ class Task(Model):
             linked = row.get("project_ids") or []
             if project_id not in linked:
                 raise ValidationError(
-                    "Task tags must belong to the same project as the task."
+                    _("Task tags must belong to the same project as the task.")
                 )
 
     @classmethod
@@ -437,17 +438,17 @@ class Task(Model):
         if milestone_id is None:
             return
         if project_id is None:
-            raise ValidationError("A task milestone requires a project.")
+            raise ValidationError(_("A task milestone requires a project."))
 
         milestone = env["project.milestone"].browse(int(milestone_id)).exists()
         if not milestone:
-            raise ValidationError("The selected milestone does not exist.")
+            raise ValidationError(_("The selected milestone does not exist."))
 
         rows = milestone.read(["project_id"])
         milestone_project_id = rows[0].get("project_id")
         if milestone_project_id != int(project_id):
             raise ValidationError(
-                "The milestone must belong to the same project as the task."
+                _("The milestone must belong to the same project as the task.")
             )
 
     @classmethod

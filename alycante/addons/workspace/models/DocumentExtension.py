@@ -4,6 +4,7 @@ from typing import Any
 
 from alycante.addons.workspace.access import enforce_workspace_scope
 from alycante.exceptions import ValidationError
+from alycante.i18n import _
 from alycante.orm import Model, fields
 from alycante.tools.wikilinks import sync_document_links
 
@@ -66,7 +67,7 @@ class DocumentWorkspaceExtension(Model):
         if parent_id is None:
             return
         if int(parent_id) == int(document_id):
-            raise ValidationError("A document cannot be its own parent.")
+            raise ValidationError(_("A document cannot be its own parent."))
 
         seen: set[int] = {int(document_id)}
         current_id: int | None = int(parent_id)
@@ -74,7 +75,7 @@ class DocumentWorkspaceExtension(Model):
 
         while current_id is not None:
             if current_id in seen:
-                raise ValidationError("Parent assignment would create a cycle.")
+                raise ValidationError(_("Parent assignment would create a cycle."))
             seen.add(current_id)
 
             parent = Document.browse(current_id).exists()

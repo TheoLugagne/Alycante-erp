@@ -1,0 +1,11 @@
+# French translations for the project_workspace addon.
+
+msgid ""
+msgstr ""
+"Language: fr\n"
+
+msgid "Project tasks"
+msgstr "Tâches du projet"
+
+msgid "Workspaces"
+msgstr "Espaces de travail"

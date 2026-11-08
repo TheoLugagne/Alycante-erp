@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from alycante.exceptions import ValidationError
+from alycante.i18n import _
 from alycante.orm import Model, fields
 
 _CONTENT_FIELD_BY_TARGET = {
@@ -60,7 +61,7 @@ class SlashCommand(Model):
         if action_type == "builtin":
             action_key = merged.get("action_key")
             if not action_key or not str(action_key).strip():
-                raise ValidationError("Built-in slash commands require an action key.")
+                raise ValidationError(_("Built-in slash commands require an action key."))
             return
 
         target_content_type = merged.get("target_content_type") or "all"
@@ -71,7 +72,7 @@ class SlashCommand(Model):
         ]
         if missing:
             raise ValidationError(
-                "Insert-text slash commands require content for each targeted editor type."
+                _("Insert-text slash commands require content for each targeted editor type.")
             )
 
     @classmethod

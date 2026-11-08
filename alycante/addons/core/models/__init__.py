@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from alycante.exceptions import AlycanteError, ValidationError
+from alycante.i18n import _
 from alycante.models import Model
 from alycante.fields import fields, UniqueRule
 
@@ -170,7 +171,7 @@ class CorePageListColumn(Model):
             limit=1,
         )
         if existing and (exclude_id is None or existing.id != int(exclude_id)):
-            raise ValidationError("This field is already a column on the page.")
+            raise ValidationError(_("This field is already a column on the page."))
 
     def create(self, vals: dict[str, Any]) -> Recordset:
         self._validate_unique_pair(

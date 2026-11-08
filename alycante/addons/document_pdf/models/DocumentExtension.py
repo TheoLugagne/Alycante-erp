@@ -4,10 +4,9 @@ from collections.abc import Sequence
 from typing import Any
 
 from alycante.exceptions import ValidationError
+from alycante.i18n import _
 from alycante.orm import Model, fields
 from alycante.orm.filestore import stored_filestore_location
-
-_PDF_LOCATION_ERROR = "PDF documents require a stored file."
 
 
 def _create_values(
@@ -36,7 +35,7 @@ class DocumentPdfExtension(Model):
             if item.get("content_type") != "pdf":
                 continue
             if stored_filestore_location(item.get("content_location")) is None:
-                raise ValidationError(_PDF_LOCATION_ERROR)
+                raise ValidationError(_("PDF documents require a stored file."))
         return Model.create(self, vals)
 
     @classmethod
@@ -51,4 +50,4 @@ class DocumentPdfExtension(Model):
             if content_type != "pdf":
                 continue
             if stored_filestore_location(row.get("content_location")) is None:
-                raise ValidationError(_PDF_LOCATION_ERROR)
+                raise ValidationError(_("PDF documents require a stored file."))

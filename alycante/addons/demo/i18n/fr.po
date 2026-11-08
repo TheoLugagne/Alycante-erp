@@ -1,14 +1,44 @@
-# Per-addon French overrides for the demo module.
-#
+# French translations for the demo addon.
+
 msgid ""
 msgstr ""
 "Language: fr\n"
 
-msgid "Contacts"
-msgstr "Contacts"
+msgid "Bio (HTML)"
+msgstr "Biographie (HTML)"
+
+msgid "Bio (Markdown)"
+msgstr "Biographie (Markdown)"
 
 msgid "Contact"
 msgstr "Contact"
 
+msgid "Contact Form"
+msgstr "Formulaire de contact"
+
+msgid "Contact Id"
+msgstr "Contact"
+
+msgid "Contacts"
+msgstr "Contacts"
+
+msgid "Demo"
+msgstr "Démo"
+
+msgid "Department"
+msgstr "Département"
+
+msgid "Edit Contact"
+msgstr "Modifier le contact"
+
 msgid "Employees"
 msgstr "Employés"
+
+msgid "New Contact"
+msgstr "Nouveau contact"
+
+msgid "Notes"
+msgstr "Notes"
+
+msgid "Phone"
+msgstr "Téléphone"

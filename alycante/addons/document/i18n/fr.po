@@ -1,0 +1,85 @@
+# French translations for the document addon.
+
+msgid ""
+msgstr ""
+"Language: fr\n"
+
+msgid "Action Key"
+msgstr "Clé d'action"
+
+msgid "Action Type"
+msgstr "Type d'action"
+
+msgid "All"
+msgstr "Tous"
+
+msgid "Built-in"
+msgstr "Intégré"
+
+msgid "Built-in slash commands require an action key."
+msgstr "Les commandes slash intégrées exigent une clé d'action."
+
+msgid "Content Html"
+msgstr "Contenu HTML"
+
+msgid "Content Location"
+msgstr "Emplacement du contenu"
+
+msgid "Content Markdown"
+msgstr "Contenu Markdown"
+
+msgid "Content Text"
+msgstr "Contenu texte"
+
+msgid "Content Type"
+msgstr "Type de contenu"
+
+msgid "Document"
+msgstr "Document"
+
+msgid "Documents"
+msgstr "Documents"
+
+msgid "Editor Scope"
+msgstr "Portée de l'éditeur"
+
+msgid "HTML"
+msgstr "HTML"
+
+msgid "Insert text"
+msgstr "Insérer du texte"
+
+msgid "Insert-text slash commands require content for each targeted editor type."
+msgstr "Les commandes slash d'insertion exigent un contenu pour chaque type d'éditeur ciblé."
+
+#, python-format
+msgid "Invalid editor_scope %(editor_scope)r; expected one of: document, workspace."
+msgstr "editor_scope %(editor_scope)r invalide ; valeurs attendues : document, workspace."
+
+#, python-format
+msgid "Invalid target_content_type %(content_type)r; expected one of: all, html, markdown, text."
+msgstr "target_content_type %(content_type)r invalide ; valeurs attendues : all, html, markdown, text."
+
+msgid "Keywords"
+msgstr "Mots-clés"
+
+msgid "Markdown"
+msgstr "Markdown"
+
+msgid "New Document"
+msgstr "Nouveau document"
+
+msgid "Slash Command"
+msgstr "Commande slash"
+
+msgid "Slash Commands"
+msgstr "Commandes slash"
+
+msgid "Target Content Type"
+msgstr "Type de contenu cible"
+
+msgid "Text"
+msgstr "Texte"
+
+msgid "Title"
+msgstr "Titre"

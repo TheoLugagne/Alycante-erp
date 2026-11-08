@@ -185,3 +185,997 @@ msgstr "Contacts"
 
 msgid "General"
 msgstr "Général"
+
+# Addon and API strings
+msgid "A PDF file is required."
+msgstr "Un fichier PDF est requis."
+
+msgid "A counterpart account is only allowed on transfers."
+msgstr "Un compte de contrepartie n'est autorisé que pour les virements."
+
+msgid "A document cannot be its own parent."
+msgstr "Un document ne peut pas être son propre parent."
+
+msgid "A document cannot link to itself."
+msgstr "Un document ne peut pas pointer vers lui-même."
+
+msgid "A page template is required."
+msgstr "Un modèle de page est requis."
+
+msgid "A parent task requires a project."
+msgstr "Une tâche parente exige un projet."
+
+msgid "A task cannot be a descendant of itself."
+msgstr "Une tâche ne peut pas être sa propre descendante."
+
+msgid "A task cannot be its own parent."
+msgstr "Une tâche ne peut pas être son propre parent."
+
+msgid "A task cannot be its own subtask."
+msgstr "Une tâche ne peut pas être sa propre sous-tâche."
+
+msgid "A task cannot block itself."
+msgstr "Une tâche ne peut pas se bloquer elle-même."
+
+msgid "A task cannot have a subtask that is its own ancestor."
+msgstr "Une tâche ne peut pas avoir comme sous-tâche l'un de ses ancêtres."
+
+msgid "A task milestone requires a project."
+msgstr "Le jalon d'une tâche exige un projet."
+
+msgid "A transfer requires a counterpart account."
+msgstr "Un virement nécessite un compte de contrepartie."
+
+msgid "Account"
+msgstr "Compte"
+
+msgid "Action"
+msgstr "Action"
+
+msgid "Action Key"
+msgstr "Clé d'action"
+
+msgid "Action Type"
+msgstr "Type d'action"
+
+msgid "Actions Config"
+msgstr "Configuration des actions"
+
+msgid "Active"
+msgstr "Actif"
+
+msgid "Actual Amount"
+msgstr "Montant réel"
+
+msgid "Addon"
+msgstr "Module"
+
+msgid "All"
+msgstr "Tous"
+
+msgid "Amount"
+msgstr "Montant"
+
+msgid "Amount cannot be negative."
+msgstr "Le montant ne peut pas être négatif."
+
+msgid "Api Prefix"
+msgstr "Préfixe API"
+
+msgid "Api Route"
+msgstr "Route API"
+
+msgid "Assignee"
+msgstr "Assigné"
+
+msgid "Auto Generate"
+msgstr "Génération automatique"
+
+msgid "Balance"
+msgstr "Solde"
+
+msgid "Bank"
+msgstr "Banque"
+
+msgid "Bio (HTML)"
+msgstr "Biographie (HTML)"
+
+msgid "Bio (Markdown)"
+msgstr "Biographie (Markdown)"
+
+msgid "Blocking Tasks"
+msgstr "Tâches bloquantes"
+
+msgid "Blocking tasks must belong to the same project as the task."
+msgstr "Les tâches bloquantes doivent appartenir au même projet que la tâche."
+
+msgid "Blocking tasks require a project."
+msgstr "Les tâches bloquantes exigent un projet."
+
+msgid "Browser"
+msgstr "Navigateur"
+
+msgid "Built-in"
+msgstr "Intégré"
+
+msgid "Built-in slash commands require an action key."
+msgstr "Les commandes slash intégrées exigent une clé d'action."
+
+msgid "Cannot set the task to Done while a blocking task is not Done."
+msgstr "Impossible de passer la tâche à Terminé tant qu'une tâche bloquante n'est pas terminée."
+
+msgid "Cannot set the task to Done while a subtask is not Done."
+msgstr "Impossible de passer la tâche à Terminé tant qu'une sous-tâche n'est pas terminée."
+
+msgid "Cash"
+msgstr "Espèces"
+
+msgid "Checkbox"
+msgstr "Case à cocher"
+
+msgid "Checking"
+msgstr "Compte courant"
+
+msgid "Child Ids"
+msgstr "Pages enfants"
+
+msgid "Color"
+msgstr "Couleur"
+
+msgid "Column 'field_name' must be a non-empty string."
+msgstr "La colonne « field_name » doit être une chaîne non vide."
+
+msgid "Column 'is_hidden' must be a boolean."
+msgstr "La colonne « is_hidden » doit être un booléen."
+
+msgid "Column 'sequence' must be an integer."
+msgstr "La colonne « sequence » doit être un entier."
+
+#, python-format
+msgid "Column field %(field_name)r is duplicated."
+msgstr "Le champ de colonne %(field_name)r est en double."
+
+msgid "Columns are only available for list pages."
+msgstr "Les colonnes ne sont disponibles que pour les pages liste."
+
+msgid "Completion %"
+msgstr "Avancement %"
+
+msgid "Component"
+msgstr "Composant"
+
+msgid "Consumption Percent"
+msgstr "Pourcentage de consommation"
+
+msgid "Contact"
+msgstr "Contact"
+
+msgid "Contact Form"
+msgstr "Formulaire de contact"
+
+msgid "Contact Id"
+msgstr "Contact"
+
+msgid "Content Html"
+msgstr "Contenu HTML"
+
+msgid "Content Location"
+msgstr "Emplacement du contenu"
+
+msgid "Content Markdown"
+msgstr "Contenu Markdown"
+
+msgid "Content Text"
+msgstr "Contenu texte"
+
+msgid "Content Type"
+msgstr "Type de contenu"
+
+msgid "Counterpart Account"
+msgstr "Compte de contrepartie"
+
+msgid "Credit Card"
+msgstr "Carte de crédit"
+
+msgid "Current Actual"
+msgstr "Réel en cours"
+
+msgid "Current Percent"
+msgstr "Pourcentage en cours"
+
+msgid "Current Remaining"
+msgstr "Reste en cours"
+
+msgid "Date"
+msgstr "Date"
+
+msgid "Day of Month"
+msgstr "Jour du mois"
+
+msgid "Demo"
+msgstr "Démo"
+
+msgid "Department"
+msgstr "Département"
+
+msgid "Description"
+msgstr "Description"
+
+msgid "Document"
+msgstr "Document"
+
+#, python-format
+msgid "Document %(document_id)r not found."
+msgstr "Document %(document_id)r introuvable."
+
+msgid "Document Id"
+msgstr "Document"
+
+msgid "Document does not belong to this workspace."
+msgstr "Le document n'appartient pas à cet espace de travail."
+
+msgid "Document is not attached to a workspace."
+msgstr "Le document n'est rattaché à aucun espace de travail."
+
+msgid "Documents"
+msgstr "Documents"
+
+msgid "Domain (JSON)"
+msgstr "Domaine (JSON)"
+
+msgid "Due Date"
+msgstr "Date d'échéance"
+
+msgid "Each column must include 'field_name', 'is_hidden', and 'sequence'."
+msgstr "Chaque colonne doit inclure « field_name », « is_hidden » et « sequence »."
+
+msgid "Each value entry must be an object."
+msgstr "Chaque valeur doit être un objet."
+
+msgid "Each value entry must include property_id."
+msgstr "Chaque valeur doit inclure property_id."
+
+msgid "Edit Contact"
+msgstr "Modifier le contact"
+
+msgid "Edit Page"
+msgstr "Modifier la page"
+
+msgid "Editor Scope"
+msgstr "Portée de l'éditeur"
+
+msgid "Embedded Database"
+msgstr "Base intégrée"
+
+msgid "Embedded Database Config"
+msgstr "Configuration de base intégrée"
+
+msgid "Embedded Database Ids"
+msgstr "Bases intégrées"
+
+msgid "Embedded Databases"
+msgstr "Bases intégrées"
+
+#, python-format
+msgid "Embedded database %(embedded_database_id)r not found."
+msgstr "Base intégrée %(embedded_database_id)r introuvable."
+
+msgid "Embedded database domain must be a JSON list."
+msgstr "Le domaine de la base intégrée doit être une liste JSON."
+
+msgid "Embedded database fields_config must be a JSON list."
+msgstr "fields_config de la base intégrée doit être une liste JSON."
+
+msgid "Employees"
+msgstr "Employés"
+
+msgid "End Date"
+msgstr "Date de fin"
+
+msgid "Entry Id"
+msgstr "Identifiant d'entrée"
+
+msgid "Envelope"
+msgstr "Enveloppe"
+
+msgid "Envelope Period"
+msgstr "Période d'enveloppe"
+
+msgid "Expense"
+msgstr "Dépense"
+
+msgid "Explicit"
+msgstr "Explicite"
+
+msgid "Favorite"
+msgstr "Favori"
+
+msgid "Favorite Ids"
+msgstr "Favoris"
+
+msgid "Favorites"
+msgstr "Favoris"
+
+#, python-format
+msgid "Field %(field)s is not searchable on this list."
+msgstr "Le champ %(field)s n'est pas recherchable dans cette liste."
+
+#, python-format
+msgid "Field %(field_name)r cannot be added as a list column."
+msgstr "Le champ %(field_name)r ne peut pas être ajouté comme colonne de liste."
+
+msgid "Field Name"
+msgstr "Nom du champ"
+
+msgid "Field Type"
+msgstr "Type de champ"
+
+msgid "Fields Config"
+msgstr "Configuration des champs"
+
+msgid "Fields Config (JSON)"
+msgstr "Configuration des champs (JSON)"
+
+msgid "Form"
+msgstr "Formulaire"
+
+msgid "Frequency"
+msgstr "Fréquence"
+
+msgid "From Definition"
+msgstr "Depuis la définition"
+
+msgid "Global templates cannot belong to a workspace."
+msgstr "Un modèle global ne peut pas appartenir à un espace de travail."
+
+msgid "Graph"
+msgstr "Graphe"
+
+msgid "Group"
+msgstr "Groupe"
+
+msgid "Group Id"
+msgstr "Groupe"
+
+msgid "Group Name"
+msgstr "Nom du groupe"
+
+msgid "HTML"
+msgstr "HTML"
+
+msgid "High"
+msgstr "Haute"
+
+msgid "Icon"
+msgstr "Icône"
+
+msgid "Income"
+msgstr "Recette"
+
+msgid "Index"
+msgstr "Index"
+
+msgid "Initial Balance"
+msgstr "Solde initial"
+
+msgid "Insert text"
+msgstr "Insérer du texte"
+
+msgid "Insert-text slash commands require content for each targeted editor type."
+msgstr "Les commandes slash d'insertion exigent un contenu pour chaque type d'éditeur ciblé."
+
+msgid "Installed"
+msgstr "Installé"
+
+msgid "Installed Version"
+msgstr "Version installée"
+
+msgid "Interval"
+msgstr "Intervalle"
+
+msgid "Interval must be at least 1."
+msgstr "L'intervalle doit être au moins égal à 1."
+
+msgid "Invalid JSON payload."
+msgstr "Charge JSON invalide."
+
+#, python-format
+msgid "Invalid date value: %(value)r."
+msgstr "Valeur de date invalide : %(value)r."
+
+#, python-format
+msgid "Invalid editor_scope %(editor_scope)r; expected one of: document, workspace."
+msgstr "editor_scope %(editor_scope)r invalide ; valeurs attendues : document, workspace."
+
+msgid "Invalid payment_ids."
+msgstr "payment_ids invalides."
+
+#, python-format
+msgid "Invalid target_content_type %(content_type)r; expected one of: all, html, markdown, text."
+msgstr "target_content_type %(content_type)r invalide ; valeurs attendues : all, html, markdown, text."
+
+msgid "Invalid until date."
+msgstr "Date de fin invalide."
+
+msgid "Investment"
+msgstr "Investissement"
+
+msgid "Is Default"
+msgstr "Par défaut"
+
+msgid "Is Enabled"
+msgstr "Activé"
+
+msgid "Is Global"
+msgstr "Global"
+
+msgid "Is Hidden"
+msgstr "Masqué"
+
+msgid "Is Template"
+msgstr "Modèle de page"
+
+msgid "Kanban"
+msgstr "Kanban"
+
+msgid "Keywords"
+msgstr "Mots-clés"
+
+msgid "Kind"
+msgstr "Nature"
+
+msgid "Last Generated Date"
+msgstr "Dernière génération"
+
+msgid "Last Viewed"
+msgstr "Dernière consultation"
+
+msgid "Link"
+msgstr "Lien"
+
+msgid "Link Source Ids"
+msgstr "Liens sortants"
+
+msgid "Link Target Ids"
+msgstr "Liens entrants"
+
+msgid "Link Type"
+msgstr "Type de lien"
+
+msgid "Links"
+msgstr "Liens"
+
+msgid "List"
+msgstr "Liste"
+
+msgid "Low"
+msgstr "Basse"
+
+msgid "Markdown"
+msgstr "Markdown"
+
+msgid "Medium"
+msgstr "Moyenne"
+
+msgid "Milestone"
+msgstr "Jalon"
+
+msgid "Milestone Id"
+msgstr "Jalon"
+
+msgid "Milestone Ids"
+msgstr "Jalons"
+
+msgid "Milestones"
+msgstr "Jalons"
+
+msgid "Model Access"
+msgstr "Accès au modèle"
+
+msgid "Model Form"
+msgstr "Formulaire du modèle"
+
+msgid "Model Id"
+msgstr "Modèle"
+
+msgid "Model Name"
+msgstr "Nom du modèle"
+
+msgid "Models List"
+msgstr "Liste des modèles"
+
+msgid "Module Form"
+msgstr "Formulaire du module"
+
+msgid "Module Id"
+msgstr "Module"
+
+msgid "Monthly"
+msgstr "Mensuel"
+
+msgid "New Contact"
+msgstr "Nouveau contact"
+
+msgid "New Document"
+msgstr "Nouveau document"
+
+msgid "New Property Definition"
+msgstr "Nouvelle définition de propriété"
+
+msgid "New Status"
+msgstr "Nouveau statut"
+
+msgid "Next Due Date"
+msgstr "Prochaine échéance"
+
+msgid "Note"
+msgstr "Note"
+
+msgid "Notes"
+msgstr "Notes"
+
+msgid "Nothing to update."
+msgstr "Rien à mettre à jour."
+
+msgid "Number"
+msgstr "Nombre"
+
+msgid "Only PDF files can be imported."
+msgstr "Seuls les fichiers PDF peuvent être importés."
+
+msgid "Only markdown and html documents can be converted."
+msgstr "Seuls les documents markdown et html peuvent être convertis."
+
+#, python-format
+msgid "Operator %(operator)s is not allowed on %(field)s."
+msgstr "L'opérateur %(operator)s n'est pas autorisé sur %(field)s."
+
+msgid "Options (JSON)"
+msgstr "Options (JSON)"
+
+msgid "PDF"
+msgstr "PDF"
+
+msgid "PDF documents require a stored file."
+msgstr "Les documents PDF nécessitent un fichier stocké."
+
+msgid "PDF file not found."
+msgstr "Fichier PDF introuvable."
+
+msgid "PDF files must be 25 MB or smaller."
+msgstr "Les fichiers PDF doivent faire 25 Mo ou moins."
+
+#, python-format
+msgid "Page %(page_id)r is not available."
+msgstr "La page %(page_id)r n'est pas disponible."
+
+#, python-format
+msgid "Page %(page_id)r not found."
+msgstr "Page %(page_id)r introuvable."
+
+msgid "Page Id"
+msgstr "Page"
+
+msgid "Page Ids"
+msgstr "Pages"
+
+msgid "Page Type"
+msgstr "Type de page"
+
+msgid "Page View"
+msgstr "Consultation"
+
+msgid "Page View Ids"
+msgstr "Consultations"
+
+msgid "Page Views"
+msgstr "Consultations"
+
+msgid "Parent Entry Id"
+msgstr "Entrée parente"
+
+msgid "Parent Id"
+msgstr "Parent"
+
+msgid "Parent Task"
+msgstr "Tâche parente"
+
+msgid "Parent assignment would create a cycle."
+msgstr "Cette affectation de parent créerait un cycle."
+
+msgid "Parent page must belong to the same workspace."
+msgstr "La page parente doit appartenir au même espace de travail."
+
+msgid "Path"
+msgstr "Chemin"
+
+msgid "Periodicity"
+msgstr "Périodicité"
+
+msgid "Periods"
+msgstr "Périodes"
+
+msgid "Perm Create"
+msgstr "Création"
+
+msgid "Perm Read"
+msgstr "Lecture"
+
+msgid "Perm Unlink"
+msgstr "Suppression"
+
+msgid "Perm Write"
+msgstr "Écriture"
+
+msgid "Phone"
+msgstr "Téléphone"
+
+msgid "Planned Amount"
+msgstr "Montant prévu"
+
+msgid "Priority"
+msgstr "Priorité"
+
+msgid "Project"
+msgstr "Projet"
+
+msgid "Project Id"
+msgstr "Projet"
+
+msgid "Project tasks"
+msgstr "Tâches du projet"
+
+msgid "Projects"
+msgstr "Projets"
+
+msgid "Property Definition"
+msgstr "Définition de propriété"
+
+msgid "Property Definition Ids"
+msgstr "Définitions de propriétés"
+
+msgid "Property Definitions"
+msgstr "Définitions de propriétés"
+
+msgid "Property Id"
+msgstr "Propriété"
+
+msgid "Property Type"
+msgstr "Type de propriété"
+
+msgid "Property Value Ids"
+msgstr "Valeurs de propriétés"
+
+msgid "Quarterly"
+msgstr "Trimestriel"
+
+msgid "Readonly"
+msgstr "Lecture seule"
+
+msgid "Recurring Payment"
+msgstr "Paiement cyclique"
+
+msgid "Related Model Id"
+msgstr "Modèle lié"
+
+msgid "Remaining Amount"
+msgstr "Montant restant"
+
+msgid "Request body must be a list of columns."
+msgstr "Le corps de la requête doit être une liste de colonnes."
+
+msgid "Request body must include a 'values' list."
+msgstr "Le corps de la requête doit inclure une liste « values »."
+
+msgid "Required"
+msgstr "Obligatoire"
+
+msgid "Responsible"
+msgstr "Responsable"
+
+msgid "Savings"
+msgstr "Épargne"
+
+msgid "Savings Goal"
+msgstr "Objectif d'épargne"
+
+msgid "Savings Progress"
+msgstr "Progression de l'épargne"
+
+msgid "Search Config"
+msgstr "Configuration de recherche"
+
+msgid "Search domain must be a JSON list."
+msgstr "Le domaine de recherche doit être une liste JSON."
+
+msgid "Search domain must join conditions with AND or OR."
+msgstr "Le domaine de recherche doit relier les conditions avec AND ou OR."
+
+msgid "Search domain terms must be [field, operator, value]."
+msgstr "Les termes du domaine de recherche doivent être [champ, opérateur, valeur]."
+
+msgid "Select"
+msgstr "Liste"
+
+msgid "Selection Options"
+msgstr "Options de sélection"
+
+msgid "Sequence"
+msgstr "Séquence"
+
+msgid "Settings"
+msgstr "Paramètres"
+
+msgid "Signed Amount"
+msgstr "Montant signé"
+
+msgid "Slash Command"
+msgstr "Commande slash"
+
+msgid "Slash Commands"
+msgstr "Commandes slash"
+
+msgid "Slug"
+msgstr "Identifiant"
+
+msgid "Source Document Id"
+msgstr "Document source"
+
+msgid "Source Id"
+msgstr "Source"
+
+msgid "Start Date"
+msgstr "Date de début"
+
+msgid "State"
+msgstr "État"
+
+msgid "Status"
+msgstr "Statut"
+
+msgid "Status requires target_model_id or target_model."
+msgstr "Le statut exige target_model_id ou target_model."
+
+msgid "Store"
+msgstr "Stocké"
+
+msgid "String"
+msgstr "Libellé"
+
+msgid "Subtasks"
+msgstr "Sous-tâches"
+
+msgid "Subtasks must belong to the same project as the task."
+msgstr "Les sous-tâches doivent appartenir au même projet que la tâche."
+
+msgid "Subtasks require a project."
+msgstr "Les sous-tâches exigent un projet."
+
+msgid "Table"
+msgstr "Table"
+
+msgid "Tag"
+msgstr "Étiquette"
+
+msgid "Tags"
+msgstr "Étiquettes"
+
+msgid "Target"
+msgstr "Cible"
+
+msgid "Target Content Type"
+msgstr "Type de contenu cible"
+
+msgid "Target Id"
+msgstr "Cible"
+
+msgid "Target Model Id"
+msgstr "Modèle cible"
+
+msgid "Target Slug"
+msgstr "Identifiant de cible"
+
+msgid "Target model is not available."
+msgstr "Le modèle cible n'est pas disponible."
+
+msgid "Task"
+msgstr "Tâche"
+
+msgid "Task Ids"
+msgstr "Tâches"
+
+msgid "Task tags must belong to the same project as the task."
+msgstr "Les étiquettes doivent appartenir au même projet que la tâche."
+
+msgid "Task tags require a project."
+msgstr "Les étiquettes d'une tâche exigent un projet."
+
+msgid "Tasks"
+msgstr "Tâches"
+
+msgid "Template"
+msgstr "Modèle"
+
+msgid "Template Ids"
+msgstr "Modèles"
+
+msgid "Template does not belong to this workspace."
+msgstr "Le modèle n'appartient pas à cet espace de travail."
+
+msgid "Template not found."
+msgstr "Modèle introuvable."
+
+msgid "Template source document is required."
+msgstr "Le document source du modèle est requis."
+
+msgid "Template source document was not found."
+msgstr "Le document source du modèle est introuvable."
+
+msgid "Template source documents must be marked as templates."
+msgstr "Les documents source d'un modèle doivent être marqués comme modèles."
+
+msgid "Templates"
+msgstr "Modèles"
+
+msgid "Text"
+msgstr "Texte"
+
+msgid "The counterpart account must differ from the source account."
+msgstr "Le compte de contrepartie doit être différent du compte source."
+
+msgid "The milestone must belong to the same project as the task."
+msgstr "Le jalon doit appartenir au même projet que la tâche."
+
+msgid "The parent task must belong to the same project as the task."
+msgstr "La tâche parente doit appartenir au même projet que la tâche."
+
+msgid "The selected blocking task does not exist."
+msgstr "La tâche bloquante sélectionnée n'existe pas."
+
+msgid "The selected milestone does not exist."
+msgstr "Le jalon sélectionné n'existe pas."
+
+msgid "The selected parent task does not exist."
+msgstr "La tâche parente sélectionnée n'existe pas."
+
+msgid "The selected status does not exist."
+msgstr "Le statut sélectionné n'existe pas."
+
+msgid "The selected subtask does not exist."
+msgstr "La sous-tâche sélectionnée n'existe pas."
+
+msgid "The selected tag does not exist."
+msgstr "L'étiquette sélectionnée n'existe pas."
+
+#, python-format
+msgid "The status must apply to %(model_name)r records, not %(target)r."
+msgstr "Le statut doit s'appliquer aux enregistrements %(model_name)r, et non à %(target)r."
+
+msgid "This document is not a PDF."
+msgstr "Ce document n'est pas un PDF."
+
+msgid "This field is already a column on the page."
+msgstr "Ce champ est déjà une colonne de la page."
+
+msgid "This link already exists."
+msgstr "Ce lien existe déjà."
+
+msgid "This page is already in favorites."
+msgstr "Cette page est déjà dans les favoris."
+
+msgid "Title"
+msgstr "Titre"
+
+msgid "To Remove"
+msgstr "À supprimer"
+
+msgid "Transactions"
+msgstr "Transactions"
+
+msgid "Transfer"
+msgstr "Virement"
+
+msgid "Type"
+msgstr "Type"
+
+msgid "Uninstalled"
+msgstr "Désinstallé"
+
+#, python-format
+msgid "Unknown property %(property_id)r for this workspace."
+msgstr "Propriété inconnue %(property_id)r pour cet espace de travail."
+
+#, python-format
+msgid "Unknown target model %(target)r."
+msgstr "Modèle cible inconnu %(target)r."
+
+msgid "Unsupported content_type."
+msgstr "content_type non pris en charge."
+
+msgid "Untitled"
+msgstr "Sans titre"
+
+msgid "Urgent"
+msgstr "Urgente"
+
+msgid "User"
+msgstr "Utilisateur"
+
+msgid "User Form"
+msgstr "Formulaire utilisateur"
+
+msgid "User Id"
+msgstr "Utilisateur"
+
+msgid "Users List"
+msgstr "Liste des utilisateurs"
+
+msgid "Value Bool"
+msgstr "Valeur booléenne"
+
+msgid "Value Date"
+msgstr "Valeur date"
+
+msgid "Value Ids"
+msgstr "Valeurs"
+
+msgid "Value Number"
+msgstr "Valeur numérique"
+
+msgid "Value Text"
+msgstr "Valeur texte"
+
+msgid "Value User Id"
+msgstr "Utilisateur"
+
+msgid "Version"
+msgstr "Version"
+
+msgid "View Type"
+msgstr "Type de vue"
+
+msgid "Weekly"
+msgstr "Hebdomadaire"
+
+msgid "Wikilink"
+msgstr "Wikilien"
+
+msgid "Workspace"
+msgstr "Espace de travail"
+
+#, python-format
+msgid "Workspace %(workspace_id)r not found."
+msgstr "Espace de travail %(workspace_id)r introuvable."
+
+msgid "Workspace Browser"
+msgstr "Navigateur d'espace"
+
+msgid "Workspace Graph"
+msgstr "Graphe de l'espace"
+
+msgid "Workspace Id"
+msgstr "Espace de travail"
+
+msgid "Workspace is required for non-global templates."
+msgstr "L'espace de travail est requis pour un modèle non global."
+
+msgid "Workspaces"
+msgstr "Espaces de travail"
+
+msgid "Yearly"
+msgstr "Annuel"
+
+msgid "You are not allowed to modify this workspace."
+msgstr "Vous n'êtes pas autorisé à modifier cet espace de travail."
+
+msgid "parent_id must be an integer."
+msgstr "parent_id doit être un entier."
+
+msgid "payment_ids must be a list."
+msgstr "payment_ids doit être une liste."
+
+msgid "property_id must be an integer."
+msgstr "property_id doit être un entier."
+
+msgid "sequence must be an integer."
+msgstr "sequence doit être un entier."

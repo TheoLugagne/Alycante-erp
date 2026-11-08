@@ -4,6 +4,7 @@ from typing import Any
 
 from alycante.addons.workspace.access import WorkspaceScopedAccess
 from alycante.exceptions import ValidationError
+from alycante.i18n import _
 from alycante.orm import Model, fields
 
 
@@ -43,7 +44,7 @@ class Link(WorkspaceScopedAccess, Model):
         if source_id is None or target_id is None:
             return
         if int(source_id) == int(target_id):
-            raise ValidationError("A document cannot link to itself.")
+            raise ValidationError(_("A document cannot link to itself."))
 
         domain: list[Any] = [
             ("source_id", "=", int(source_id)),
@@ -51,7 +52,7 @@ class Link(WorkspaceScopedAccess, Model):
         ]
         existing = env[cls._name].search(domain, limit=1)
         if existing and (exclude_id is None or existing.id != int(exclude_id)):
-            raise ValidationError("This link already exists.")
+            raise ValidationError(_("This link already exists."))
 
     def create(self, vals: dict[str, Any]) -> Any:
         self._validate_unique_pair(

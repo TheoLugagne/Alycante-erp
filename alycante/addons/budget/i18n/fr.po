@@ -1,0 +1,177 @@
+# French translations for the budget addon.
+
+msgid ""
+msgstr ""
+"Language: fr\n"
+
+msgid "A counterpart account is only allowed on transfers."
+msgstr "Un compte de contrepartie n'est autorisé que pour les virements."
+
+msgid "A transfer requires a counterpart account."
+msgstr "Un virement nécessite un compte de contrepartie."
+
+msgid "Account"
+msgstr "Compte"
+
+msgid "Active"
+msgstr "Actif"
+
+msgid "Actual Amount"
+msgstr "Montant réel"
+
+msgid "Amount"
+msgstr "Montant"
+
+msgid "Amount cannot be negative."
+msgstr "Le montant ne peut pas être négatif."
+
+msgid "Auto Generate"
+msgstr "Génération automatique"
+
+msgid "Balance"
+msgstr "Solde"
+
+msgid "Bank"
+msgstr "Banque"
+
+msgid "Cash"
+msgstr "Espèces"
+
+msgid "Checking"
+msgstr "Compte courant"
+
+msgid "Color"
+msgstr "Couleur"
+
+msgid "Consumption Percent"
+msgstr "Pourcentage de consommation"
+
+msgid "Counterpart Account"
+msgstr "Compte de contrepartie"
+
+msgid "Credit Card"
+msgstr "Carte de crédit"
+
+msgid "Current Actual"
+msgstr "Réel en cours"
+
+msgid "Current Percent"
+msgstr "Pourcentage en cours"
+
+msgid "Current Remaining"
+msgstr "Reste en cours"
+
+msgid "Date"
+msgstr "Date"
+
+msgid "Day of Month"
+msgstr "Jour du mois"
+
+msgid "End Date"
+msgstr "Date de fin"
+
+msgid "Envelope"
+msgstr "Enveloppe"
+
+msgid "Envelope Period"
+msgstr "Période d'enveloppe"
+
+msgid "Expense"
+msgstr "Dépense"
+
+msgid "Frequency"
+msgstr "Fréquence"
+
+msgid "Income"
+msgstr "Recette"
+
+msgid "Initial Balance"
+msgstr "Solde initial"
+
+msgid "Interval"
+msgstr "Intervalle"
+
+msgid "Interval must be at least 1."
+msgstr "L'intervalle doit être au moins égal à 1."
+
+#, python-format
+msgid "Invalid date value: %(value)r."
+msgstr "Valeur de date invalide : %(value)r."
+
+msgid "Invalid payment_ids."
+msgstr "payment_ids invalides."
+
+msgid "Invalid until date."
+msgstr "Date de fin invalide."
+
+msgid "Investment"
+msgstr "Investissement"
+
+msgid "Kind"
+msgstr "Nature"
+
+msgid "Last Generated Date"
+msgstr "Dernière génération"
+
+msgid "Monthly"
+msgstr "Mensuel"
+
+msgid "Next Due Date"
+msgstr "Prochaine échéance"
+
+msgid "Note"
+msgstr "Note"
+
+msgid "Periodicity"
+msgstr "Périodicité"
+
+msgid "Periods"
+msgstr "Périodes"
+
+msgid "Planned Amount"
+msgstr "Montant prévu"
+
+msgid "Quarterly"
+msgstr "Trimestriel"
+
+msgid "Recurring Payment"
+msgstr "Paiement cyclique"
+
+msgid "Remaining Amount"
+msgstr "Montant restant"
+
+msgid "Savings"
+msgstr "Épargne"
+
+msgid "Savings Goal"
+msgstr "Objectif d'épargne"
+
+msgid "Savings Progress"
+msgstr "Progression de l'épargne"
+
+msgid "Signed Amount"
+msgstr "Montant signé"
+
+msgid "Start Date"
+msgstr "Date de début"
+
+msgid "The counterpart account must differ from the source account."
+msgstr "Le compte de contrepartie doit être différent du compte source."
+
+msgid "Transactions"
+msgstr "Transactions"
+
+msgid "Transfer"
+msgstr "Virement"
+
+msgid "Type"
+msgstr "Type"
+
+msgid "Weekly"
+msgstr "Hebdomadaire"
+
+msgid "Yearly"
+msgstr "Annuel"
+
+msgid "payment_ids must be a list."
+msgstr "payment_ids doit être une liste."
