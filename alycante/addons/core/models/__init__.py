@@ -107,6 +107,7 @@ class CorePage(Model):
             ("list", "List"),
             ("form", "Form"),
             ("kanban", "Kanban"),
+            ("calendar", "Calendar"),
         ],
         required=True,
     )

@@ -9,8 +9,10 @@ import { kanbanPatchValue } from './kanbanUtils'
 import { listRouteWithFields } from './listColumns'
 import { useCreatePathForModel } from './PagePathsContext'
 import { appendDomainParam, domainFromSearchParam, DomainSearch } from './search'
+import { ModelCalendarPage } from './ModelCalendarPage'
 import { ActionBar, KanbanViewTemplate, ListViewTemplate } from './templates'
 import type { CollectionViewMode, ModelRecord, PageDefinition } from './types'
+import { collectionViewModeFromSearch } from './viewMode'
 
 interface ModelListPageProps {
   page: PageDefinition
@@ -25,21 +27,27 @@ function detailPathForListPage(page: PageDefinition): string {
   return `${page.path}/:id`
 }
 
-function viewModeFromSearchParams(
-  searchParams: URLSearchParams,
-  hasKanban: boolean,
-): CollectionViewMode {
-  if (hasKanban && searchParams.get('view') === 'kanban') {
-    return 'kanban'
+export function ModelListPage({ page }: ModelListPageProps) {
+  const [searchParams] = useSearchParams()
+  const viewMode = collectionViewModeFromSearch(searchParams, {
+    kanban: page.kanban != null,
+    calendar: page.calendar != null,
+  })
+  if (viewMode === 'calendar' && page.calendar != null) {
+    return <ModelCalendarPage page={page} />
   }
-  return 'list'
+  return <ModelCollectionPage page={page} />
 }
 
-export function ModelListPage({ page }: ModelListPageProps) {
+function ModelCollectionPage({ page }: ModelListPageProps) {
   const { t } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
   const hasKanban = page.kanban != null
-  const viewMode = viewModeFromSearchParams(searchParams, hasKanban)
+  const hasCalendar = page.calendar != null
+  const viewMode = collectionViewModeFromSearch(searchParams, {
+    kanban: hasKanban,
+    calendar: hasCalendar,
+  })
   const [rows, setRows] = useState<RecordRow[]>([])
   const [initialLoading, setInitialLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -70,26 +78,31 @@ export function ModelListPage({ page }: ModelListPageProps) {
   const { fieldsByName } = useModelFields(page.model)
   const groupByFieldMeta = groupByField ? fieldsByName.get(groupByField) : undefined
 
-  const viewModes = useMemo(
-    () =>
-      hasKanban
-        ? [
-            { id: 'list' as const, label: t('viewMode.list') },
-            { id: 'kanban' as const, label: t('viewMode.kanban') },
-          ]
-        : undefined,
-    [hasKanban, t],
-  )
+  const viewModes = useMemo(() => {
+    if (!hasKanban && !hasCalendar) {
+      return undefined
+    }
+    const modes: { id: CollectionViewMode; label: string }[] = [
+      { id: 'list', label: t('viewMode.list') },
+    ]
+    if (hasKanban) {
+      modes.push({ id: 'kanban', label: t('viewMode.kanban') })
+    }
+    if (hasCalendar) {
+      modes.push({ id: 'calendar', label: t('viewMode.calendar') })
+    }
+    return modes
+  }, [hasCalendar, hasKanban, t])
 
   const handleViewModeChange = useCallback(
     (mode: CollectionViewMode) => {
       setSearchParams(
         (current) => {
           const next = new URLSearchParams(current)
-          if (mode === 'kanban') {
-            next.set('view', 'kanban')
-          } else {
+          if (mode === 'list') {
             next.delete('view')
+          } else {
+            next.set('view', mode)
           }
           return next
         },
@@ -284,6 +297,7 @@ export function ModelListPage({ page }: ModelListPageProps) {
       }
       deleting={deleting}
       selectedCount={selectedIds.length}
+      selectedIds={selectedIds}
       deleteRequiresSelection
       viewModes={viewModes}
       activeViewMode={viewMode}

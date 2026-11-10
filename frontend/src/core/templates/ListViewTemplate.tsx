@@ -104,6 +104,7 @@ export function ListViewTemplate({
         onDelete={onDelete}
         deleting={deleting}
         selectedCount={selectedIds.length}
+        selectedIds={selectedIds}
         deleteRequiresSelection
       />
     ) : null)

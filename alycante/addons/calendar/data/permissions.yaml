@@ -1,0 +1,62 @@
+- model: core.model.access
+  noupdate: true
+  records:
+    - id: calendar_event_administration
+      yaml_ref: core.model.access_calendar_event_administration
+      name: core.administration.permissions.calendar_event
+      model_name: calendar.event
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: calendar_event_type_administration
+      yaml_ref: core.model.access_calendar_event_type_administration
+      name: core.administration.permissions.calendar_event_type
+      model_name: calendar.event.type
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: calendar_source_administration
+      yaml_ref: core.model.access_calendar_source_administration
+      name: core.administration.permissions.calendar_source
+      model_name: calendar.source
+      group_name: Administration
+      perm_read: true
+      perm_write: true
+      perm_create: true
+      perm_unlink: true
+
+    - id: calendar_event_internal
+      yaml_ref: core.model.access_calendar_event_internal
+      name: core.internal.permissions.calendar_event
+      model_name: calendar.event
+      group_name: Internal
+      perm_read: true
+      perm_write: false
+      perm_create: false
+      perm_unlink: false
+
+    - id: calendar_event_type_internal
+      yaml_ref: core.model.access_calendar_event_type_internal
+      name: core.internal.permissions.calendar_event_type
+      model_name: calendar.event.type
+      group_name: Internal
+      perm_read: true
+      perm_write: false
+      perm_create: false
+      perm_unlink: false
+
+    - id: calendar_source_internal
+      yaml_ref: core.model.access_calendar_source_internal
+      name: core.internal.permissions.calendar_source
+      model_name: calendar.source
+      group_name: Internal
+      perm_read: true
+      perm_write: false
+      perm_create: false
+      perm_unlink: false

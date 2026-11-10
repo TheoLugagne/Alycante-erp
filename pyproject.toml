@@ -16,6 +16,8 @@ dependencies = [
     "djangorestframework>=3.15",
     "django-cors-headers>=4.3",
     "bleach>=6.0",
+    "python-dateutil>=2.9,<5",
+    "icalendar>=6,<8",
 ]
 
 [project.scripts]

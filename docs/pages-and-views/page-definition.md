@@ -7,9 +7,9 @@ Every addon UI file listed in `__manifest__.py` under `pages[]` is a React TSX m
 ## Key Files & Symbols
 
 - `alycante/http/tsx_pages.py` — `extract_page_definition()`, `load_page_definitions_from_manifest()`, `parse_kanban_config()`, `_extract_braced_object()`, `_js_object_literal_to_json()`: Regex + balanced-brace extractor that converts the `pageDefinition` JS object literal into a Python `dict` without running Node.js.
-- `alycante/http/pages.py` — `PageDefinition`, `PAGE_TYPES` (`{"list", "form", "kanban"}`), `ACTION_TYPES` (`{"refresh", "navigate", "api", "custom"}`), `FIELD_SPEC_POSITIONS` (`{"left", "right", "full"}`), `_build_page_definition()`, `_parse_fields_and_specs()`, `_parse_tabs()`, `_validate_field_tab_references()`, `_apply_filtered_page_fields()`.
+- `alycante/http/pages.py` — `PageDefinition`, `PAGE_TYPES` (`{"list", "form", "kanban", "calendar"}`), `ACTION_TYPES` (`{"refresh", "navigate", "api", "custom"}`), `FIELD_SPEC_POSITIONS` (`{"left", "right", "full"}`), `_build_page_definition()`, `_parse_fields_and_specs()`, `_parse_tabs()`, `_validate_field_tab_references()`, `_apply_filtered_page_fields()`.
 - `alycante/http/metadata.py` — `resolve_page_field_names()`, `resolve_model_read_fields()`: Filters `page.fields` and `page.field_specs` against actual ORM model fields (stored columns, x2many fields, non-stored computed fields, and filestore fields), also resolving `<name>` to `<name>_id` for `many2one`/`one2one` fields.
-- `frontend/src/core/ModelListPage.tsx`, `ModelDetailPage.tsx`, `ModelFormPage.tsx`, `ModelKanbanPage.tsx` — Standard page components used by base pages.
+- `frontend/src/core/ModelListPage.tsx`, `ModelFormPage.tsx`, `ModelKanbanPage.tsx`, `ModelCalendarPage.tsx` — Standard page components used by base pages.
 - `frontend/src/core/components/ModelFormFields.tsx` — Renders the two-column header grid and tabbed form regions using `field_specs` and `tabs`.
 
 ## Architecture & Data Flow
@@ -29,7 +29,7 @@ When loading an addon's manifest `pages`:
 | Key | Type | Required | Description |
 |-----|------|----------|-------------|
 | `id` | `str` | Yes | Globally unique page ID (e.g. `'demo.contact.list'`). Stored as `page.page_id`. |
-| `type` | `'list' \| 'form' \| 'detail' \| 'kanban'` | Yes on base pages (optional on extensions) | `'detail'` is normalized to `'form'` (`_parse_page_type`). Note: DB rows in `core.page` with legacy `'custom'` normalize to `'list'`. |
+| `type` | `'list' \| 'form' \| 'detail' \| 'kanban' \| 'calendar'` | Yes on base pages (optional on extensions) | `'detail'` is normalized to `'form'` (`_parse_page_type`). Note: DB rows in `core.page` with legacy `'custom'` normalize to `'list'`. |
 | `path` | `str` | Yes on base pages | React Router path (e.g. `'/demo/contacts'`, `'/demo/contacts/:id'`). |
 | `inherit` | `str` | Only on extensions | Parent `pageDefinition.id` to extend (see [`./view-inheritance.md`](./view-inheritance.md)). |
 | `sequence` | `int` | No (default `10`) | Extension sort order when multiple extensions target the same page. |
@@ -42,6 +42,7 @@ When loading an addon's manifest `pages`:
 | `create` | `bool` | No | Controls Create button on `list`/`kanban` pages (defaults to `True` for model pages when user has `create` ACL). |
 | `delete` | `bool` | No | Controls row selection + bulk Delete on `list` pages and Delete button on `form` pages (defaults to `True` when user has `unlink` ACL). |
 | `kanban` | `dict` | Required when `type: 'kanban'` | `{ groupBy: str, titleField?: str, cardFields?: list[str], groupByDomain?: list }` (see [`./kanban-views.md`](./kanban-views.md)). |
+| `calendar` | `dict` | Required when `type: 'calendar'` | `{ dateStart: str, dateStop?: str, titleField?: str, colorField?: str, allDayField?: str }` (see [`./calendar-views.md`](./calendar-views.md)). |
 | `api_prefix` | `str` | No | Overrides `api_prefix_from_model(model)` (e.g. `'demo/contacts'`). |
 | `api_route` | `str` | No | Overrides `api_route_for_page(type, api_prefix)` (e.g. `'/api/demo/contacts/'`). |
 
@@ -100,6 +101,7 @@ fields: [
 - **Strict integer check on `sequence`**: Both `_validate_field_spec_sequence()` and `_parse_tabs()` check `type(sequence) is not int` (rejecting floats and booleans).
 - **Owner fields on `form` pages**: When `GET /api/pages/` serializes a `form` page for an authenticated user, `_append_owner_fields()` automatically appends `user_id` and `group_id` to `fields` and `field_specs` with eligible ID domains.
 - **Kanban fields auto-added to `page.fields`**: When `kanban` is configured on a page, `_build_page_definition()` automatically appends `kanban.groupBy`, `kanban.titleField`, and `kanban.cardFields` to `page.fields` and `page.field_specs` if not already listed.
+- **Calendar fields auto-added to `page.fields`**: When `calendar` is configured, `dateStart`, `titleField` (default `name`), and any set `dateStop`, `colorField`, or `allDayField` are appended the same way.
 
 ## How to Extend or Modify
 
@@ -112,4 +114,4 @@ fields: [
   1. Parse and validate the key in `_build_page_definition()` or `_parse_fields_and_specs()` in `alycante/http/pages.py`.
   2. Include it in `PageDefinition.as_dict()` (and `_merge_extension_metadata()` if extensions can contribute to it).
   3. Update `PageDefinition` / `FieldSpec` TypeScript interfaces in `frontend/src/core/types.ts`.
-- **See also**: [`./view-inheritance.md`](./view-inheritance.md), [`./kanban-views.md`](./kanban-views.md), [`./list-columns.md`](./list-columns.md), and [`../http-api/routing-and-registries.md`](../http-api/routing-and-registries.md).
+- **See also**: [`./view-inheritance.md`](./view-inheritance.md), [`./kanban-views.md`](./kanban-views.md), [`./calendar-views.md`](./calendar-views.md), [`./list-columns.md`](./list-columns.md), and [`../http-api/routing-and-registries.md`](../http-api/routing-and-registries.md).

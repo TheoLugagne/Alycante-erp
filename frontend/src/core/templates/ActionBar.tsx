@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { localeFetchInit } from '@/core/dedupedFetch'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
+import { resolveActionApi } from './actionUrl'
 import type { ActionBarProps, ActionDefinition } from './types'
 
 function isVisible(action: ActionDefinition, selectedCount: number): boolean {
@@ -38,6 +39,18 @@ function hasDeleteAction(actions: ActionDefinition[]): boolean {
   return actions.some((action) => action.id === 'delete')
 }
 
+async function actionErrorMessage(response: Response): Promise<string> {
+  try {
+    const payload = (await response.json()) as { error?: unknown }
+    if (typeof payload.error === 'string' && payload.error.trim()) {
+      return payload.error
+    }
+  } catch {
+    // Response body is not JSON.
+  }
+  return `${response.status} ${response.statusText}`
+}
+
 export function ActionBar({
   actions = [],
   placement = 'toolbar',
@@ -48,6 +61,7 @@ export function ActionBar({
   onDelete,
   onCustomAction,
   selectedCount = 0,
+  selectedIds = [],
   refreshing = false,
   deleting = false,
   deleteRequiresSelection = false,
@@ -115,14 +129,19 @@ export function ActionBar({
         if (action.confirm && !window.confirm(action.confirm)) {
           return
         }
+        const api = resolveActionApi(action.api, selectedIds)
+        if (api == null) {
+          window.alert(t('status.actionFailed'))
+          return
+        }
 
         setPendingActionId(action.id)
         try {
-          const response = await fetch(action.api, localeFetchInit({
+          const response = await fetch(api, localeFetchInit({
             method: action.method ?? 'POST',
           }))
           if (!response.ok) {
-            throw new Error(`${response.status} ${response.statusText}`)
+            window.alert(await actionErrorMessage(response))
           }
           onRefresh?.()
         } catch (err) {
@@ -136,7 +155,7 @@ export function ActionBar({
 
       onCustomAction?.(action)
     },
-    [navigate, onCustomAction, onRefresh, t],
+    [navigate, onCustomAction, onRefresh, selectedIds, t],
   )
 
   if (

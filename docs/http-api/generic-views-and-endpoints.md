@@ -2,7 +2,7 @@
 
 ## Purpose & Scope
 
-Custom controllers allow addons to expose non-CRUD REST endpoints under `/api/` using Django REST Framework views. While standard model `list`, `kanban`, and `form` pages automatically receive CRUD endpoints from their TSX `pageDefinition`, custom controllers handle platform services (health, bootstrap, authentication, module management, metadata introspection) and specialized business operations (multi-model workflows, aggregations, webhooks).
+Custom controllers allow addons to expose non-CRUD REST endpoints under `/api/` using Django REST Framework views. While standard model `list`, `kanban`, `calendar`, and `form` pages automatically receive CRUD endpoints from their TSX `pageDefinition`, custom controllers handle platform services (health, bootstrap, authentication, module management, metadata introspection) and specialized business operations (multi-model workflows, aggregations, webhooks).
 
 ## Key Files & Symbols
 

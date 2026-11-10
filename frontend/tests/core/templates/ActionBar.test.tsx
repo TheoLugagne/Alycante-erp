@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { ActionBar } from '@/core/templates/ActionBar'
+import { resolveActionApi } from '@/core/templates/actionUrl'
 import type { ActionDefinition } from '@/core/templates/types'
 
 function renderActionBar(props: Parameters<typeof ActionBar>[0] = {}) {
@@ -188,6 +189,23 @@ describe('ActionBar action visibility', () => {
     const markup = renderActionBar({ actions, selectedCount: 0 })
 
     expect(markup).not.toContain('Archive')
+  })
+})
+
+describe('resolveActionApi', () => {
+  it('substitutes the single selected id', () => {
+    expect(resolveActionApi('/api/calendar/sources/<id>/sync/', [4])).toBe(
+      '/api/calendar/sources/4/sync/',
+    )
+  })
+
+  it('leaves a static url unchanged', () => {
+    expect(resolveActionApi('/api/budget/generate/', [])).toBe('/api/budget/generate/')
+  })
+
+  it('refuses a record url when the selection is not a single row', () => {
+    expect(resolveActionApi('/api/calendar/sources/<id>/sync/', [])).toBeNull()
+    expect(resolveActionApi('/api/calendar/sources/<id>/sync/', [4, 5])).toBeNull()
   })
 })
 

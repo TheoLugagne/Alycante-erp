@@ -163,10 +163,25 @@
     "missingConfig": "Kanban configuration is missing for this page.",
     "failedMove": "Failed to move record."
   },
+  "calendar": {
+    "missingConfig": "Calendar configuration is missing for this page.",
+    "previous": "Previous",
+    "today": "Today",
+    "next": "Next",
+    "mode": "Calendar mode",
+    "month": "Month",
+    "week": "Week",
+    "day": "Day",
+    "series": "Series",
+    "allDay": "All day",
+    "more": "+{{count}} more",
+    "failedMove": "Failed to move event."
+  },
   "viewMode": {
     "label": "View",
     "list": "List",
-    "kanban": "Kanban"
+    "kanban": "Kanban",
+    "calendar": "Calendar"
   },
   "budget": {
     "dashboard": {

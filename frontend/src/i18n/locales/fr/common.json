@@ -163,10 +163,25 @@
     "missingConfig": "La configuration Kanban est absente pour cette page.",
     "failedMove": "Échec du déplacement de l'enregistrement."
   },
+  "calendar": {
+    "missingConfig": "La configuration du calendrier est absente pour cette page.",
+    "previous": "Précédent",
+    "today": "Aujourd'hui",
+    "next": "Suivant",
+    "mode": "Mode du calendrier",
+    "month": "Mois",
+    "week": "Semaine",
+    "day": "Jour",
+    "series": "Série",
+    "allDay": "Journée entière",
+    "more": "+{{count}} de plus",
+    "failedMove": "Échec du déplacement de l'événement."
+  },
   "viewMode": {
     "label": "Vue",
     "list": "Liste",
-    "kanban": "Kanban"
+    "kanban": "Kanban",
+    "calendar": "Calendrier"
   },
   "budget": {
     "dashboard": {

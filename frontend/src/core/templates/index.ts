@@ -1,4 +1,5 @@
 export { ActionBar } from './ActionBar'
+export { CalendarViewTemplate } from './CalendarViewTemplate'
 export { FormViewTemplate } from './FormViewTemplate'
 export { KanbanViewTemplate } from './KanbanViewTemplate'
 export { ListViewTemplate } from './ListViewTemplate'
@@ -9,6 +10,7 @@ export type {
   ActionPlacement,
   ActionType,
   ActionVisibility,
+  CalendarViewTemplateProps,
   FormViewTemplateProps,
   KanbanViewTemplateProps,
   ListViewTemplateProps,

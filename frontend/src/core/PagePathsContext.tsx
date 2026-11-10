@@ -72,7 +72,7 @@ export function PagePathsProvider({
       if (!page.model) {
         continue
       }
-      if (page.type !== 'list' && page.type !== 'kanban') {
+      if (page.type !== 'list' && page.type !== 'kanban' && page.type !== 'calendar') {
         continue
       }
       if (!map.has(page.model)) {

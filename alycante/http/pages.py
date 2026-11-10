@@ -10,15 +10,20 @@ from typing import TYPE_CHECKING, Any
 import yaml
 
 from alycante.exceptions import AlycanteError
-from alycante.http.tsx_pages import load_page_definitions_from_manifest, parse_kanban_config
+from alycante.http.tsx_pages import (
+    load_page_definitions_from_manifest,
+    parse_calendar_config,
+    parse_kanban_config,
+)
 from alycante.i18n import _, translate_actions
 from alycante.modules.registry import _read_manifest, get_addon_root
 
 if TYPE_CHECKING:
     from alycante.orm.environments import Environment
 
-PAGE_TYPES = frozenset({"list", "form", "kanban"})
-MODEL_PAGE_TYPES = frozenset({"list", "form", "kanban"})
+PAGE_TYPES = frozenset({"list", "form", "kanban", "calendar"})
+MODEL_PAGE_TYPES = frozenset({"list", "form", "kanban", "calendar"})
+COLLECTION_PAGE_TYPES = frozenset({"list", "kanban", "calendar"})
 ACTION_TYPES = frozenset({"refresh", "navigate", "api", "custom"})
 FIELD_SPEC_POSITIONS = frozenset({"left", "right", "full"})
 _DEFAULT_TAB_SEQUENCE = 10
@@ -44,7 +49,7 @@ def api_prefix_from_model(model_name: str) -> str:
 
 
 def api_route_for_page(page_type: str, api_prefix: str) -> str | None:
-    if page_type in {"list", "kanban"}:
+    if page_type in COLLECTION_PAGE_TYPES:
         return f"/api/{api_prefix}/"
     if page_type == "form":
         return f"/api/{api_prefix}/<id>/"
@@ -92,6 +97,7 @@ class PageDefinition:
     api_prefix: str | None = None
     api_route: str | None = None
     kanban: dict[str, Any] | None = None
+    calendar: dict[str, Any] | None = None
     tabs: list[dict[str, Any]] = field(default_factory=list)
     extensions: list[PageExtensionDefinition] = field(default_factory=list)
 
@@ -130,6 +136,8 @@ class PageDefinition:
             payload["api_route"] = self.api_route
         if self.kanban is not None:
             payload["kanban"] = dict(self.kanban)
+        if self.calendar is not None:
+            payload["calendar"] = dict(self.calendar)
         if self.tabs:
             payload["tabs"] = _translate_tabs(self.tabs)
         if self.extensions:
@@ -363,6 +371,54 @@ def _validate_kanban_group_by_field(
             f"Page {page.page_id!r} kanban.groupBy {group_by!r} must reference a "
             f"Selection or Many2One field on model {page.model!r}."
         )
+
+
+def _calendar_model_field(env: Environment, page: PageDefinition, field_name: str) -> Any:
+    model_cls = env.registry[page.model]
+    field = model_cls._fields.get(field_name)
+    if field is None:
+        raise AlycanteError(
+            f"Page {page.page_id!r} calendar field {field_name!r} is not a field on "
+            f"model {page.model!r}."
+        )
+    return field
+
+
+def _validate_calendar_fields(env: Environment, page: PageDefinition) -> None:
+    calendar = page.calendar
+    if not calendar or not page.model:
+        return
+
+    from alycante.orm.fields_relational import Many2One
+    from alycante.orm.fields_selection import Selection
+    from alycante.orm.fields_temporal import Date, Datetime
+    from alycante.orm.fields_textual import Char
+
+    date_start_name = calendar["dateStart"]
+    date_start = _calendar_model_field(env, page, date_start_name)
+    if not isinstance(date_start, (Date, Datetime)):
+        raise AlycanteError(
+            f"Page {page.page_id!r} calendar.dateStart {date_start_name!r} must "
+            f"reference a Date or Datetime field on model {page.model!r}."
+        )
+
+    date_stop_name = calendar.get("dateStop")
+    if isinstance(date_stop_name, str) and date_stop_name:
+        date_stop = _calendar_model_field(env, page, date_stop_name)
+        if not isinstance(date_stop, (Date, Datetime)):
+            raise AlycanteError(
+                f"Page {page.page_id!r} calendar.dateStop {date_stop_name!r} must "
+                f"reference a Date or Datetime field on model {page.model!r}."
+            )
+
+    color_name = calendar.get("colorField")
+    if isinstance(color_name, str) and color_name:
+        color_field = _calendar_model_field(env, page, color_name)
+        if not isinstance(color_field, (Many2One, Selection, Char)):
+            raise AlycanteError(
+                f"Page {page.page_id!r} calendar.colorField {color_name!r} must "
+                f"reference a Many2One, Selection, or Char field on model {page.model!r}."
+            )
 
 
 def _parse_fields_and_specs(
@@ -647,6 +703,7 @@ def _build_page_definition(
     fields, field_specs = _parse_fields_and_specs(raw, context=page_context)
     tabs = _parse_tabs(raw, context=page_context)
     kanban = parse_kanban_config(raw, page_type=page_type or "", context=page_context)
+    calendar = parse_calendar_config(raw, page_type=page_type or "", context=page_context)
 
     search_raw = _require_mapping(raw, "search", context=page_context)
     search = _parse_search_mapping(search_raw, context=page_context)
@@ -702,6 +759,17 @@ def _build_page_definition(
                 fields.append(field_name)
                 field_specs.append({"name": field_name})
 
+    if calendar is not None:
+        calendar_field_names = [calendar["dateStart"], calendar["titleField"]]
+        for optional_key in ("dateStop", "colorField", "allDayField"):
+            optional_name = calendar.get(optional_key)
+            if isinstance(optional_name, str) and optional_name not in calendar_field_names:
+                calendar_field_names.append(optional_name)
+        for field_name in calendar_field_names:
+            if field_name not in fields:
+                fields.append(field_name)
+                field_specs.append({"name": field_name})
+
     if inherit is None:
         _validate_field_tab_references(field_specs, tabs, context=page_context)
 
@@ -724,6 +792,7 @@ def _build_page_definition(
         api_prefix=resolved_api_prefix,
         api_route=resolved_api_route,
         kanban=kanban,
+        calendar=calendar,
         tabs=tabs,
     )
 
@@ -1109,6 +1178,7 @@ def _apply_filtered_page_fields(
     page.fields = kept_fields
     page.field_specs = kept_specs
     _validate_kanban_group_by_field(env, page)
+    _validate_calendar_fields(env, page)
 
 
 def _overlay_page_from_db(page: PageDefinition, row: dict[str, Any]) -> None:
@@ -1470,6 +1540,7 @@ def load_view_registries(
 
 
 __all__ = [
+    "COLLECTION_PAGE_TYPES",
     "PageDefinition",
     "PageExtensionDefinition",
     "PageExtensionRegistry",

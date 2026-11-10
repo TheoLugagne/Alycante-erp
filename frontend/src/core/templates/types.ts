@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { CalendarMode } from '../calendarUtils'
 import type {
   ActionDefinition,
   ActionPlacement,
@@ -36,6 +37,7 @@ export interface ActionBarProps {
   onDelete?: () => void | Promise<void>
   onCustomAction?: (action: ActionDefinition) => void
   selectedCount?: number
+  selectedIds?: number[]
   refreshing?: boolean
   deleting?: boolean
   deleteRequiresSelection?: boolean
@@ -75,6 +77,28 @@ export interface KanbanViewTemplateProps {
   onRefresh?: () => void
   onMoveRecord: (recordId: number | string, targetValue: string | null) => void | Promise<void>
   movingRecordId?: number | string | null
+  children?: ReactNode
+  actionBar?: ReactNode
+  filters?: ReactNode
+}
+
+export interface CalendarViewTemplateProps {
+  page: PageDefinition
+  rows: ModelRecord[]
+  mode: CalendarMode
+  anchor: Date
+  loading?: boolean
+  refreshing?: boolean
+  error?: string | null
+  onRefresh?: () => void
+  onModeChange: (mode: CalendarMode) => void
+  onAnchorChange: (anchor: Date) => void
+  onMoveRecord: (
+    recordId: number | string,
+    patch: Record<string, string>,
+    spanKey: string,
+  ) => void | Promise<void>
+  movingKey?: string | null
   children?: ReactNode
   actionBar?: ReactNode
   filters?: ReactNode

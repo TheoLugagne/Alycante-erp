@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 from alycante.exceptions import AlycanteError
 from alycante.http.menu import MenuDefinition, menu_registry
 from alycante.http.pages import (
+    COLLECTION_PAGE_TYPES,
     MODEL_PAGE_TYPES,
     PageDefinition,
     load_addon_into_view_registries,
@@ -69,6 +70,24 @@ def _has_list_page_for_route(page: PageDefinition) -> bool:
     return False
 
 
+def _search_filters_for_page(page: PageDefinition) -> dict[str, tuple[str, str]]:
+    """Search fields plus calendar dates, so a window domain can use ``>=`` / ``<=``.
+
+    Date names are omitted from ``page.search``, so the list search bar does not
+    grow a date row. Once a name is a search filter, any domain operator is
+    accepted.
+    """
+    filters = {
+        param: (param, operator) for param, operator in page.search.items()
+    }
+    calendar = page.calendar or {}
+    for key in ("dateStart", "dateStop"):
+        name = calendar.get(key)
+        if isinstance(name, str) and name.strip() and name not in filters:
+            filters[name] = (name, "<=")
+    return filters
+
+
 def _create_list_view(page: PageDefinition) -> type[ModelListCreateView]:
     attrs: dict[str, Any] = {
         "model_name": page.model,
@@ -76,10 +95,9 @@ def _create_list_view(page: PageDefinition) -> type[ModelListCreateView]:
     }
     if page.fields:
         attrs["fields"] = list(page.fields)
-    if page.search:
-        attrs["search_filters"] = {
-            param: (param, operator) for param, operator in page.search.items()
-        }
+    filters = _search_filters_for_page(page)
+    if filters:
+        attrs["search_filters"] = filters
     name = f"BoundListView_{_safe_class_name(page.page_id)}"
     attrs["__qualname__"] = name
     return type(name, (ModelListCreateView,), attrs)
@@ -136,7 +154,11 @@ def _register_model_page_route(
     *,
     methods: tuple[str, ...],
 ) -> None:
-    if page.type == "kanban" and _has_list_page_for_route(page):
+    if (
+        page.type in COLLECTION_PAGE_TYPES
+        and page.type != "list"
+        and _has_list_page_for_route(page)
+    ):
         return
 
     if not page.api_route:
@@ -147,7 +169,7 @@ def _register_model_page_route(
     if _route_path_is_registered(page.api_route):
         return
 
-    if page.type in {"list", "kanban"}:
+    if page.type in COLLECTION_PAGE_TYPES:
         view_cls = _create_list_view(page)
     elif page.type == "form":
         view_cls = _create_detail_view(page)
@@ -186,7 +208,7 @@ def _bind_routes_for_addon(addon_name: str) -> None:
     for page in page_registry.items():
         if page.addon != addon_name or not page.model or page.type not in MODEL_PAGE_TYPES:
             continue
-        if page.type in {"list", "kanban"}:
+        if page.type in COLLECTION_PAGE_TYPES:
             _register_model_page_route(page, methods=_LIST_METHODS)
         else:
             _register_model_page_route(page, methods=_DETAIL_METHODS)
@@ -227,7 +249,7 @@ def _bind_crud_routes() -> None:
     for page in page_registry.items():
         if not page.model or page.type not in MODEL_PAGE_TYPES:
             continue
-        if page.type in {"list", "kanban"}:
+        if page.type in COLLECTION_PAGE_TYPES:
             _register_model_page_route(page, methods=_LIST_METHODS)
         else:
             _register_model_page_route(page, methods=_DETAIL_METHODS)

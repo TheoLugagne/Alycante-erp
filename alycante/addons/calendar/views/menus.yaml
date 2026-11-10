@@ -1,0 +1,28 @@
+menus:
+  - id: calendar.menu
+    name: Calendar
+    sequence: 18
+
+  - id: calendar.calendar
+    name: Calendar
+    parent_id: calendar.menu
+    page: calendar.event.calendar
+    sequence: 10
+
+  - id: calendar.events
+    name: Events
+    parent_id: calendar.menu
+    page: calendar.event.list
+    sequence: 20
+
+  - id: calendar.event.types
+    name: Event Types
+    parent_id: calendar.menu
+    page: calendar.event.type.list
+    sequence: 30
+
+  - id: calendar.sources
+    name: Sources
+    parent_id: calendar.menu
+    page: calendar.source.list
+    sequence: 40

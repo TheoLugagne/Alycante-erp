@@ -2,7 +2,7 @@
 
 ## Purpose & Scope
 
-The frontend application in `frontend/` is a dynamic React 19 shell that discovers routes, navigation menus, and addon stylesheets from the backend at runtime and pairs them with co-located addon TSX and CSS modules on disk. It also provides the generic CRUD page containers (`ModelListPage`, `ModelFormPage`, `ModelKanbanPage`) that addon views delegate to.
+The frontend application in `frontend/` is a dynamic React 19 shell that discovers routes, navigation menus, and addon stylesheets from the backend at runtime and pairs them with co-located addon TSX and CSS modules on disk. It also provides the generic CRUD page containers (`ModelListPage`, `ModelFormPage`, `ModelKanbanPage`, `ModelCalendarPage`) that addon views delegate to.
 
 ## Key Files & Symbols
 
@@ -20,9 +20,10 @@ The frontend application in `frontend/` is a dynamic React 19 shell that discove
 - `frontend/src/core/discoverStyles.ts` — `discoverStyles()`: Fetches `GET /api/styles/` and dynamically imports each addon CSS file via `getStyleModuleLoader()`.
 - `frontend/scripts/generateAddonModules.mjs` & `frontend/src/generated/addonModules.ts` — Generates `import.meta.glob` maps for `*/views/*.tsx` and `*/styles/*.css` across `ALYCANTE_ADDONS_PATH` and `CUSTOM_ADDONS_PATH`, exporting `getPageModuleLoader`, `loadPageExtensions`, and `getStyleModuleLoader`.
 - `frontend/vite.config.ts`, `frontend/vite.addons.ts`, `frontend/vite.addonModulesPlugin.ts` — Configures Vite aliases (`@/`, `@app`, `@addons/<slug>`, `@addons/<slug>/styles`), regenerates `src/generated/addonModules.ts` on build/dev start, allows filesystem access to addon roots, and proxies `/api` to `http://127.0.0.1:8000`.
-- `frontend/src/core/ModelListPage.tsx` — `ModelListPage`: Generic list/kanban toggle container (`type: 'list'`), handling URL `?domain=` and `?view=kanban` params, column customization, row selection, bulk unlink (`POST /api/<prefix>/unlink/`), and kanban drag-and-drop `PATCH`.
+- `frontend/src/core/ModelListPage.tsx` — `ModelListPage`: Generic list/kanban/calendar toggle container (`type: 'list'`), handling URL `?domain=`, `?view=kanban`, and `?view=calendar` params, column customization, row selection, bulk unlink (`POST /api/<prefix>/unlink/`), and kanban drag-and-drop `PATCH`.
 - `frontend/src/core/ModelFormPage.tsx` — `ModelFormPage`, `ModelFormShell`, `ModelFormFields`, `ModelFormSaveButton`, `useModelFormContext`: Unified detail/edit/create form container (`type: 'form'`; note: legacy docs sometimes referred to `ModelDetailPage`, which is now unified into `ModelFormPage`). Handles record fetching, `onchange` debouncing, validation, nested `x2many` saving, picker draft restoration, and `DELETE`.
 - `frontend/src/core/ModelKanbanPage.tsx` — `ModelKanbanPage`: Standalone kanban page container (`type: 'kanban'`) grouping records by `page.kanban.groupBy` and patching moved cards.
+- `frontend/src/core/ModelCalendarPage.tsx` — `ModelCalendarPage`: Month, week, and day container (`type: 'calendar'`, or `?view=calendar` on a list). Loads `calendar.event` occurrences or an overlap domain, and patches a dragged simple event.
 
 ## Architecture & Data Flow
 

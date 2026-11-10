@@ -77,6 +77,67 @@ def parse_kanban_config(
     return payload
 
 
+def _optional_calendar_field_name(
+    calendar_raw: dict[str, Any],
+    key: str,
+    *,
+    context: str,
+) -> str | None:
+    if key not in calendar_raw or calendar_raw[key] is None:
+        return None
+    value = calendar_raw[key]
+    if not isinstance(value, str) or not value.strip():
+        raise AlycanteError(
+            f"{context} calendar.{key} must be a non-empty string when set."
+        )
+    return value.strip()
+
+
+def parse_calendar_config(
+    raw: dict[str, Any],
+    *,
+    page_type: str,
+    context: str,
+) -> dict[str, Any] | None:
+    """Parse and validate the ``calendar`` block from a pageDefinition object."""
+    calendar_raw = raw.get("calendar")
+    if calendar_raw is None:
+        if page_type == "calendar":
+            raise AlycanteError(f"{context} type 'calendar' requires a 'calendar' object.")
+        return None
+
+    if page_type not in {"list", "calendar"}:
+        raise AlycanteError(
+            f"{context} defines 'calendar' but page type is {page_type!r}; "
+            "calendar config is only allowed for type 'list' or 'calendar'."
+        )
+
+    if not isinstance(calendar_raw, dict):
+        raise AlycanteError(f"{context} 'calendar' must be an object.")
+
+    date_start = calendar_raw.get("dateStart")
+    if not isinstance(date_start, str) or not date_start.strip():
+        raise AlycanteError(
+            f"{context} calendar.dateStart must be a non-empty string."
+        )
+
+    title_field_raw = calendar_raw.get("titleField", "name")
+    if not isinstance(title_field_raw, str) or not title_field_raw.strip():
+        raise AlycanteError(
+            f"{context} calendar.titleField must be a non-empty string when set."
+        )
+
+    payload: dict[str, Any] = {
+        "dateStart": date_start.strip(),
+        "titleField": title_field_raw.strip(),
+    }
+    for key in ("dateStop", "colorField", "allDayField"):
+        field_name = _optional_calendar_field_name(calendar_raw, key, context=context)
+        if field_name is not None:
+            payload[key] = field_name
+    return payload
+
+
 def _extract_braced_object(source: str, start: int) -> str:
     """Return a balanced ``{ ... }`` substring starting at *start*."""
     if start >= len(source) or source[start] != "{":
@@ -184,5 +245,6 @@ def load_page_definitions_from_manifest(
 __all__ = [
     "extract_page_definition",
     "load_page_definitions_from_manifest",
+    "parse_calendar_config",
     "parse_kanban_config",
 ]

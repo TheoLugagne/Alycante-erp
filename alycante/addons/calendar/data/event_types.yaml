@@ -1,0 +1,15 @@
+- model: calendar.event.type
+  noupdate: true
+  records:
+    - id: meeting
+      name: Réunion
+      color: "#3b82f6"
+      sequence: 10
+    - id: personal
+      name: Personnel
+      color: "#22c55e"
+      sequence: 20
+    - id: reminder
+      name: Rappel
+      color: "#f59e0b"
+      sequence: 30

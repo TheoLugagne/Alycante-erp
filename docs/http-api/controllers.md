@@ -33,7 +33,7 @@ All HTTP and UI metadata is held in module-level singleton registries that are p
 
 ### 2. Model API Prefix & Django Path Conversion
 
-When a `list`, `kanban`, or `form` (including `detail`) page declares a `model` without an explicit `api_prefix` or `api_route`:
+When a `list`, `kanban`, `calendar`, or `form` (including `detail`) page declares a `model` without an explicit `api_prefix` or `api_route`:
 
 1. `api_prefix_from_model(model_name)` splits `model_name` on `.` into `(module, model)` and pluralizes the model segment via `_pluralize()`:
    - Ends with consonant + `y` → `ies` (e.g. `category` → `categories`).
@@ -41,7 +41,7 @@ When a `list`, `kanban`, or `form` (including `detail`) page declares a `model` 
    - Ends with `s` → unchanged (e.g. `users` → `users`).
    - Otherwise appends `s` (e.g. `demo.contact` → `demo/contacts`).
 2. `api_route_for_page(page_type, api_prefix)` generates:
-   - `list` or `kanban`: `/api/{api_prefix}/` (e.g. `/api/demo/contacts/`).
+   - `list`, `kanban`, or `calendar`: `/api/{api_prefix}/` (e.g. `/api/demo/contacts/`).
    - `form` (or `detail`, normalized to `form`): `/api/{api_prefix}/<id>/` (e.g. `/api/demo/contacts/<id>/`).
 3. `_django_path(api_route)` in `alycante/http/binding.py` strips the leading `/api/` prefix and converts `<id>` into `<int:record_id>` so Django's URL resolver passes `record_id: int` to `ModelDetailView` methods (e.g. `/api/demo/contacts/<id>/` → `demo/contacts/<int:record_id>/`).
 
@@ -51,9 +51,9 @@ When a `list`, `kanban`, or `form` (including `detail`) page declares a `model` 
 
 1. Calls `load_view_registries(addon_names, env=env, overlay_db=overlay_db)`, which parses TSX `pageDefinition` files, resolves extension inheritance chains, merges extension metadata onto base pages, loads `menus.yaml` into `view_menu_registry`, optionally overlays DB `core.page` edits (`merge_db_pages(env)`), and calls `load_style_registries(addon_names)`.
 2. Calls `_bind_crud_routes()`:
-   - Iterates over `page_registry.items()` for pages with `model` and `type in MODEL_PAGE_TYPES` (`{"list", "form", "kanban"}`).
-   - Skips `kanban` pages if a `list` page is already registered for the same `api_route` (`_has_list_page_for_route`), and skips any route whose path is already registered by a custom controller (`_route_path_is_registered`).
-   - Dynamically subclasses `ModelListCreateView` (`BoundListView_<safe_page_id>`) for `list`/`kanban` pages or `ModelDetailView` (`BoundDetailView_<safe_page_id>`) for `form` pages, setting `model_name`, `fields`, and `search_filters`.
+   - Iterates over `page_registry.items()` for pages with `model` and `type in MODEL_PAGE_TYPES` (`{"list", "form", "kanban", "calendar"}`).
+   - Skips `kanban` and `calendar` pages if a `list` page is already registered for the same `api_route` (`_has_list_page_for_route`), and skips any route whose path is already registered by a custom controller (`_route_path_is_registered`).
+   - Dynamically subclasses `ModelListCreateView` (`BoundListView_<safe_page_id>`) for `list`/`kanban`/`calendar` pages or `ModelDetailView` (`BoundDetailView_<safe_page_id>`) for `form` pages, setting `model_name`, `fields`, and `search_filters`.
    - For every `list` page with a model, also creates a `BoundUnlinkView_<safe_page_id>` subclassing `ModelUnlinkView` and registers `POST /api/{api_prefix}/unlink/` under route name `{page.page_id}.unlink`.
 3. Calls `_bind_menus(env=env)`:
    - Resolves each `ViewMenuDefinition` against `page_registry` to populate `frontend_path`, `api_route`, and `route_name`.

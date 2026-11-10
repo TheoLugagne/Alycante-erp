@@ -1179,3 +1179,191 @@ msgstr "property_id doit être un entier."
 
 msgid "sequence must be an integer."
 msgstr "sequence doit être un entier."
+
+msgid "A recurrence rule cannot set both an end date and a count."
+msgstr "Une règle de récurrence ne peut pas avoir à la fois une date de fin et un nombre."
+
+msgid "All Day"
+msgstr "Journée entière"
+
+msgid "An event cannot be an exception of itself."
+msgstr "Un événement ne peut pas être une exception de lui-même."
+
+msgid "An exception cannot target another exception."
+msgstr "Une exception ne peut pas cibler une autre exception."
+
+msgid "An exception must belong to a series."
+msgstr "Une exception doit appartenir à une série."
+
+msgid "An exception requires the occurrence it replaces."
+msgstr "Une exception exige l'occurrence qu'elle remplace."
+
+msgid "Another event from this source already uses this external UID."
+msgstr "Un autre événement de cette source utilise déjà cet UID externe."
+
+msgid "Calendar"
+msgstr "Calendrier"
+
+msgid "Calendar Source"
+msgstr "Source de calendrier"
+
+msgid "Calendar Sources"
+msgstr "Sources de calendrier"
+
+msgid "Color must be a hex code such as #3b82f6."
+msgstr "La couleur doit être un code hexadécimal, par exemple #3b82f6."
+
+msgid "Count"
+msgstr "Nombre"
+
+msgid "Count must be at least 1."
+msgstr "Le nombre doit être au moins 1."
+
+msgid "Daily"
+msgstr "Quotidien"
+
+msgid "End"
+msgstr "Fin"
+
+msgid "End must not precede start."
+msgstr "La fin ne peut pas précéder le début."
+
+msgid "Event"
+msgstr "Événement"
+
+msgid "Event Type"
+msgstr "Type d'événement"
+
+msgid "Event Types"
+msgstr "Types d'événement"
+
+msgid "Events"
+msgstr "Événements"
+
+msgid "Exceptions"
+msgstr "Exceptions"
+
+msgid "Excluded Dates"
+msgstr "Dates exclues"
+
+msgid "External"
+msgstr "Externe"
+
+msgid "External UID"
+msgstr "UID externe"
+
+#, python-format
+msgid "Frequency has an invalid value: %(value)r."
+msgstr "La fréquence a une valeur invalide : %(value)r."
+
+msgid "Frequency is required when recurrence details are set."
+msgstr "La fréquence est requise lorsque des détails de récurrence sont renseignés."
+
+msgid "Last Error"
+msgstr "Dernière erreur"
+
+msgid "Last Sync"
+msgstr "Dernière synchronisation"
+
+msgid "Location"
+msgstr "Lieu"
+
+msgid "Recurrence"
+msgstr "Récurrence"
+
+msgid "Recurrence Rule"
+msgstr "Règle de récurrence"
+
+msgid "Replaced Occurrence"
+msgstr "Occurrence remplacée"
+
+msgid "Series"
+msgstr "Série"
+
+msgid "Source"
+msgstr "Source"
+
+msgid "Sources"
+msgstr "Sources"
+
+msgid "Start"
+msgstr "Début"
+
+msgid "The series does not exist."
+msgstr "La série n'existe pas."
+
+msgid "URL"
+msgstr "URL"
+
+msgid "Until"
+msgstr "Jusqu'au"
+
+msgid "Until must be a date and time."
+msgstr "La date de fin de série doit être une date et une heure."
+
+msgid "Weekdays"
+msgstr "Jours de la semaine"
+
+msgid "Weekdays must be a comma-separated list of MO, TU, WE, TH, FR, SA, SU."
+msgstr "Les jours doivent être une liste séparée par des virgules : MO, TU, WE, TH, FR, SA, SU."
+
+msgid "A calendar event has an invalid time."
+msgstr "Un événement du calendrier a une heure invalide."
+
+msgid "A calendar event is missing a start."
+msgstr "Un événement du calendrier n'a pas de début."
+
+msgid "A calendar event is missing a unique identifier."
+msgstr "Un événement du calendrier n'a pas d'identifiant unique."
+
+msgid "A calendar exception has no series in this feed."
+msgstr "Une exception du calendrier n'a pas de série dans ce flux."
+
+msgid "Calendar URL could not be resolved."
+msgstr "L'URL du calendrier n'a pas pu être résolue."
+
+msgid "Calendar URL host is missing."
+msgstr "L'hôte de l'URL du calendrier est manquant."
+
+msgid "Calendar URL is invalid."
+msgstr "L'URL du calendrier est invalide."
+
+msgid "Calendar URL is missing."
+msgstr "L'URL du calendrier est manquante."
+
+msgid "Calendar URL must use HTTP or HTTPS."
+msgstr "L'URL du calendrier doit utiliser HTTP ou HTTPS."
+
+msgid "Calendar URL resolves to a blocked address."
+msgstr "L'URL du calendrier pointe vers une adresse bloquée."
+
+msgid "Calendar download failed."
+msgstr "Le téléchargement du calendrier a échoué."
+
+#, python-format
+msgid "Calendar download failed (HTTP %(status)s)."
+msgstr "Le téléchargement du calendrier a échoué (HTTP %(status)s)."
+
+msgid "Calendar download is too large."
+msgstr "Le téléchargement du calendrier est trop volumineux."
+
+msgid "Calendar download timed out."
+msgstr "Le téléchargement du calendrier a expiré."
+
+msgid "Calendar feed has too many redirects."
+msgstr "Le flux de calendrier a trop de redirections."
+
+msgid "Calendar feed is not valid iCalendar data."
+msgstr "Le flux de calendrier n'est pas un document iCalendar valide."
+
+msgid "Calendar source does not exist."
+msgstr "La source de calendrier n'existe pas."
+
+msgid "Calendar sync failed."
+msgstr "La synchronisation du calendrier a échoué."
+
+msgid "Sync"
+msgstr "Synchroniser"
+
+msgid "Sync this calendar source? Events missing from the feed will be removed."
+msgstr "Synchroniser cette source de calendrier ? Les événements absents du flux seront supprimés."

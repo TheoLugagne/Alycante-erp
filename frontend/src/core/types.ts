@@ -1,6 +1,6 @@
-export type PageType = 'list' | 'form' | 'kanban'
+export type PageType = 'list' | 'form' | 'kanban' | 'calendar'
 
-export type CollectionViewMode = 'list' | 'kanban'
+export type CollectionViewMode = 'list' | 'kanban' | 'calendar'
 
 export type ActionType = 'refresh' | 'navigate' | 'api' | 'custom'
 
@@ -65,6 +65,14 @@ export interface KanbanConfig {
   groupByDomain?: unknown[]
 }
 
+export interface CalendarConfig {
+  dateStart: string
+  dateStop?: string
+  titleField: string
+  colorField?: string
+  allDayField?: string
+}
+
 export interface PageDefinitionInput {
   id: string
   type: PageType
@@ -82,6 +90,7 @@ export interface PageDefinitionInput {
   api_prefix?: string
   api_route?: string
   kanban?: KanbanConfig
+  calendar?: CalendarConfig
   tabs?: FormTab[]
 }
 
@@ -103,6 +112,7 @@ export interface PageDefinition {
   api_prefix?: string
   api_route?: string
   kanban?: KanbanConfig
+  calendar?: CalendarConfig
   tabs?: FormTab[]
   extensions?: PageExtension[]
 }
