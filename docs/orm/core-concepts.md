@@ -77,7 +77,7 @@ Defined in `alycante/orm/tables.py`:
 | Function / Method | When Called | SQL Behavior |
 |-------------------|-------------|--------------|
 | `init_registry(registry, cr)` | Module install, tests | Runs `CREATE TABLE IF NOT EXISTS` for every model with `_auto = True` (including `id SERIAL PRIMARY KEY`, physical columns with `NOT NULL`/`NULL`, and audit columns), creates indexes (`{table}_{field}_index`), and creates `Many2Many` association tables (`init_relation_table`). |
-| `sync_registry(registry, cr)` | `bootstrap(init_db=True)`, module upgrade | Calls `init_model` for new tables, then `sync_model_schema` to run `ALTER TABLE "<table>" ADD COLUMN "<col>" <type> NULL` for missing columns and `CREATE INDEX IF NOT EXISTS`, initializes `Many2Many` tables, and runs `migrate_legacy_filestore_columns(registry, cr)`. |
+| `sync_registry(registry, cr)` | `bootstrap(init_db=True)`, module upgrade | Calls `init_model` for new tables, then `sync_model_schema` to run `ALTER TABLE "<table>" ADD COLUMN "<col>" <type> NULL` for missing columns, `ALTER COLUMN ... TYPE VARCHAR(n)` when a bounded `VARCHAR` must grow (for example a `Selection` key got longer), and `CREATE INDEX IF NOT EXISTS`. It also initializes `Many2Many` tables and runs `migrate_legacy_filestore_columns(registry, cr)`. |
 | `drop_addon_tables(registry, cr, slug)` | Module uninstall | Drops all model tables for `slug.*`, registered `Many2Many` relation tables, and any `{slug}_%` / `{slug}_%_rel` tables found in `pg_tables` via `DROP TABLE IF EXISTS ... CASCADE`. |
 
 ### Automatic Columns on Stored Models
@@ -97,7 +97,7 @@ Every stored model table automatically includes:
 - **Direct attribute assignment on stored fields is forbidden**: `record.field_name = value` is only permitted on draft recordsets (`_draft=True` during `@onchange`) or computed/non-stored fields. Assigning to a regular stored field raises `AlycanteError("Direct assignment to stored field ... is not allowed; use write().")`.
 - **Single-record attribute reads**: Reading `record.field_name` calls `self.ensure_one()`. Accessing a field attribute on an empty or multi-record `Recordset` raises `MissingError` or `AlycanteError`. Iterate (`for rec in records:`) or use `records.read([...])` for batches.
 - **`sync_registry` adds columns as `NULL`able**: Even if a newly added field has `required=True` in Python, `sync_model_schema()` executes `ADD COLUMN ... NULL` so existing rows in PostgreSQL do not fail the migration. `RequiredRule` is still enforced in Python on subsequent `create()`/`write()` calls.
-- **No automatic column drops or type migrations**: `sync_registry()` does not drop removed model fields (except legacy `filestore=` `TEXT` columns) or alter existing column types.
+- **VARCHAR columns widen, they do not shrink or change type**: `sync_model_schema()` lengthens a bounded `character varying` column when the model declares a longer or unbounded `VARCHAR` (a new `Selection` key such as `calendar` on `core.page.page_type` is the usual case). It does not narrow a column, change a non-`VARCHAR` type, or drop removed model fields (except legacy `filestore=` `TEXT` columns).
 - **Write operations auto-commit**: `create()`, `write()`, and `unlink()` call `env.cr.commit()` before running post-operation hooks (`_on_create`, `_on_write`, `_on_unlink`).
 
 ## How to Extend or Modify

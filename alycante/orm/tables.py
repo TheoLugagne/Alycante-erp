@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from alycante.sql_db import Connection
 
 _IDENTIFIER_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+_VARCHAR_TYPE_RE = re.compile(r"^VARCHAR(?:\((\d+)\))?$")
 
 _NON_COLUMN_FIELD_TYPES = frozenset({"one2many", "many2many"})
 
@@ -36,6 +37,49 @@ def _quote_ident(name: str) -> str:
     if not _IDENTIFIER_RE.match(name):
         raise AlycanteError(f"Invalid SQL identifier: {name!r}.")
     return f'"{name}"'
+
+
+def _parse_varchar(sql_type: str) -> tuple[bool, int] | None:
+    """Return ``(unbounded, length)`` for a ``VARCHAR`` declaration.
+
+    ``None`` means *sql_type* is not a ``VARCHAR``.
+    """
+    match = _VARCHAR_TYPE_RE.fullmatch(sql_type.strip())
+    if match is None:
+        return None
+    raw_length = match.group(1)
+    if raw_length is None:
+        return (True, 0)
+    return (False, int(raw_length))
+
+
+def _wider_varchar_type(row: dict[str, Any], desired_sql_type: str) -> str | None:
+    """Return a wider ``VARCHAR`` type when *desired_sql_type* no longer fits.
+
+    Rows that omit ``data_type`` (schema-sync test doubles) are left unchanged.
+    Unbounded columns and non-``VARCHAR`` columns are left unchanged. A shorter
+    declared length does not narrow the column.
+    """
+    parsed = _parse_varchar(desired_sql_type)
+    if parsed is None or "data_type" not in row:
+        return None
+    if row.get("data_type") != "character varying":
+        return None
+
+    current = row.get("character_maximum_length")
+    if current is None:
+        return None
+    try:
+        current_len = int(current)
+    except (TypeError, ValueError):
+        return None
+
+    unbounded, length = parsed
+    if unbounded:
+        return "VARCHAR"
+    if length > current_len:
+        return f"VARCHAR({length})"
+    return None
 
 
 class TableManager:
@@ -110,7 +154,9 @@ class TableManager:
         ``required=True``, so existing rows are not rejected during upgrade.
 
         v1 scope: add missing tables (via :meth:`init_model`), columns, and
-        indexes only. Column type changes and column drops are ignored.
+        indexes. Bounded ``VARCHAR`` columns are widened when the model now
+        declares a longer or unbounded ``VARCHAR`` (for example a ``Selection``
+        key grew). Columns are not narrowed, retyped, or dropped.
         """
         if not getattr(model, "_auto", True):
             return
@@ -125,11 +171,19 @@ class TableManager:
                 return
 
             for name, sql_type in self._sync_column_specs(model):
-                if name in existing:
+                if name not in existing:
+                    query = (
+                        f"ALTER TABLE {_quote_ident(table)} "
+                        f"ADD COLUMN {_quote_ident(name)} {sql_type} NULL"
+                    )
+                    self._execute_schema_change(cr, cursor, query, table)
+                    continue
+                wider = _wider_varchar_type(existing[name], sql_type)
+                if wider is None:
                     continue
                 query = (
                     f"ALTER TABLE {_quote_ident(table)} "
-                    f"ADD COLUMN {_quote_ident(name)} {sql_type} NULL"
+                    f"ALTER COLUMN {_quote_ident(name)} TYPE {wider}"
                 )
                 self._execute_schema_change(cr, cursor, query, table)
 
@@ -343,16 +397,21 @@ class TableManager:
         columns.extend(_AUDIT_COLUMNS)
         return columns
 
-    def _existing_columns(self, cursor: Any, table: str) -> set[str]:
+    def _existing_columns(self, cursor: Any, table: str) -> dict[str, dict[str, Any]]:
         cursor.execute(
             """
-            SELECT column_name
+            SELECT column_name, data_type, character_maximum_length
             FROM information_schema.columns
             WHERE table_schema = 'public' AND table_name = %s
             """,
             (table,),
         )
-        return {row["column_name"] for row in cursor.fetchall()}
+        found: dict[str, dict[str, Any]] = {}
+        for row in cursor.fetchall():
+            name = row["column_name"]
+            if isinstance(name, str):
+                found[name] = row
+        return found
 
     def _ensure_indexes(self, model: type[Model], cursor: Any) -> None:
         table = model._table
