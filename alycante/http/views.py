@@ -153,6 +153,29 @@ class BootstrapView(PublicAPIView):
         return Response(payload)
 
 
+def _strip_readonly_create_values(env: Any, model: Any, data: Any) -> Any:
+    """Drop readonly fields from client payloads; sudo environments keep them."""
+    if getattr(env, "su", False) is True:
+        return data
+    model_cls = getattr(model, "_model", model)
+    model_fields = getattr(model_cls, "_fields", {})
+    if not isinstance(model_fields, dict):
+        return data
+
+    def clean(item: Any) -> Any:
+        if not hasattr(item, "keys") or not hasattr(item, "items"):
+            return item
+        return {
+            name: value
+            for name, value in item.items()
+            if getattr(model_fields.get(name), "readonly", False) is not True
+        }
+
+    if isinstance(data, (list, tuple)):
+        return type(data)(clean(item) for item in data)
+    return clean(data)
+
+
 class ModelListCreateView(AuthenticatedAPIView):
     model_name: ClassVar[str]
     fields: ClassVar[list[str] | None] = None
@@ -232,7 +255,9 @@ class ModelListCreateView(AuthenticatedAPIView):
         env = get_env()
         Model = env[self.model_name]
         try:
-            record = Model.create(request.data)
+            record = Model.create(
+                _strip_readonly_create_values(env, Model, request.data)
+            )
             field_names = _with_owner_read_fields(self.fields, Model)
             rows = record.read(field_names, expand_relational=True)
             return Response(rows[0], status=status.HTTP_201_CREATED)
