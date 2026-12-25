@@ -34,7 +34,19 @@ ensure_venv() {
   require_python
   if [[ ! -d "$VENV" ]]; then
     echo "Creating virtual environment at $VENV"
-    python3 -m venv "$VENV"
+  elif [[ ! -f "$VENV/bin/activate" || ! -x "$VENV_PIP" ]] \
+    || ! "$VENV_PYTHON" -m pip --version >/dev/null 2>&1; then
+    # An interrupted creation can leave a .venv without pip or activate scripts.
+    # Re-running venv adds what is missing and keeps installed packages.
+    echo "Repairing incomplete virtual environment at $VENV"
+  else
+    return 0
+  fi
+
+  if ! python3 -m venv "$VENV"; then
+    echo "Error: could not set up the virtual environment." >&2
+    echo "On Debian/Ubuntu: sudo apt install python3-venv, then re-run this script." >&2
+    exit 1
   fi
 }
 
