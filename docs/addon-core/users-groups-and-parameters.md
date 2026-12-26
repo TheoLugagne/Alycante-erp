@@ -15,7 +15,7 @@ This part of `alycante/addons/core/` manages user identities (`core.users`), rol
   - Fields: `name` (`required=True, readonly=True, unique=True`), `model_name`, `model_id` (`Many2One("core.model", required=True)`), `group_name`, `group_id` (`Many2One("core.groups", required=True)`), `perm_read` (`default=True`), `perm_write`, `perm_create`, `perm_unlink`.
   - Custom `create(vals)`: Resolves `model_id` ↔ `model_name` and `group_id` ↔ `group_name`, and auto-generates `name = f"{group_name}.{model_name}"` when omitted.
 - `alycante/addons/core/models/parameters.py` — `CoreParameters` (`_name = "core.parameters"`):
-  - Fields: `application_name` (`default="Alycante"`), `default_language` (`Selection([('en', 'English'), ('fr', 'Français')], default='en')`), `maintenance_mode` (`default=False`), `dark_mode` (`default=False`).
+  - Fields: `application_name` (`default="Alycante"`), `default_language` (`Selection([('en', 'English'), ('fr', 'Français')], default='en')`), `maintenance_mode` (`default=False`), `dark_mode` (`default=False`), `allow_registration` (`default=False`).
 - `alycante/modules/installation.py` — `_ensure_default_parameters(env)`: Guarantees a default `core.parameters` row exists whenever `core` is installed or verified at startup.
 - `alycante/addons/core/controllers/auth.py` — `AuthRegisterView` (`POST /api/auth/register/`), `AuthLoginView` (`POST /api/auth/login/`), `AuthLogoutView` (`POST /api/auth/logout/`), `AuthMeView` (`GET/PATCH /api/auth/me/`).
 - `alycante/addons/core/data/` — Seed files:
@@ -37,7 +37,7 @@ This part of `alycante/addons/core/` manages user identities (`core.users`), rol
 3. `CoreUsers.authenticate(env, email, password)` searches `core.users` under `sudo()`, verifies `is_active is True`, checks `verify_password(password, stored)`, and calls `_upgrade_legacy_password(password, stored)`. If `identify_hasher(stored)` raises `ValueError` (e.g. plaintext seed passwords like `admin` or `user` from `data/users.yaml`), it immediately re-writes the password so it is hashed in the database.
 
 ### 2. Registration, Login & Profile (`controllers/auth.py`)
-- **`POST /api/auth/register/` (`AuthRegisterView`)**: Validates `name`, `email`, and `password` (`MIN_PASSWORD_LENGTH = 8`), creates an active non-superuser `core.users` record under `sudo()`, assigns the user to the `Internal` group (`core.groups`), logs the user into the Django session (`login_user(request, user.id)`), and returns `_user_profile(user)` (`id`, `name`, `email`, `is_active`, `is_superuser`, `group_ids`).
+- **`POST /api/auth/register/` (`AuthRegisterView`)**: Returns `403` unless `core.parameters.allow_registration` is enabled (disabled by default, editable in **Parameters → General**). Otherwise validates `name`, `email`, and `password` (`MIN_PASSWORD_LENGTH = 8`), creates an active non-superuser `core.users` record under `sudo()`, assigns the user to the `Internal` group (`core.groups`), logs the user into the Django session (`login_user(request, user.id)`), and returns `_user_profile(user)` (`id`, `name`, `email`, `is_active`, `is_superuser`, `group_ids`).
 - **`POST /api/auth/login/` (`AuthLoginView`)**: Calls `CoreUsers.authenticate()`, sets the session via `login_user()`, and returns `_user_profile(user)`.
 - **`GET / PATCH /api/auth/me/` (`AuthMeView`)**: Reads or updates `name`, `email`, and optional `password` for the authenticated session user.
 

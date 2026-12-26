@@ -79,14 +79,16 @@ Models can override default record-level ownership rules by defining two optiona
 1. **`_record_access_domain(cls, env) -> list[Any]`**:
    - Called by `record_access_domain(env, model)`.
    - Return `[]` to allow any user with model-level `perm_read` to search and read all rows regardless of `user_id`/`group_id` (note: `assert_records_readable` also checks `if not record_access_domain(env, model): return`).
-   - Or return a custom domain list to filter `search()` results.
+   - Or return a custom domain list, applied by both `search()` and `read()` (`assert_records_readable`).
+   - On models with this hook, relational expansion drops unreadable x2many records and shows `#id` instead of the label of unreadable many2one targets (`filter_readable_ids`).
+   - Linking such records through a parent's one2many field requires write access on them, and `SET`/`CLEAR` leave unreadable rows attached.
 2. **`_check_access(cls, recordset, operation: str, vals: dict[str, Any] | None = None) -> bool`**:
    - Called at the start of `check_record_operation(recordset, operation, vals)` for `"create"`, `"write"`, and `"unlink"`.
    - If `_check_access` returns `True`, the operation is immediately permitted (bypassing standard model/owner checks).
    - If `_check_access` raises `AccessError`, the operation is immediately rejected.
    - If `_check_access` returns `False` (or anything other than `True`), `check_record_operation` falls back to standard model + owner ACL checks.
 
-Example in `alycante/addons/workspace/access.py`: `WorkspaceScopedAccess` returns `_record_access_domain -> []` (so all internal users with `perm_read` can browse workspace documents) and implements `_check_access` via `enforce_workspace_scope()` so `create`, `write`, and `unlink` on documents, properties, templates, links, and embedded databases are gated by ownership of the parent `workspace.workspace` record.
+Example in `alycante/addons/workspace/access.py`: `WorkspaceScopedAccess` returns a `_record_access_domain` limited to workspaces the user owns directly or through a group and implements `_check_access` via `enforce_workspace_scope()` so `create`, `write`, and `unlink` on documents, properties, templates, links, and embedded databases are gated by ownership of the parent `workspace.workspace` record.
 
 ## Invariants & Gotchas
 

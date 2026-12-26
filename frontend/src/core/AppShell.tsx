@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import './styles/index.css'
+import { useAppSettings } from './AppSettingsContext'
 import { useAuth } from './AuthContext'
 import { ModuleProvider } from './ModuleContext'
 import { findActiveModule } from './menuUtils'
@@ -16,6 +17,7 @@ interface AppShellProps {
 function AuthNav() {
   const { t } = useTranslation()
   const { user, loading, logout } = useAuth()
+  const { registrationAllowed } = useAppSettings()
 
   if (loading) {
     return null
@@ -44,9 +46,11 @@ function AuthNav() {
       <Link to="/login" className="app-shell__auth-link">
         {t('nav.login')}
       </Link>
-      <Link to="/register" className="app-shell__auth-link">
-        {t('nav.register')}
-      </Link>
+      {registrationAllowed && (
+        <Link to="/register" className="app-shell__auth-link">
+          {t('nav.register')}
+        </Link>
+      )}
     </div>
   )
 }

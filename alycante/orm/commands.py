@@ -422,6 +422,51 @@ def _write_one2many_links(
         )
 
 
+def _check_one2many_link_access(
+    env: Any,
+    model: type[Model],
+    parent_ids: Sequence[int],
+    x2many_vals: dict[str, Any],
+) -> None:
+    """Require write access on the records a one2many write would attach.
+
+    Linking updates the inverse column of the target with raw SQL. For models
+    whose access depends on their parent (``_record_access_domain``), an
+    unchecked link would let a user pull someone else's record into their scope.
+    """
+    from alycante.orm.access import check_record_operation
+    from alycante.orm.models import Recordset as RecordsetCls
+
+    for field_name, raw_value in x2many_vals.items():
+        field = model._fields.get(field_name)
+        if field is None or field._type != "one2many":
+            continue
+        related_model = _related_model_name(field)
+        if related_model is None or related_model not in env.registry:
+            continue
+        comodel = env.registry[related_model]
+        if not callable(getattr(comodel, "_record_access_domain", None)):
+            continue
+
+        requested = _resolve_x2many_target_ids(
+            set(), _parse_x2many_write_value(raw_value)
+        )
+        if not requested:
+            continue
+        for parent_id in parent_ids or (None,):
+            linked: set[int] = set()
+            if parent_id is not None:
+                with env.cr.cursor() as cursor:
+                    linked = _fetch_one2many_linked_ids(
+                        cursor, comodel._table, field.inverse, int(parent_id)
+                    )
+            added = sorted(requested - linked)
+            if added:
+                check_record_operation(
+                    RecordsetCls(env, comodel, added), "write", vals={}
+                )
+
+
 def _write_many2many_links(
     cursor: Any,
     model: type[Model],
@@ -466,6 +511,8 @@ def _apply_x2many_writes(
     if not x2many_vals or not parent_ids:
         return resolved
 
+    from alycante.orm.access import filter_readable_ids
+
     for field_name, raw_value in x2many_vals.items():
         field = model._fields.get(field_name)
         if field is None or field._type not in _NON_COLUMN_FIELD_TYPES:
@@ -500,6 +547,12 @@ def _apply_x2many_writes(
                     spec = relation_table_spec(field, model)
                     current_ids = _fetch_many2many_linked_ids(cursor, spec, parent_id)
                 target_ids = _resolve_x2many_target_ids(current_ids, commands)
+                if field._type == "one2many":
+                    # The user never saw these rows, so SET must not detach them.
+                    removed = current_ids - target_ids
+                    target_ids |= removed - set(
+                        filter_readable_ids(env, comodel, removed)
+                    )
 
             if field._type == "one2many":
                 _write_one2many_links(
@@ -560,6 +613,7 @@ def create(
         apply_create_defaults(env, model, item)
         validate_owner_assignment(env, model, item)
         check_record_operation(recordset, "create", vals=item)
+        _check_one2many_link_access(env, model, (), item)
         normalized.append(item)
     if not normalized:
         check_record_operation(recordset, "create")
@@ -798,6 +852,7 @@ def _batch_name_get(
     ids: Iterable[int],
 ) -> dict[int, str]:
     from alycante.exceptions import MissingError
+    from alycante.orm.access import filter_readable_ids
     from alycante.orm.models import Recordset as RecordsetCls
 
     try:
@@ -805,7 +860,11 @@ def _batch_name_get(
     except MissingError:
         return {record_id: f"#{record_id}" for record_id in ids}
 
-    recordset = RecordsetCls(env.sudo(), model_cls, ids)
+    # Labels are read with sudo, except on models that scope their own reads:
+    # their hidden records keep the "#id" fallback.
+    recordset = RecordsetCls(
+        env.sudo(), model_cls, filter_readable_ids(env, model_cls, ids)
+    )
     return {
         item["id"]: item["display_name"]
         for item in name_get(recordset)
@@ -924,6 +983,8 @@ def _expand_relational_values(
     rows: list[dict[str, Any]],
     field_names: Sequence[str],
 ) -> None:
+    from alycante.orm.access import filter_readable_ids
+
     many2one_ids: dict[tuple[str, str], set[int]] = {}
     x2many_ids: dict[tuple[str, str], set[int]] = {}
     for row in rows:
@@ -951,6 +1012,9 @@ def _expand_relational_values(
                     ids = [int(item) for item in value]
                 else:
                     ids = [int(value)]
+                if related_model in env.registry:
+                    ids = filter_readable_ids(env, env.registry[related_model], ids)
+                    row[name] = ids
                 x2many_ids.setdefault((name, related_model), set()).update(ids)
 
     display_names: dict[tuple[str, str], dict[int, str]] = {}
@@ -1208,6 +1272,7 @@ def write(recordset: Recordset, vals: dict[str, Any]) -> bool:
     assert table is not None
 
     local_vals, delegated_vals, x2many_vals = _split_values(model, vals)
+    _check_one2many_link_access(env, model, recordset._ids, x2many_vals)
     prepared = _prepare_values(recordset, local_vals)
     filestore_touch = has_filestore_writes(model, vals)
 

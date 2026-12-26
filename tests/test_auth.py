@@ -75,7 +75,7 @@ def api_factory() -> APIRequestFactory:
     return APIRequestFactory()
 
 
-def _patch_env(env: MagicMock):
+def _patch_env(env: MagicMock, *, registration: bool = True):
     """Return a context manager patching get_env in auth and view modules."""
     from contextlib import contextmanager
 
@@ -88,6 +88,11 @@ def _patch_env(env: MagicMock):
                 return_value=env,
             ),
             patch("alycante.http.views.get_env", return_value=env),
+            patch(
+                "alycante.addons.core.controllers.auth.CoreParameters"
+                "._registration_allowed",
+                return_value=registration,
+            ),
         ):
             yield
 
@@ -126,6 +131,25 @@ def test_register_creates_user_and_logs_in(api_factory: APIRequestFactory) -> No
     groups.search.assert_called_once_with([("name", "=", "Internal")], limit=1)
 
 
+def test_register_is_forbidden_when_disabled(api_factory: APIRequestFactory) -> None:
+    env = MagicMock()
+    users = _mock_users_model()
+    env.__getitem__.side_effect = lambda key: users
+    request = api_factory.post(
+        "/api/auth/register/",
+        {"name": "Alice", "email": "alice@example.com", "password": "secret123"},
+        format="json",
+    )
+    _attach_session(request)
+
+    with _patch_env(env, registration=False):
+        response = AuthRegisterView.as_view()(request)
+
+    assert response.status_code == 403
+    users.create.assert_not_called()
+    assert SESSION_USER_KEY not in request.session
+
+
 def test_register_rejects_duplicate_email(api_factory: APIRequestFactory) -> None:
     env = MagicMock()
     users = _mock_users_model(existing_email=True)
@@ -161,7 +185,8 @@ def test_register_rejects_short_password(api_factory: APIRequestFactory) -> None
     )
     _attach_session(request)
 
-    response = AuthRegisterView.as_view()(request)
+    with _patch_env(MagicMock()):
+        response = AuthRegisterView.as_view()(request)
 
     assert response.status_code == 400
     assert "at least" in response.data["error"]

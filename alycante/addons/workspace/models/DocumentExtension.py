@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from alycante.addons.workspace.access import enforce_workspace_scope
+from alycante.addons.workspace.access import document_access_domain, enforce_workspace_scope
 from alycante.exceptions import ValidationError
 from alycante.i18n import _
 from alycante.orm import Model, fields
@@ -46,7 +46,7 @@ class DocumentWorkspaceExtension(Model):
 
     @classmethod
     def _record_access_domain(cls, env: Any) -> list[Any]:
-        return []
+        return document_access_domain(env)
 
     @classmethod
     def _check_access(

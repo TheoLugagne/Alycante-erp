@@ -2,7 +2,7 @@
 
 ## Purpose & Scope
 
-The `workspace` addon (`alycante/addons/workspace/`) introduces `workspace.workspace` containers, extends `document.document` (`DocumentWorkspaceExtension`) to organize pages into a tree per workspace, tracks per-user favorites (`workspace.favorite`) and recent views (`workspace.page.view`), and enforces workspace-level ownership on mutations across all workspace-scoped models via `alycante/addons/workspace/access.py`.
+The `workspace` addon (`alycante/addons/workspace/`) introduces `workspace.workspace` containers, extends `document.document` (`DocumentWorkspaceExtension`) to organize pages into a tree per workspace, tracks per-user favorites (`workspace.favorite`) and recent views (`workspace.page.view`), and enforces workspace-level ownership on reads and mutations across all workspace-scoped models via `alycante/addons/workspace/access.py`.
 
 ## Key Files & Symbols
 
@@ -40,7 +40,7 @@ The `workspace` addon (`alycante/addons/workspace/`) introduces `workspace.works
 3. **User Activity Models (`workspace.favorite` & `workspace.page.view`)**:
    - `workspace.favorite` links `user_id` (`core.users`, `ondelete="cascade"`) and `document_id` (`document.document`, `ondelete="cascade"`). `_validate_unique_pair` prevents duplicate `(user_id, document_id)` rows on `create` and `_on_write`.
    - `workspace.page.view` stores `user_id`, `document_id`, and `last_viewed` (`fields.Datetime(required=True, index=True)`).
-   - In `data/permissions.yaml`, `Internal` users have `perm_read: true`, `perm_write: true`, `perm_create: true`, `perm_unlink: true` on both `workspace.favorite` and `workspace.page.view` so any logged-in user can favorite and record page views even on workspaces they do not own.
+   - In `data/permissions.yaml`, `Internal` users have `perm_read: true`, `perm_write: true`, `perm_create: true`, `perm_unlink: true` on both `workspace.favorite` and `workspace.page.view` so any logged-in user can favorite and record page views on any page they can read.
 4. **Workspace-Scoped Access Control (`alycante/addons/workspace/access.py`)**:
    - `SCOPED_MODELS` contains:
      - `"workspace.workspace"`
@@ -51,7 +51,11 @@ The `workspace` addon (`alycante/addons/workspace/`) introduces `workspace.works
      - `"workspace.embedded.database"`
      - `"workspace.link"`
    - `WorkspaceScopedAccess` (mixin on `Workspace`, `Link`, `Template`, `PropertyDefinition`, `PropertyValue`, `EmbeddedDatabase`, and mirrored on `DocumentWorkspaceExtension`) sets:
-     - `_record_access_domain(cls, env) -> []`: Disables row-level read filtering so any user with model-level `perm_read` can browse and view all workspaces and their pages.
+     - `_record_access_domain(cls, env)`: Restricts `search()` and `read()` through `workspace_access_domain(env, model_name)`:
+       - `workspace.workspace` → workspaces whose `user_id` is the user or whose `group_id` is one of their groups. Unowned workspaces are visible to superusers only.
+       - `workspace.property.definition`, `workspace.template` → same rule on `workspace_id`; global templates are readable by everyone.
+       - `document.document` → pages follow their workspace; standalone documents follow the default owner domain (unowned, own, or group); source documents of global templates are readable by everyone.
+       - `workspace.property.value`, `workspace.embedded.database`, `workspace.link` → follow their document(s).
      - `_check_access(cls, recordset, operation, vals=None) -> bool`: Delegates to `enforce_workspace_scope(recordset, operation, vals)`.
    - **How `enforce_workspace_scope` works**:
      - Only intercepts `operation in {"create", "write", "unlink"}` for models in `SCOPED_MODELS`.
@@ -78,5 +82,5 @@ The `workspace` addon (`alycante/addons/workspace/`) introduces `workspace.works
 - **Adding a New Workspace-Scoped Model**:
   1. Inherit from `(WorkspaceScopedAccess, Model)` in `alycante/addons/workspace/models/`.
   2. Add the model's `_name` to `SCOPED_MODELS` in `alycante/addons/workspace/access.py`.
-  3. Update `workspace_ids_for(recordset, vals)` in `alycante/addons/workspace/access.py` to resolve the model's `workspace_id` (either directly via ` _ids_from_m2o_field` or indirectly via `_document_ids_from_field`).
+  3. Add the model's read rule to `workspace_access_domain(env, model_name)` and update `workspace_ids_for(recordset, vals)` in `alycante/addons/workspace/access.py` to resolve the model's `workspace_id` (either directly via ` _ids_from_m2o_field` or indirectly via `_document_ids_from_field`).
   4. Add `Administration` and `Internal` (`perm_read: true`) access rules in `alycante/addons/workspace/data/permissions.yaml`.

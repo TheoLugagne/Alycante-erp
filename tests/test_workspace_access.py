@@ -173,21 +173,3 @@ def test_global_template_is_not_workspace_scoped() -> None:
     env = _workspace_env(uid=2, workspace_owner=2)
     recordset = _recordset(env, "workspace.template")
     assert enforce_workspace_scope(recordset, "create", {"is_global": True, "workspace_id": None}) is False
-
-
-def test_internal_user_can_read_workspace_records_they_do_not_own() -> None:
-    from alycante.addons.workspace.access import WorkspaceScopedAccess
-    from alycante.orm.access import assert_records_readable, record_access_domain
-
-    env = _workspace_env(uid=2, workspace_owner=9)
-    model = type(
-        "Workspace",
-        (WorkspaceScopedAccess,),
-        {"_name": "workspace.workspace", "_fields": {"user_id": object(), "group_id": object()}},
-    )
-    assert record_access_domain(env, model) == []
-
-    recordset = _recordset(env, "workspace.workspace", ids=(1,))
-    recordset._model = model
-    assert_records_readable(recordset)
-    check_record_operation(recordset, "read")

@@ -158,6 +158,12 @@ msgstr "Langue par défaut"
 msgid "Maintenance Mode"
 msgstr "Mode maintenance"
 
+msgid "Allow Registration"
+msgstr "Autoriser les inscriptions"
+
+msgid "Registration is disabled."
+msgstr "Les inscriptions sont désactivées."
+
 msgid "Dark Mode"
 msgstr "Mode sombre"
 

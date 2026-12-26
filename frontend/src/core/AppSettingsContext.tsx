@@ -11,6 +11,7 @@ import type { BootstrapPayload } from '@/i18n'
 
 interface AppSettingsContextValue {
   applicationName: string
+  registrationAllowed: boolean
   applyParameters: (record: ModelRecord) => void
 }
 
@@ -23,6 +24,7 @@ interface AppSettingsProviderProps {
 
 export function AppSettingsProvider({ initial, children }: AppSettingsProviderProps) {
   const applicationName = initial.application_name
+  const registrationAllowed = initial.allow_registration
 
   const applyParameters = useCallback((_record: ModelRecord) => {
     reloadApp()
@@ -31,9 +33,10 @@ export function AppSettingsProvider({ initial, children }: AppSettingsProviderPr
   const value = useMemo(
     () => ({
       applicationName,
+      registrationAllowed,
       applyParameters,
     }),
-    [applicationName, applyParameters],
+    [applicationName, registrationAllowed, applyParameters],
   )
 
   return (

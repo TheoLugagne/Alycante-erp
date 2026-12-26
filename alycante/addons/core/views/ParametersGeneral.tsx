@@ -10,6 +10,7 @@ export const pageDefinition = {
     'default_language',
     'maintenance_mode',
     'dark_mode',
+    'allow_registration',
   ],
   sequence: 10,
 } as const
@@ -34,6 +35,7 @@ const GENERAL_FIELDS = [
   'default_language',
   'maintenance_mode',
   'dark_mode',
+  'allow_registration',
 ] as const
 
 export default function GeneralPanel() {

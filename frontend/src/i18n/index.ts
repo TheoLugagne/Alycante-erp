@@ -14,6 +14,7 @@ export interface BootstrapPayload {
   default_language: string
   application_name: string
   dark_mode: boolean
+  allow_registration: boolean
 }
 
 function normalizeLocale(code: string | null | undefined): SupportedLocale | null {
@@ -76,6 +77,7 @@ async function fetchBootstrap(): Promise<BootstrapPayload> {
       default_language: payload.default_language ?? 'en',
       application_name: payload.application_name ?? 'Alycante',
       dark_mode: Boolean(payload.dark_mode),
+      allow_registration: Boolean(payload.allow_registration),
     }
   })
 }

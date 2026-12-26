@@ -8,6 +8,7 @@ from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from alycante.addons.core.models.parameters import CoreParameters
 from alycante.addons.core.models.users import CoreUsers
 from alycante.exceptions import ValidationError
 from alycante.http.auth import get_request_uid, login_user, logout_user
@@ -111,12 +112,18 @@ def _validate_profile_patch(data: Any) -> tuple[dict[str, Any] | None, str | Non
 )
 class AuthRegisterView(PublicAPIView):
     def post(self, request: Request) -> Response:
+        env = get_env().sudo()
+        if not CoreParameters._registration_allowed(env):
+            return Response(
+                {"error": _("Registration is disabled.")},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         payload, error = _validate_register_payload(request.data)
         if error is not None:
             return Response({"error": error}, status=status.HTTP_400_BAD_REQUEST)
 
         assert payload is not None
-        env = get_env().sudo()
         Users = env["core.users"]
 
         if Users.search([("email", "=", payload["email"])], limit=1):
