@@ -1,4 +1,4 @@
-"""Require workspace ownership to mutate documents and related records."""
+"""Require workspace ownership to read or mutate documents and related records."""
 
 from __future__ import annotations
 
@@ -10,7 +10,9 @@ from alycante.orm.access import (
     _m2o_id,
     _record_is_owned_by,
     access_enforced,
+    default_owner_domain,
     is_superuser,
+    user_group_ids,
 )
 
 SCOPED_MODELS = frozenset(
@@ -24,6 +26,77 @@ SCOPED_MODELS = frozenset(
         "workspace.workspace",
     }
 )
+
+
+def readable_workspace_ids(env: Any) -> list[int]:
+    """Return ids of workspaces owned by the user or by one of their groups."""
+    found = env.sudo()["workspace.workspace"].search(
+        [
+            "|",
+            ("user_id", "=", env.uid),
+            ("group_id", "in", user_group_ids(env)),
+        ]
+    )
+    return list(found.ids)
+
+
+def _global_template_document_ids(env: Any) -> list[int]:
+    rows = env.sudo()["workspace.template"].search([("is_global", "=", True)]).read(
+        ["source_document_id"]
+    )
+    ids = {_m2o_id(row.get("source_document_id")) for row in rows}
+    return sorted(record_id for record_id in ids if record_id is not None)
+
+
+def document_access_domain(env: Any) -> list[Any]:
+    """Domain of the documents readable by the user.
+
+    Workspace pages follow their workspace, standalone documents follow the
+    default owner rule, and sources of global templates are public.
+    """
+    return [
+        "|",
+        "|",
+        ("workspace_id", "in", readable_workspace_ids(env)),
+        ("id", "in", _global_template_document_ids(env)),
+        "&",
+        ("workspace_id", "=", None),
+        *default_owner_domain(env),
+    ]
+
+
+def readable_document_ids(env: Any) -> list[int]:
+    found = env.sudo()["document.document"].search(document_access_domain(env))
+    return list(found.ids)
+
+
+def workspace_access_domain(env: Any, model_name: str) -> list[Any]:
+    """Return the read domain of a workspace-scoped model.
+
+    Only called for users subject to record rules (see ``record_access_domain``).
+    """
+    if model_name == "document.document":
+        return document_access_domain(env)
+    if model_name == "workspace.workspace":
+        return [("id", "in", readable_workspace_ids(env))]
+    if model_name == "workspace.property.definition":
+        return [("workspace_id", "in", readable_workspace_ids(env))]
+    if model_name == "workspace.template":
+        return [
+            "|",
+            ("is_global", "=", True),
+            ("workspace_id", "in", readable_workspace_ids(env)),
+        ]
+    if model_name in {"workspace.property.value", "workspace.embedded.database"}:
+        return [("document_id", "in", readable_document_ids(env))]
+    if model_name == "workspace.link":
+        document_ids = readable_document_ids(env)
+        return [
+            "&",
+            ("source_id", "in", document_ids),
+            ("target_id", "in", document_ids),
+        ]
+    raise ValueError(f"No workspace access domain for model {model_name!r}.")
 
 
 def can_manage_workspace(env: Any, workspace_id: Any) -> bool:
@@ -174,14 +247,11 @@ def enforce_workspace_scope(
 
 
 class WorkspaceScopedAccess:
-    """Mixin that gates create/write/unlink on parent workspace ownership.
-
-    Users with model-level read may still search and open records they do not own.
-    """
+    """Mixin that gates every operation on parent workspace ownership."""
 
     @classmethod
     def _record_access_domain(cls, env: Any) -> list[Any]:
-        return []
+        return workspace_access_domain(env, cls._name)
 
     @classmethod
     def _check_access(

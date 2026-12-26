@@ -131,6 +131,19 @@ def _has_model_perm(env: Any, model_name: str, operation: str) -> bool:
     return bool(found)
 
 
+def default_owner_domain(env: Any) -> list[Any]:
+    """Domain matching unowned records and records owned by the user or their groups."""
+    return [
+        "|",
+        "|",
+        "&",
+        ("user_id", "=", None),
+        ("group_id", "=", None),
+        ("user_id", "=", env.uid),
+        ("group_id", "in", user_group_ids(env)),
+    ]
+
+
 def record_access_domain(env: Any, model: Any) -> list[Any]:
     """Domain restricting records by owner, or empty when ACL is not enforced."""
     if (
@@ -147,15 +160,32 @@ def record_access_domain(env: Any, model: Any) -> list[Any]:
         if isinstance(custom, list):
             return custom
 
-    return [
-        "|",
-        "|",
-        "&",
-        ("user_id", "=", None),
-        ("group_id", "=", None),
-        ("user_id", "=", env.uid),
-        ("group_id", "in", user_group_ids(env)),
-    ]
+    return default_owner_domain(env)
+
+
+def _has_custom_access_domain(model: Any) -> bool:
+    return callable(getattr(model, "_record_access_domain", None))
+
+
+def filter_readable_ids(env: Any, model: Any, ids: Iterable[int]) -> list[int]:
+    """Keep the *ids* allowed by the model's ``_record_access_domain`` hook.
+
+    Models without the hook are returned unchanged.
+    """
+    id_list = [int(record_id) for record_id in ids]
+    if not id_list or not _has_custom_access_domain(model):
+        return id_list
+    domain = record_access_domain(env, model)
+    if not domain:
+        return id_list
+
+    from alycante.orm.models import Recordset as RecordsetCls
+
+    found = RecordsetCls(env.sudo(), model).search(
+        and_domains(domain, [("id", "in", id_list)])
+    )
+    readable = set(found.ids)
+    return [record_id for record_id in id_list if record_id in readable]
 
 
 def _owner_user_id_missing(value: Any) -> bool:
@@ -329,7 +359,7 @@ def check_record_operation(
 
 
 def assert_records_readable(recordset: Any) -> None:
-    """Raise AccessError if any record is outside the owner domain."""
+    """Raise AccessError if any record is outside the model's access domain."""
     env = recordset.env
     model = recordset._model
     if (
@@ -340,6 +370,20 @@ def assert_records_readable(recordset: Any) -> None:
         or not has_owner_fields(model)
         or not record_access_domain(env, model)
     ):
+        return
+
+    if _has_custom_access_domain(model):
+        from alycante.orm.models import Recordset as RecordsetCls
+
+        readable = set(filter_readable_ids(env, model, recordset._ids))
+        hidden = [
+            record_id for record_id in recordset._ids if record_id not in readable
+        ]
+        # Ids that no longer exist are simply absent from read() results.
+        if hidden and RecordsetCls(env.sudo(), model, hidden).exists():
+            raise AccessError(
+                f"You are not allowed to read records of model {model._name!r}."
+            )
         return
 
     for row in _owner_rows(recordset):
@@ -358,8 +402,10 @@ __all__ = [
     "assert_records_readable",
     "check_access",
     "check_record_operation",
+    "default_owner_domain",
     "eligible_group_ids",
     "eligible_user_ids",
+    "filter_readable_ids",
     "has_access",
     "has_owner_fields",
     "is_superuser",
