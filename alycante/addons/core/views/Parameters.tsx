@@ -105,6 +105,7 @@ export const pageDefinition = {
     'default_language',
     'maintenance_mode',
     'dark_mode',
+    'allow_registration',
   ],
   deferViewPatching: true,
 } as const

@@ -1,7 +1,8 @@
 import { useState, type SubmitEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/core/AuthContext'
+import { useAppSettings } from '@/core/AppSettingsContext'
 import type { AddonPageProps } from '@/core/types'
 
 export const pageDefinition = {
@@ -15,6 +16,7 @@ export const pageDefinition = {
 export default function Register({ page }: AddonPageProps) {
   const { t } = useTranslation()
   const { register } = useAuth()
+  const { registrationAllowed } = useAppSettings()
   const navigate = useNavigate()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -35,6 +37,10 @@ export default function Register({ page }: AddonPageProps) {
     } finally {
       setSubmitting(false)
     }
+  }
+
+  if (!registrationAllowed) {
+    return <Navigate to="/login" replace />
   }
 
   return (

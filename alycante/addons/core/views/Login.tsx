@@ -2,6 +2,7 @@ import { useState, type SubmitEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/core/AuthContext'
+import { useAppSettings } from '@/core/AppSettingsContext'
 import type { AddonPageProps } from '@/core/types'
 
 export const pageDefinition = {
@@ -15,6 +16,7 @@ export const pageDefinition = {
 export default function Login({ page }: AddonPageProps) {
   const { t } = useTranslation()
   const { login } = useAuth()
+  const { registrationAllowed } = useAppSettings()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -87,9 +89,11 @@ export default function Login({ page }: AddonPageProps) {
           </div>
         </form>
 
-        <p className="auth-card__footer">
-          {t('auth.noAccount')} <Link to="/register">{t('auth.createOne')}</Link>
-        </p>
+        {registrationAllowed && (
+          <p className="auth-card__footer">
+            {t('auth.noAccount')} <Link to="/register">{t('auth.createOne')}</Link>
+          </p>
+        )}
       </section>
     </div>
   )
